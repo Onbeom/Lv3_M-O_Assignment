@@ -1,0 +1,14 @@
+{
+ "n": 3479,
+ "model": "HuggingFaceTB/SmolVLM2-500M-Video-Instruct",
+ "revision": "4cde9d208e19519c36917aa170fffc7e381aa0ad",
+ "hf_cache": "/home/pa4/.cache/huggingface",
+ "offline": true,
+ "transformers": "5.10.4",
+ "torch": "2.11.0+cu130",
+ "index_sha256": "ac11d63700438c87a5cc29552b05875fc4728157856d98ca1585c07b33cefd41",
+ "features_sha256": "7237142b4fed4a8ca2d5f64f98dd89d454e823852d80c320422b72ad7b57acbc",
+ "peak_mib": 934,
+ "seconds": 862,
+ "pid": 298916
+}

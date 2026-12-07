@@ -1,0 +1,4830 @@
+{
+ "note": "one lap per label, same room/carpet/gripper/day, no crushed items: NOT real performance",
+ "index_sha256": "ac11d63700438c87a5cc29552b05875fc4728157856d98ca1585c07b33cefd41",
+ "features_sha256": "7237142b4fed4a8ca2d5f64f98dd89d454e823852d80c320422b72ad7b57acbc",
+ "rev": {
+  "T1_item_standing_to_lying": {
+   "classes": [
+    "chocoemong190_choco",
+    "chocoemong190_matcha",
+    "coke250",
+    "pokeball_soda220_label",
+    "pokeball_soda220_nolabel"
+   ],
+   "chance": 0.2,
+   "alpha": 100.0,
+   "cv_bal_acc": 1.0,
+   "train_n": 1469,
+   "main": {
+    "n": 2010,
+    "acc": 0.982,
+    "bal_acc": 0.984,
+    "confusion": [
+     [
+      639,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      28,
+      543,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      280,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      261,
+      8
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      251
+     ]
+    ]
+   },
+   "carpet": {
+    "n": 1259,
+    "acc": 0.055,
+    "bal_acc": 0.221,
+    "confusion": [
+     [
+      15,
+      12,
+      0,
+      0,
+      593
+     ],
+     [
+      27,
+      30,
+      0,
+      37,
+      281
+     ],
+     [
+      52,
+      1,
+      0,
+      0,
+      93
+     ],
+     [
+      8,
+      8,
+      0,
+      0,
+      78
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      24
+     ]
+    ]
+   },
+   "box_only": {
+    "n": 2010,
+    "acc": 0.921,
+    "bal_acc": 0.939,
+    "confusion": [
+     [
+      639,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      145,
+      426,
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      276,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      259,
+      10
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      251
+     ]
+    ]
+   },
+   "no_gripper": {
+    "n": 2010,
+    "acc": 0.967,
+    "bal_acc": 0.958,
+    "confusion": [
+     [
+      639,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      20,
+      551,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      280,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      222,
+      47
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      251
+     ]
+    ]
+   },
+   "by_view": {
+    "corner": {
+     "n": 390,
+     "acc": 0.995
+    },
+    "end": {
+     "n": 177,
+     "acc": 0.983
+    },
+    "face": {
+     "n": 407,
+     "acc": 0.966
+    },
+    "oblique": {
+     "n": 860,
+     "acc": 0.983
+    },
+    "side": {
+     "n": 176,
+     "acc": 0.989
+    }
+   },
+   "by_auto_src": {
+    "colour_at_target_uv": {
+     "n": 132,
+     "acc": 0.992
+    },
+    "depth+colour": {
+     "n": 1878,
+     "acc": 0.981
+    }
+   },
+   "by_user_edited": {
+    "False": {
+     "n": 1795,
+     "acc": 0.981
+    },
+    "True": {
+     "n": 215,
+     "acc": 0.995
+    }
+   },
+   "by_lap": {
+    "chocoemong190_choco|lying_narrow": {
+     "n": 322,
+     "acc": 1.0
+    },
+    "chocoemong190_choco|lying_wide": {
+     "n": 317,
+     "acc": 1.0
+    },
+    "chocoemong190_matcha|lying_narrow": {
+     "n": 309,
+     "acc": 0.977
+    },
+    "chocoemong190_matcha|lying_wide": {
+     "n": 262,
+     "acc": 0.92
+    },
+    "coke250|lying": {
+     "n": 280,
+     "acc": 1.0
+    },
+    "pokeball_soda220_label|lying": {
+     "n": 269,
+     "acc": 0.97
+    },
+    "pokeball_soda220_nolabel|lying": {
+     "n": 251,
+     "acc": 1.0
+    }
+   }
+  },
+  "T1_item_lying_to_standing": {
+   "classes": [
+    "chocoemong190_choco",
+    "chocoemong190_matcha",
+    "coke250",
+    "pokeball_soda220_label",
+    "pokeball_soda220_nolabel"
+   ],
+   "chance": 0.2,
+   "alpha": 100.0,
+   "cv_bal_acc": 1.0,
+   "train_n": 2010,
+   "main": {
+    "n": 1469,
+    "acc": 1.0,
+    "bal_acc": 1.0,
+    "confusion": [
+     [
+      320,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      306,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      297,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      318,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      228
+     ]
+    ]
+   },
+   "carpet": {
+    "n": 888,
+    "acc": 0.347,
+    "bal_acc": 0.251,
+    "confusion": [
+     [
+      6,
+      283,
+      0,
+      0,
+      31
+     ],
+     [
+      0,
+      302,
+      0,
+      0,
+      4
+     ],
+     [
+      0,
+      171,
+      0,
+      0,
+      1
+     ],
+     [
+      0,
+      88,
+      0,
+      0,
+      2
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    ]
+   },
+   "box_only": {
+    "n": 1469,
+    "acc": 0.999,
+    "bal_acc": 0.998,
+    "confusion": [
+     [
+      320,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      305,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      297,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      318,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      1,
+      227
+     ]
+    ]
+   },
+   "no_gripper": {
+    "n": 1469,
+    "acc": 0.999,
+    "bal_acc": 0.999,
+    "confusion": [
+     [
+      319,
+      1,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      306,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      297,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      318,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      228
+     ]
+    ]
+   },
+   "by_view": {
+    "corner": {
+     "n": 436,
+     "acc": 1.0
+    },
+    "face": {
+     "n": 447,
+     "acc": 1.0
+    },
+    "oblique": {
+     "n": 289,
+     "acc": 1.0
+    },
+    "round": {
+     "n": 297,
+     "acc": 1.0
+    }
+   },
+   "by_auto_src": {
+    "depth+colour": {
+     "n": 1469,
+     "acc": 1.0
+    }
+   },
+   "by_user_edited": {
+    "False": {
+     "n": 1380,
+     "acc": 1.0
+    },
+    "True": {
+     "n": 89,
+     "acc": 1.0
+    }
+   },
+   "by_lap": {
+    "chocoemong190_choco|standing": {
+     "n": 320,
+     "acc": 1.0
+    },
+    "chocoemong190_matcha|standing": {
+     "n": 306,
+     "acc": 1.0
+    },
+    "coke250|standing": {
+     "n": 297,
+     "acc": 1.0
+    },
+    "pokeball_soda220_label|standing": {
+     "n": 318,
+     "acc": 1.0
+    },
+    "pokeball_soda220_nolabel|standing": {
+     "n": 228,
+     "acc": 1.0
+    }
+   }
+  },
+  "T1_carpet_item_standing_to_lying": {
+   "n": 1259,
+   "acc": 0.686,
+   "bal_acc": 0.351,
+   "chance": 0.2,
+   "alpha": 1.0
+  },
+  "T1_pose_leave_item_out": {
+   "chocoemong190_choco": {
+    "classes": [
+     "lying",
+     "standing"
+    ],
+    "chance": 0.5,
+    "alpha": 100.0,
+    "cv_bal_acc": 0.934,
+    "train_n": 2520,
+    "main": {
+     "n": 959,
+     "acc": 0.986,
+     "bal_acc": 0.98,
+     "confusion": [
+      [
+       639,
+       0
+      ],
+      [
+       13,
+       307
+      ]
+     ]
+    },
+    "carpet": {
+     "n": 940,
+     "acc": 0.66,
+     "bal_acc": 0.5,
+     "confusion": [
+      [
+       620,
+       0
+      ],
+      [
+       320,
+       0
+      ]
+     ]
+    },
+    "box_only": {
+     "n": 959,
+     "acc": 0.974,
+     "bal_acc": 0.961,
+     "confusion": [
+      [
+       639,
+       0
+      ],
+      [
+       25,
+       295
+      ]
+     ]
+    },
+    "no_gripper": {
+     "n": 959,
+     "acc": 0.986,
+     "bal_acc": 0.98,
+     "confusion": [
+      [
+       639,
+       0
+      ],
+      [
+       13,
+       307
+      ]
+     ]
+    },
+    "by_view": {
+     "corner": {
+      "n": 318,
+      "acc": 0.972
+     },
+     "face": {
+      "n": 312,
+      "acc": 0.994
+     },
+     "oblique": {
+      "n": 329,
+      "acc": 0.994
+     }
+    },
+    "by_auto_src": {
+     "depth+colour": {
+      "n": 959,
+      "acc": 0.986
+     }
+    },
+    "by_user_edited": {
+     "False": {
+      "n": 957,
+      "acc": 0.986
+     },
+     "True": {
+      "n": 2,
+      "acc": 1.0
+     }
+    },
+    "by_lap": {
+     "chocoemong190_choco|lying_narrow": {
+      "n": 322,
+      "acc": 1.0
+     },
+     "chocoemong190_choco|lying_wide": {
+      "n": 317,
+      "acc": 1.0
+     },
+     "chocoemong190_choco|standing": {
+      "n": 320,
+      "acc": 0.959
+     }
+    },
+    "carpet_only": {
+     "n": 940,
+     "acc": 0.63,
+     "bal_acc": 0.567,
+     "chance": 0.5,
+     "alpha": 100.0
+    }
+   },
+   "chocoemong190_matcha": {
+    "classes": [
+     "lying",
+     "standing"
+    ],
+    "chance": 0.5,
+    "alpha": 100.0,
+    "cv_bal_acc": 0.959,
+    "train_n": 2602,
+    "main": {
+     "n": 877,
+     "acc": 0.982,
+     "bal_acc": 0.986,
+     "confusion": [
+      [
+       555,
+       16
+      ],
+      [
+       0,
+       306
+      ]
+     ]
+    },
+    "carpet": {
+     "n": 681,
+     "acc": 0.551,
+     "bal_acc": 0.5,
+     "confusion": [
+      [
+       375,
+       0
+      ],
+      [
+       306,
+       0
+      ]
+     ]
+    },
+    "box_only": {
+     "n": 877,
+     "acc": 0.973,
+     "bal_acc": 0.965,
+     "confusion": [
+      [
+       565,
+       6
+      ],
+      [
+       18,
+       288
+      ]
+     ]
+    },
+    "no_gripper": {
+     "n": 877,
+     "acc": 0.983,
+     "bal_acc": 0.987,
+     "confusion": [
+      [
+       556,
+       15
+      ],
+      [
+       0,
+       306
+      ]
+     ]
+    },
+    "by_view": {
+     "corner": {
+      "n": 284,
+      "acc": 1.0
+     },
+     "face": {
+      "n": 308,
+      "acc": 0.981
+     },
+     "oblique": {
+      "n": 285,
+      "acc": 0.965
+     }
+    },
+    "by_auto_src": {
+     "colour_at_target_uv": {
+      "n": 17,
+      "acc": 1.0
+     },
+     "depth+colour": {
+      "n": 860,
+      "acc": 0.981
+     }
+    },
+    "by_user_edited": {
+     "False": {
+      "n": 856,
+      "acc": 0.981
+     },
+     "True": {
+      "n": 21,
+      "acc": 1.0
+     }
+    },
+    "by_lap": {
+     "chocoemong190_matcha|lying_narrow": {
+      "n": 309,
+      "acc": 0.948
+     },
+     "chocoemong190_matcha|lying_wide": {
+      "n": 262,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|standing": {
+      "n": 306,
+      "acc": 1.0
+     }
+    },
+    "carpet_only": {
+     "n": 681,
+     "acc": 0.57,
+     "bal_acc": 0.562,
+     "chance": 0.5,
+     "alpha": 10000.0
+    }
+   },
+   "coke250": {
+    "classes": [
+     "lying",
+     "standing"
+    ],
+    "chance": 0.5,
+    "alpha": 10.0,
+    "cv_bal_acc": 0.993,
+    "train_n": 2902,
+    "main": {
+     "n": 577,
+     "acc": 0.894,
+     "bal_acc": 0.891,
+     "confusion": [
+      [
+       219,
+       61
+      ],
+      [
+       0,
+       297
+      ]
+     ]
+    },
+    "carpet": {
+     "n": 318,
+     "acc": 0.544,
+     "bal_acc": 0.578,
+     "confusion": [
+      [
+       145,
+       1
+      ],
+      [
+       144,
+       28
+      ]
+     ]
+    },
+    "box_only": {
+     "n": 577,
+     "acc": 0.709,
+     "bal_acc": 0.7,
+     "confusion": [
+      [
+       112,
+       168
+      ],
+      [
+       0,
+       297
+      ]
+     ]
+    },
+    "no_gripper": {
+     "n": 577,
+     "acc": 0.794,
+     "bal_acc": 0.787,
+     "confusion": [
+      [
+       161,
+       119
+      ],
+      [
+       0,
+       297
+      ]
+     ]
+    },
+    "by_view": {
+     "end": {
+      "n": 62,
+      "acc": 0.774
+     },
+     "oblique": {
+      "n": 158,
+      "acc": 0.766
+     },
+     "round": {
+      "n": 297,
+      "acc": 1.0
+     },
+     "side": {
+      "n": 60,
+      "acc": 0.833
+     }
+    },
+    "by_auto_src": {
+     "colour_at_target_uv": {
+      "n": 50,
+      "acc": 0.94
+     },
+     "depth+colour": {
+      "n": 527,
+      "acc": 0.89
+     }
+    },
+    "by_user_edited": {
+     "False": {
+      "n": 542,
+      "acc": 0.895
+     },
+     "True": {
+      "n": 35,
+      "acc": 0.886
+     }
+    },
+    "by_lap": {
+     "coke250|lying": {
+      "n": 280,
+      "acc": 0.782
+     },
+     "coke250|standing": {
+      "n": 297,
+      "acc": 1.0
+     }
+    },
+    "carpet_only": {
+     "n": 318,
+     "acc": 0.704,
+     "bal_acc": 0.698,
+     "chance": 0.5,
+     "alpha": 0.1
+    }
+   },
+   "pokeball_soda220_label": {
+    "classes": [
+     "lying",
+     "standing"
+    ],
+    "chance": 0.5,
+    "alpha": 10.0,
+    "cv_bal_acc": 0.961,
+    "train_n": 2892,
+    "main": {
+     "n": 587,
+     "acc": 0.998,
+     "bal_acc": 0.998,
+     "confusion": [
+      [
+       268,
+       1
+      ],
+      [
+       0,
+       318
+      ]
+     ]
+    },
+    "carpet": {
+     "n": 184,
+     "acc": 0.511,
+     "bal_acc": 0.5,
+     "confusion": [
+      [
+       94,
+       0
+      ],
+      [
+       90,
+       0
+      ]
+     ]
+    },
+    "box_only": {
+     "n": 587,
+     "acc": 0.99,
+     "bal_acc": 0.989,
+     "confusion": [
+      [
+       263,
+       6
+      ],
+      [
+       0,
+       318
+      ]
+     ]
+    },
+    "no_gripper": {
+     "n": 587,
+     "acc": 1.0,
+     "bal_acc": 1.0,
+     "confusion": [
+      [
+       269,
+       0
+      ],
+      [
+       0,
+       318
+      ]
+     ]
+    },
+    "by_view": {
+     "corner": {
+      "n": 130,
+      "acc": 1.0
+     },
+     "end": {
+      "n": 59,
+      "acc": 0.983
+     },
+     "face": {
+      "n": 136,
+      "acc": 1.0
+     },
+     "oblique": {
+      "n": 202,
+      "acc": 1.0
+     },
+     "side": {
+      "n": 60,
+      "acc": 1.0
+     }
+    },
+    "by_auto_src": {
+     "colour_at_target_uv": {
+      "n": 24,
+      "acc": 1.0
+     },
+     "depth+colour": {
+      "n": 563,
+      "acc": 0.998
+     }
+    },
+    "by_user_edited": {
+     "False": {
+      "n": 567,
+      "acc": 0.998
+     },
+     "True": {
+      "n": 20,
+      "acc": 1.0
+     }
+    },
+    "by_lap": {
+     "pokeball_soda220_label|lying": {
+      "n": 269,
+      "acc": 0.996
+     },
+     "pokeball_soda220_label|standing": {
+      "n": 318,
+      "acc": 1.0
+     }
+    },
+    "carpet_only": {
+     "n": 184,
+     "acc": 0.598,
+     "bal_acc": 0.602,
+     "chance": 0.5,
+     "alpha": 0.1
+    }
+   },
+   "pokeball_soda220_nolabel": {
+    "classes": [
+     "lying",
+     "standing"
+    ],
+    "chance": 0.5,
+    "alpha": 1000.0,
+    "cv_bal_acc": 0.958,
+    "train_n": 3000,
+    "main": {
+     "n": 479,
+     "acc": 0.996,
+     "bal_acc": 0.996,
+     "confusion": [
+      [
+       251,
+       0
+      ],
+      [
+       2,
+       226
+      ]
+     ]
+    },
+    "carpet": {
+     "n": 24,
+     "acc": 1.0,
+     "bal_acc": 1.0,
+     "confusion": [
+      [
+       24,
+       0
+      ],
+      [
+       0,
+       0
+      ]
+     ]
+    },
+    "box_only": {
+     "n": 479,
+     "acc": 0.996,
+     "bal_acc": 0.996,
+     "confusion": [
+      [
+       251,
+       0
+      ],
+      [
+       2,
+       226
+      ]
+     ]
+    },
+    "no_gripper": {
+     "n": 479,
+     "acc": 0.985,
+     "bal_acc": 0.985,
+     "confusion": [
+      [
+       251,
+       0
+      ],
+      [
+       7,
+       221
+      ]
+     ]
+    },
+    "by_view": {
+     "corner": {
+      "n": 94,
+      "acc": 0.979
+     },
+     "end": {
+      "n": 56,
+      "acc": 1.0
+     },
+     "face": {
+      "n": 98,
+      "acc": 1.0
+     },
+     "oblique": {
+      "n": 175,
+      "acc": 1.0
+     },
+     "side": {
+      "n": 56,
+      "acc": 1.0
+     }
+    },
+    "by_auto_src": {
+     "colour_at_target_uv": {
+      "n": 41,
+      "acc": 1.0
+     },
+     "depth+colour": {
+      "n": 438,
+      "acc": 0.995
+     }
+    },
+    "by_user_edited": {
+     "False": {
+      "n": 253,
+      "acc": 1.0
+     },
+     "True": {
+      "n": 226,
+      "acc": 0.991
+     }
+    },
+    "by_lap": {
+     "pokeball_soda220_nolabel|lying": {
+      "n": 251,
+      "acc": 1.0
+     },
+     "pokeball_soda220_nolabel|standing": {
+      "n": 228,
+      "acc": 0.991
+     }
+    },
+    "carpet_only": {
+     "n": 24,
+     "acc": 1.0,
+     "bal_acc": 1.0,
+     "chance": 0.5,
+     "alpha": 1000.0
+    }
+   }
+  },
+  "T2_within_lap": {
+   "item": {
+    "classes": [
+     "chocoemong190_choco",
+     "chocoemong190_matcha",
+     "coke250",
+     "pokeball_soda220_label",
+     "pokeball_soda220_nolabel"
+    ],
+    "chance": 0.2,
+    "alpha": 1000.0,
+    "cv_bal_acc": 1.0,
+    "train_n": 2555,
+    "main": {
+     "n": 340,
+     "acc": 1.0,
+     "bal_acc": 1.0,
+     "confusion": [
+      [
+       87,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       91,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       57,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       60,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       45
+      ]
+     ]
+    },
+    "carpet": {
+     "n": 215,
+     "acc": 0.302,
+     "bal_acc": 0.186,
+     "confusion": [
+      [
+       0,
+       83,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       65,
+       0,
+       3,
+       2
+      ],
+      [
+       0,
+       34,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       22,
+       0,
+       0,
+       3
+      ],
+      [
+       0,
+       3,
+       0,
+       0,
+       0
+      ]
+     ]
+    },
+    "box_only": {
+     "n": 340,
+     "acc": 0.988,
+     "bal_acc": 0.991,
+     "confusion": [
+      [
+       87,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       4,
+       87,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       57,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       60,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       45
+      ]
+     ]
+    },
+    "no_gripper": {
+     "n": 340,
+     "acc": 1.0,
+     "bal_acc": 1.0,
+     "confusion": [
+      [
+       87,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       91,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       57,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       60,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       45
+      ]
+     ]
+    },
+    "by_view": {
+     "corner": {
+      "n": 60,
+      "acc": 1.0
+     },
+     "end": {
+      "n": 22,
+      "acc": 1.0
+     },
+     "face": {
+      "n": 116,
+      "acc": 1.0
+     },
+     "oblique": {
+      "n": 93,
+      "acc": 1.0
+     },
+     "round": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "side": {
+      "n": 20,
+      "acc": 1.0
+     }
+    },
+    "by_auto_src": {
+     "colour_at_target_uv": {
+      "n": 6,
+      "acc": 1.0
+     },
+     "depth+colour": {
+      "n": 334,
+      "acc": 1.0
+     }
+    },
+    "by_user_edited": {
+     "False": {
+      "n": 316,
+      "acc": 1.0
+     },
+     "True": {
+      "n": 24,
+      "acc": 1.0
+     }
+    },
+    "by_lap": {
+     "chocoemong190_choco|lying_narrow": {
+      "n": 31,
+      "acc": 1.0
+     },
+     "chocoemong190_choco|lying_wide": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "chocoemong190_choco|standing": {
+      "n": 27,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|lying_narrow": {
+      "n": 34,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|lying_wide": {
+      "n": 28,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|standing": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "coke250|lying": {
+      "n": 28,
+      "acc": 1.0
+     },
+     "coke250|standing": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "pokeball_soda220_label|lying": {
+      "n": 27,
+      "acc": 1.0
+     },
+     "pokeball_soda220_label|standing": {
+      "n": 33,
+      "acc": 1.0
+     },
+     "pokeball_soda220_nolabel|lying": {
+      "n": 24,
+      "acc": 1.0
+     },
+     "pokeball_soda220_nolabel|standing": {
+      "n": 21,
+      "acc": 1.0
+     }
+    },
+    "carpet_only": {
+     "n": 215,
+     "acc": 0.823,
+     "bal_acc": 0.701,
+     "chance": 0.2,
+     "alpha": 10.0
+    }
+   },
+   "pose": {
+    "classes": [
+     "lying",
+     "standing"
+    ],
+    "chance": 0.5,
+    "alpha": 10.0,
+    "cv_bal_acc": 1.0,
+    "train_n": 2555,
+    "main": {
+     "n": 340,
+     "acc": 1.0,
+     "bal_acc": 1.0,
+     "confusion": [
+      [
+       201,
+       0
+      ],
+      [
+       0,
+       139
+      ]
+     ]
+    },
+    "carpet": {
+     "n": 215,
+     "acc": 0.595,
+     "bal_acc": 0.522,
+     "confusion": [
+      [
+       124,
+       0
+      ],
+      [
+       87,
+       4
+      ]
+     ]
+    },
+    "box_only": {
+     "n": 340,
+     "acc": 0.997,
+     "bal_acc": 0.996,
+     "confusion": [
+      [
+       201,
+       0
+      ],
+      [
+       1,
+       138
+      ]
+     ]
+    },
+    "no_gripper": {
+     "n": 340,
+     "acc": 1.0,
+     "bal_acc": 1.0,
+     "confusion": [
+      [
+       201,
+       0
+      ],
+      [
+       0,
+       139
+      ]
+     ]
+    },
+    "by_view": {
+     "corner": {
+      "n": 60,
+      "acc": 1.0
+     },
+     "end": {
+      "n": 22,
+      "acc": 1.0
+     },
+     "face": {
+      "n": 116,
+      "acc": 1.0
+     },
+     "oblique": {
+      "n": 93,
+      "acc": 1.0
+     },
+     "round": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "side": {
+      "n": 20,
+      "acc": 1.0
+     }
+    },
+    "by_auto_src": {
+     "colour_at_target_uv": {
+      "n": 6,
+      "acc": 1.0
+     },
+     "depth+colour": {
+      "n": 334,
+      "acc": 1.0
+     }
+    },
+    "by_user_edited": {
+     "False": {
+      "n": 316,
+      "acc": 1.0
+     },
+     "True": {
+      "n": 24,
+      "acc": 1.0
+     }
+    },
+    "by_lap": {
+     "chocoemong190_choco|lying_narrow": {
+      "n": 31,
+      "acc": 1.0
+     },
+     "chocoemong190_choco|lying_wide": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "chocoemong190_choco|standing": {
+      "n": 27,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|lying_narrow": {
+      "n": 34,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|lying_wide": {
+      "n": 28,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|standing": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "coke250|lying": {
+      "n": 28,
+      "acc": 1.0
+     },
+     "coke250|standing": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "pokeball_soda220_label|lying": {
+      "n": 27,
+      "acc": 1.0
+     },
+     "pokeball_soda220_label|standing": {
+      "n": 33,
+      "acc": 1.0
+     },
+     "pokeball_soda220_nolabel|lying": {
+      "n": 24,
+      "acc": 1.0
+     },
+     "pokeball_soda220_nolabel|standing": {
+      "n": 21,
+      "acc": 1.0
+     }
+    },
+    "carpet_only": {
+     "n": 215,
+     "acc": 0.828,
+     "bal_acc": 0.826,
+     "chance": 0.5,
+     "alpha": 10.0
+    }
+   },
+   "label": {
+    "classes": [
+     "chocoemong190_choco|lying_narrow",
+     "chocoemong190_choco|lying_wide",
+     "chocoemong190_choco|standing",
+     "chocoemong190_matcha|lying_narrow",
+     "chocoemong190_matcha|lying_wide",
+     "chocoemong190_matcha|standing",
+     "coke250|lying",
+     "coke250|standing",
+     "pokeball_soda220_label|lying",
+     "pokeball_soda220_label|standing",
+     "pokeball_soda220_nolabel|lying",
+     "pokeball_soda220_nolabel|standing"
+    ],
+    "chance": 0.083,
+    "alpha": 1.0,
+    "cv_bal_acc": 0.985,
+    "train_n": 2555,
+    "main": {
+     "n": 340,
+     "acc": 1.0,
+     "bal_acc": 1.0,
+     "confusion": [
+      [
+       31,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       29,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       27,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       34,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       28,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       29,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       28,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       29,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       27,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       33,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       24,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       21
+      ]
+     ]
+    },
+    "carpet": {
+     "n": 215,
+     "acc": 0.056,
+     "bal_acc": 0.103,
+     "confusion": [
+      [
+       0,
+       3,
+       0,
+       0,
+       17,
+       1,
+       0,
+       0,
+       0,
+       0,
+       10,
+       0
+      ],
+      [
+       0,
+       2,
+       0,
+       0,
+       7,
+       1,
+       0,
+       0,
+       0,
+       0,
+       15,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       1,
+       9,
+       1,
+       0,
+       0,
+       0,
+       0,
+       16,
+       0
+      ],
+      [
+       0,
+       14,
+       0,
+       5,
+       8,
+       0,
+       0,
+       0,
+       0,
+       0,
+       7,
+       0
+      ],
+      [
+       0,
+       2,
+       0,
+       0,
+       4,
+       0,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       21,
+       0,
+       0,
+       0,
+       0,
+       0,
+       8,
+       0
+      ],
+      [
+       0,
+       3,
+       0,
+       1,
+       4,
+       0,
+       0,
+       0,
+       0,
+       0,
+       7,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       5,
+       8,
+       1,
+       0,
+       0,
+       0,
+       0,
+       5,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       2,
+       6,
+       0,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       12,
+       0,
+       0,
+       0,
+       0,
+       0,
+       4,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       2,
+       0,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     ]
+    },
+    "box_only": {
+     "n": 340,
+     "acc": 0.985,
+     "bal_acc": 0.986,
+     "confusion": [
+      [
+       29,
+       2,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       29,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       27,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       34,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       3,
+       0,
+       0,
+       25,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       29,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       28,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       29,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       27,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       33,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       24,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       21
+      ]
+     ]
+    },
+    "no_gripper": {
+     "n": 340,
+     "acc": 1.0,
+     "bal_acc": 1.0,
+     "confusion": [
+      [
+       31,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       29,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       27,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       34,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       28,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       29,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       28,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       29,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       27,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       33,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       24,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       21
+      ]
+     ]
+    },
+    "by_view": {
+     "corner": {
+      "n": 60,
+      "acc": 1.0
+     },
+     "end": {
+      "n": 22,
+      "acc": 1.0
+     },
+     "face": {
+      "n": 116,
+      "acc": 1.0
+     },
+     "oblique": {
+      "n": 93,
+      "acc": 1.0
+     },
+     "round": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "side": {
+      "n": 20,
+      "acc": 1.0
+     }
+    },
+    "by_auto_src": {
+     "colour_at_target_uv": {
+      "n": 6,
+      "acc": 1.0
+     },
+     "depth+colour": {
+      "n": 334,
+      "acc": 1.0
+     }
+    },
+    "by_user_edited": {
+     "False": {
+      "n": 316,
+      "acc": 1.0
+     },
+     "True": {
+      "n": 24,
+      "acc": 1.0
+     }
+    },
+    "by_lap": {
+     "chocoemong190_choco|lying_narrow": {
+      "n": 31,
+      "acc": 1.0
+     },
+     "chocoemong190_choco|lying_wide": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "chocoemong190_choco|standing": {
+      "n": 27,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|lying_narrow": {
+      "n": 34,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|lying_wide": {
+      "n": 28,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|standing": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "coke250|lying": {
+      "n": 28,
+      "acc": 1.0
+     },
+     "coke250|standing": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "pokeball_soda220_label|lying": {
+      "n": 27,
+      "acc": 1.0
+     },
+     "pokeball_soda220_label|standing": {
+      "n": 33,
+      "acc": 1.0
+     },
+     "pokeball_soda220_nolabel|lying": {
+      "n": 24,
+      "acc": 1.0
+     },
+     "pokeball_soda220_nolabel|standing": {
+      "n": 21,
+      "acc": 1.0
+     }
+    },
+    "carpet_only": {
+     "n": 215,
+     "acc": 0.628,
+     "bal_acc": 0.55,
+     "chance": 0.083,
+     "alpha": 10.0
+    }
+   }
+  }
+ },
+ "auto": {
+  "T1_item_standing_to_lying": {
+   "classes": [
+    "chocoemong190_choco",
+    "chocoemong190_matcha",
+    "coke250",
+    "pokeball_soda220_label",
+    "pokeball_soda220_nolabel"
+   ],
+   "chance": 0.2,
+   "alpha": 100.0,
+   "cv_bal_acc": 1.0,
+   "train_n": 1469,
+   "main": {
+    "n": 2010,
+    "acc": 0.965,
+    "bal_acc": 0.958,
+    "confusion": [
+     [
+      639,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      26,
+      545,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      280,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      225,
+      44
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      251
+     ]
+    ]
+   },
+   "carpet": {
+    "n": 1376,
+    "acc": 0.093,
+    "bal_acc": 0.193,
+    "confusion": [
+     [
+      1,
+      10,
+      0,
+      0,
+      609
+     ],
+     [
+      14,
+      22,
+      0,
+      21,
+      322
+     ],
+     [
+      17,
+      0,
+      0,
+      0,
+      137
+     ],
+     [
+      0,
+      7,
+      0,
+      0,
+      100
+     ],
+     [
+      2,
+      9,
+      0,
+      0,
+      105
+     ]
+    ]
+   },
+   "box_only": {
+    "n": 2010,
+    "acc": 0.879,
+    "bal_acc": 0.883,
+    "confusion": [
+     [
+      639,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      161,
+      408,
+      0,
+      0,
+      2
+     ],
+     [
+      4,
+      0,
+      276,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      0,
+      192,
+      73
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      251
+     ]
+    ]
+   },
+   "no_gripper": {
+    "n": 2010,
+    "acc": 0.942,
+    "bal_acc": 0.921,
+    "confusion": [
+     [
+      639,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      18,
+      553,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      280,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      171,
+      98
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      251
+     ]
+    ]
+   },
+   "by_view": {
+    "corner": {
+     "n": 390,
+     "acc": 1.0
+    },
+    "end": {
+     "n": 177,
+     "acc": 0.881
+    },
+    "face": {
+     "n": 407,
+     "acc": 0.963
+    },
+    "oblique": {
+     "n": 860,
+     "acc": 0.962
+    },
+    "side": {
+     "n": 176,
+     "acc": 0.994
+    }
+   },
+   "by_auto_src": {
+    "colour_at_target_uv": {
+     "n": 132,
+     "acc": 0.932
+    },
+    "depth+colour": {
+     "n": 1878,
+     "acc": 0.968
+    }
+   },
+   "by_user_edited": {
+    "False": {
+     "n": 1795,
+     "acc": 0.966
+    },
+    "True": {
+     "n": 215,
+     "acc": 0.958
+    }
+   },
+   "by_lap": {
+    "chocoemong190_choco|lying_narrow": {
+     "n": 322,
+     "acc": 1.0
+    },
+    "chocoemong190_choco|lying_wide": {
+     "n": 317,
+     "acc": 1.0
+    },
+    "chocoemong190_matcha|lying_narrow": {
+     "n": 309,
+     "acc": 0.981
+    },
+    "chocoemong190_matcha|lying_wide": {
+     "n": 262,
+     "acc": 0.924
+    },
+    "coke250|lying": {
+     "n": 280,
+     "acc": 1.0
+    },
+    "pokeball_soda220_label|lying": {
+     "n": 269,
+     "acc": 0.836
+    },
+    "pokeball_soda220_nolabel|lying": {
+     "n": 251,
+     "acc": 1.0
+    }
+   }
+  },
+  "T1_item_lying_to_standing": {
+   "classes": [
+    "chocoemong190_choco",
+    "chocoemong190_matcha",
+    "coke250",
+    "pokeball_soda220_label",
+    "pokeball_soda220_nolabel"
+   ],
+   "chance": 0.2,
+   "alpha": 100.0,
+   "cv_bal_acc": 1.0,
+   "train_n": 2010,
+   "main": {
+    "n": 1469,
+    "acc": 1.0,
+    "bal_acc": 1.0,
+    "confusion": [
+     [
+      320,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      306,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      297,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      318,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      228
+     ]
+    ]
+   },
+   "carpet": {
+    "n": 895,
+    "acc": 0.311,
+    "bal_acc": 0.352,
+    "confusion": [
+     [
+      0,
+      179,
+      0,
+      0,
+      141
+     ],
+     [
+      0,
+      271,
+      0,
+      0,
+      35
+     ],
+     [
+      0,
+      155,
+      0,
+      0,
+      16
+     ],
+     [
+      0,
+      84,
+      0,
+      0,
+      6
+     ],
+     [
+      0,
+      1,
+      0,
+      0,
+      7
+     ]
+    ]
+   },
+   "box_only": {
+    "n": 1469,
+    "acc": 1.0,
+    "bal_acc": 1.0,
+    "confusion": [
+     [
+      320,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      306,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      297,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      318,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      228
+     ]
+    ]
+   },
+   "no_gripper": {
+    "n": 1469,
+    "acc": 1.0,
+    "bal_acc": 1.0,
+    "confusion": [
+     [
+      320,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      306,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      297,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      318,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      228
+     ]
+    ]
+   },
+   "by_view": {
+    "corner": {
+     "n": 436,
+     "acc": 1.0
+    },
+    "face": {
+     "n": 447,
+     "acc": 1.0
+    },
+    "oblique": {
+     "n": 289,
+     "acc": 1.0
+    },
+    "round": {
+     "n": 297,
+     "acc": 1.0
+    }
+   },
+   "by_auto_src": {
+    "depth+colour": {
+     "n": 1469,
+     "acc": 1.0
+    }
+   },
+   "by_user_edited": {
+    "False": {
+     "n": 1380,
+     "acc": 1.0
+    },
+    "True": {
+     "n": 89,
+     "acc": 1.0
+    }
+   },
+   "by_lap": {
+    "chocoemong190_choco|standing": {
+     "n": 320,
+     "acc": 1.0
+    },
+    "chocoemong190_matcha|standing": {
+     "n": 306,
+     "acc": 1.0
+    },
+    "coke250|standing": {
+     "n": 297,
+     "acc": 1.0
+    },
+    "pokeball_soda220_label|standing": {
+     "n": 318,
+     "acc": 1.0
+    },
+    "pokeball_soda220_nolabel|standing": {
+     "n": 228,
+     "acc": 1.0
+    }
+   }
+  },
+  "T1_carpet_item_standing_to_lying": {
+   "n": 1376,
+   "acc": 0.525,
+   "bal_acc": 0.359,
+   "chance": 0.2,
+   "alpha": 1.0
+  },
+  "T1_pose_leave_item_out": {
+   "chocoemong190_choco": {
+    "classes": [
+     "lying",
+     "standing"
+    ],
+    "chance": 0.5,
+    "alpha": 100.0,
+    "cv_bal_acc": 0.956,
+    "train_n": 2520,
+    "main": {
+     "n": 959,
+     "acc": 0.975,
+     "bal_acc": 0.963,
+     "confusion": [
+      [
+       639,
+       0
+      ],
+      [
+       24,
+       296
+      ]
+     ]
+    },
+    "carpet": {
+     "n": 940,
+     "acc": 0.66,
+     "bal_acc": 0.5,
+     "confusion": [
+      [
+       620,
+       0
+      ],
+      [
+       320,
+       0
+      ]
+     ]
+    },
+    "box_only": {
+     "n": 959,
+     "acc": 0.966,
+     "bal_acc": 0.948,
+     "confusion": [
+      [
+       639,
+       0
+      ],
+      [
+       33,
+       287
+      ]
+     ]
+    },
+    "no_gripper": {
+     "n": 959,
+     "acc": 0.976,
+     "bal_acc": 0.964,
+     "confusion": [
+      [
+       639,
+       0
+      ],
+      [
+       23,
+       297
+      ]
+     ]
+    },
+    "by_view": {
+     "corner": {
+      "n": 318,
+      "acc": 0.965
+     },
+     "face": {
+      "n": 312,
+      "acc": 0.994
+     },
+     "oblique": {
+      "n": 329,
+      "acc": 0.967
+     }
+    },
+    "by_auto_src": {
+     "depth+colour": {
+      "n": 959,
+      "acc": 0.975
+     }
+    },
+    "by_user_edited": {
+     "False": {
+      "n": 957,
+      "acc": 0.975
+     },
+     "True": {
+      "n": 2,
+      "acc": 1.0
+     }
+    },
+    "by_lap": {
+     "chocoemong190_choco|lying_narrow": {
+      "n": 322,
+      "acc": 1.0
+     },
+     "chocoemong190_choco|lying_wide": {
+      "n": 317,
+      "acc": 1.0
+     },
+     "chocoemong190_choco|standing": {
+      "n": 320,
+      "acc": 0.925
+     }
+    },
+    "carpet_only": {
+     "n": 940,
+     "acc": 0.588,
+     "bal_acc": 0.53,
+     "chance": 0.5,
+     "alpha": 1000.0
+    }
+   },
+   "chocoemong190_matcha": {
+    "classes": [
+     "lying",
+     "standing"
+    ],
+    "chance": 0.5,
+    "alpha": 100.0,
+    "cv_bal_acc": 0.963,
+    "train_n": 2602,
+    "main": {
+     "n": 877,
+     "acc": 0.984,
+     "bal_acc": 0.988,
+     "confusion": [
+      [
+       557,
+       14
+      ],
+      [
+       0,
+       306
+      ]
+     ]
+    },
+    "carpet": {
+     "n": 685,
+     "acc": 0.553,
+     "bal_acc": 0.5,
+     "confusion": [
+      [
+       379,
+       0
+      ],
+      [
+       306,
+       0
+      ]
+     ]
+    },
+    "box_only": {
+     "n": 877,
+     "acc": 0.966,
+     "bal_acc": 0.956,
+     "confusion": [
+      [
+       564,
+       7
+      ],
+      [
+       23,
+       283
+      ]
+     ]
+    },
+    "no_gripper": {
+     "n": 877,
+     "acc": 0.985,
+     "bal_acc": 0.989,
+     "confusion": [
+      [
+       558,
+       13
+      ],
+      [
+       0,
+       306
+      ]
+     ]
+    },
+    "by_view": {
+     "corner": {
+      "n": 284,
+      "acc": 1.0
+     },
+     "face": {
+      "n": 308,
+      "acc": 0.984
+     },
+     "oblique": {
+      "n": 285,
+      "acc": 0.968
+     }
+    },
+    "by_auto_src": {
+     "colour_at_target_uv": {
+      "n": 17,
+      "acc": 1.0
+     },
+     "depth+colour": {
+      "n": 860,
+      "acc": 0.984
+     }
+    },
+    "by_user_edited": {
+     "False": {
+      "n": 856,
+      "acc": 0.984
+     },
+     "True": {
+      "n": 21,
+      "acc": 1.0
+     }
+    },
+    "by_lap": {
+     "chocoemong190_matcha|lying_narrow": {
+      "n": 309,
+      "acc": 0.955
+     },
+     "chocoemong190_matcha|lying_wide": {
+      "n": 262,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|standing": {
+      "n": 306,
+      "acc": 1.0
+     }
+    },
+    "carpet_only": {
+     "n": 685,
+     "acc": 0.577,
+     "bal_acc": 0.561,
+     "chance": 0.5,
+     "alpha": 10000.0
+    }
+   },
+   "coke250": {
+    "classes": [
+     "lying",
+     "standing"
+    ],
+    "chance": 0.5,
+    "alpha": 100.0,
+    "cv_bal_acc": 0.981,
+    "train_n": 2902,
+    "main": {
+     "n": 577,
+     "acc": 0.929,
+     "bal_acc": 0.927,
+     "confusion": [
+      [
+       239,
+       41
+      ],
+      [
+       0,
+       297
+      ]
+     ]
+    },
+    "carpet": {
+     "n": 325,
+     "acc": 0.474,
+     "bal_acc": 0.5,
+     "confusion": [
+      [
+       154,
+       0
+      ],
+      [
+       171,
+       0
+      ]
+     ]
+    },
+    "box_only": {
+     "n": 577,
+     "acc": 0.841,
+     "bal_acc": 0.836,
+     "confusion": [
+      [
+       188,
+       92
+      ],
+      [
+       0,
+       297
+      ]
+     ]
+    },
+    "no_gripper": {
+     "n": 577,
+     "acc": 0.891,
+     "bal_acc": 0.887,
+     "confusion": [
+      [
+       217,
+       63
+      ],
+      [
+       0,
+       297
+      ]
+     ]
+    },
+    "by_view": {
+     "end": {
+      "n": 62,
+      "acc": 0.855
+     },
+     "oblique": {
+      "n": 158,
+      "acc": 0.842
+     },
+     "round": {
+      "n": 297,
+      "acc": 1.0
+     },
+     "side": {
+      "n": 60,
+      "acc": 0.883
+     }
+    },
+    "by_auto_src": {
+     "colour_at_target_uv": {
+      "n": 50,
+      "acc": 0.86
+     },
+     "depth+colour": {
+      "n": 527,
+      "acc": 0.935
+     }
+    },
+    "by_user_edited": {
+     "False": {
+      "n": 542,
+      "acc": 0.935
+     },
+     "True": {
+      "n": 35,
+      "acc": 0.829
+     }
+    },
+    "by_lap": {
+     "coke250|lying": {
+      "n": 280,
+      "acc": 0.854
+     },
+     "coke250|standing": {
+      "n": 297,
+      "acc": 1.0
+     }
+    },
+    "carpet_only": {
+     "n": 325,
+     "acc": 0.88,
+     "bal_acc": 0.873,
+     "chance": 0.5,
+     "alpha": 10000.0
+    }
+   },
+   "pokeball_soda220_label": {
+    "classes": [
+     "lying",
+     "standing"
+    ],
+    "chance": 0.5,
+    "alpha": 10.0,
+    "cv_bal_acc": 0.915,
+    "train_n": 2892,
+    "main": {
+     "n": 587,
+     "acc": 0.991,
+     "bal_acc": 0.991,
+     "confusion": [
+      [
+       264,
+       5
+      ],
+      [
+       0,
+       318
+      ]
+     ]
+    },
+    "carpet": {
+     "n": 197,
+     "acc": 0.543,
+     "bal_acc": 0.5,
+     "confusion": [
+      [
+       107,
+       0
+      ],
+      [
+       90,
+       0
+      ]
+     ]
+    },
+    "box_only": {
+     "n": 587,
+     "acc": 0.974,
+     "bal_acc": 0.972,
+     "confusion": [
+      [
+       254,
+       15
+      ],
+      [
+       0,
+       318
+      ]
+     ]
+    },
+    "no_gripper": {
+     "n": 587,
+     "acc": 0.995,
+     "bal_acc": 0.994,
+     "confusion": [
+      [
+       266,
+       3
+      ],
+      [
+       0,
+       318
+      ]
+     ]
+    },
+    "by_view": {
+     "corner": {
+      "n": 130,
+      "acc": 1.0
+     },
+     "end": {
+      "n": 59,
+      "acc": 0.932
+     },
+     "face": {
+      "n": 136,
+      "acc": 1.0
+     },
+     "oblique": {
+      "n": 202,
+      "acc": 0.995
+     },
+     "side": {
+      "n": 60,
+      "acc": 1.0
+     }
+    },
+    "by_auto_src": {
+     "colour_at_target_uv": {
+      "n": 24,
+      "acc": 1.0
+     },
+     "depth+colour": {
+      "n": 563,
+      "acc": 0.991
+     }
+    },
+    "by_user_edited": {
+     "False": {
+      "n": 567,
+      "acc": 0.991
+     },
+     "True": {
+      "n": 20,
+      "acc": 1.0
+     }
+    },
+    "by_lap": {
+     "pokeball_soda220_label|lying": {
+      "n": 269,
+      "acc": 0.981
+     },
+     "pokeball_soda220_label|standing": {
+      "n": 318,
+      "acc": 1.0
+     }
+    },
+    "carpet_only": {
+     "n": 197,
+     "acc": 0.619,
+     "bal_acc": 0.635,
+     "chance": 0.5,
+     "alpha": 100.0
+    }
+   },
+   "pokeball_soda220_nolabel": {
+    "classes": [
+     "lying",
+     "standing"
+    ],
+    "chance": 0.5,
+    "alpha": 1000.0,
+    "cv_bal_acc": 0.952,
+    "train_n": 3000,
+    "main": {
+     "n": 479,
+     "acc": 1.0,
+     "bal_acc": 1.0,
+     "confusion": [
+      [
+       251,
+       0
+      ],
+      [
+       0,
+       228
+      ]
+     ]
+    },
+    "carpet": {
+     "n": 124,
+     "acc": 0.935,
+     "bal_acc": 0.5,
+     "confusion": [
+      [
+       116,
+       0
+      ],
+      [
+       8,
+       0
+      ]
+     ]
+    },
+    "box_only": {
+     "n": 479,
+     "acc": 0.977,
+     "bal_acc": 0.976,
+     "confusion": [
+      [
+       251,
+       0
+      ],
+      [
+       11,
+       217
+      ]
+     ]
+    },
+    "no_gripper": {
+     "n": 479,
+     "acc": 0.996,
+     "bal_acc": 0.996,
+     "confusion": [
+      [
+       251,
+       0
+      ],
+      [
+       2,
+       226
+      ]
+     ]
+    },
+    "by_view": {
+     "corner": {
+      "n": 94,
+      "acc": 1.0
+     },
+     "end": {
+      "n": 56,
+      "acc": 1.0
+     },
+     "face": {
+      "n": 98,
+      "acc": 1.0
+     },
+     "oblique": {
+      "n": 175,
+      "acc": 1.0
+     },
+     "side": {
+      "n": 56,
+      "acc": 1.0
+     }
+    },
+    "by_auto_src": {
+     "colour_at_target_uv": {
+      "n": 41,
+      "acc": 1.0
+     },
+     "depth+colour": {
+      "n": 438,
+      "acc": 1.0
+     }
+    },
+    "by_user_edited": {
+     "False": {
+      "n": 253,
+      "acc": 1.0
+     },
+     "True": {
+      "n": 226,
+      "acc": 1.0
+     }
+    },
+    "by_lap": {
+     "pokeball_soda220_nolabel|lying": {
+      "n": 251,
+      "acc": 1.0
+     },
+     "pokeball_soda220_nolabel|standing": {
+      "n": 228,
+      "acc": 1.0
+     }
+    },
+    "carpet_only": {
+     "n": 124,
+     "acc": 0.887,
+     "bal_acc": 0.474,
+     "chance": 0.5,
+     "alpha": 10000.0
+    }
+   }
+  },
+  "T2_within_lap": {
+   "item": {
+    "classes": [
+     "chocoemong190_choco",
+     "chocoemong190_matcha",
+     "coke250",
+     "pokeball_soda220_label",
+     "pokeball_soda220_nolabel"
+    ],
+    "chance": 0.2,
+    "alpha": 1000.0,
+    "cv_bal_acc": 1.0,
+    "train_n": 2555,
+    "main": {
+     "n": 340,
+     "acc": 1.0,
+     "bal_acc": 1.0,
+     "confusion": [
+      [
+       87,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       91,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       57,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       60,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       45
+      ]
+     ]
+    },
+    "carpet": {
+     "n": 225,
+     "acc": 0.231,
+     "bal_acc": 0.193,
+     "confusion": [
+      [
+       0,
+       46,
+       0,
+       0,
+       37
+      ],
+      [
+       0,
+       50,
+       0,
+       1,
+       19
+      ],
+      [
+       0,
+       31,
+       0,
+       0,
+       7
+      ],
+      [
+       0,
+       20,
+       0,
+       0,
+       6
+      ],
+      [
+       0,
+       6,
+       0,
+       0,
+       2
+      ]
+     ]
+    },
+    "box_only": {
+     "n": 340,
+     "acc": 0.982,
+     "bal_acc": 0.985,
+     "confusion": [
+      [
+       87,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       4,
+       87,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       57,
+       0,
+       0
+      ],
+      [
+       0,
+       1,
+       0,
+       58,
+       1
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       45
+      ]
+     ]
+    },
+    "no_gripper": {
+     "n": 340,
+     "acc": 1.0,
+     "bal_acc": 1.0,
+     "confusion": [
+      [
+       87,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       91,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       57,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       60,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       45
+      ]
+     ]
+    },
+    "by_view": {
+     "corner": {
+      "n": 60,
+      "acc": 1.0
+     },
+     "end": {
+      "n": 22,
+      "acc": 1.0
+     },
+     "face": {
+      "n": 116,
+      "acc": 1.0
+     },
+     "oblique": {
+      "n": 93,
+      "acc": 1.0
+     },
+     "round": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "side": {
+      "n": 20,
+      "acc": 1.0
+     }
+    },
+    "by_auto_src": {
+     "colour_at_target_uv": {
+      "n": 6,
+      "acc": 1.0
+     },
+     "depth+colour": {
+      "n": 334,
+      "acc": 1.0
+     }
+    },
+    "by_user_edited": {
+     "False": {
+      "n": 316,
+      "acc": 1.0
+     },
+     "True": {
+      "n": 24,
+      "acc": 1.0
+     }
+    },
+    "by_lap": {
+     "chocoemong190_choco|lying_narrow": {
+      "n": 31,
+      "acc": 1.0
+     },
+     "chocoemong190_choco|lying_wide": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "chocoemong190_choco|standing": {
+      "n": 27,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|lying_narrow": {
+      "n": 34,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|lying_wide": {
+      "n": 28,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|standing": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "coke250|lying": {
+      "n": 28,
+      "acc": 1.0
+     },
+     "coke250|standing": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "pokeball_soda220_label|lying": {
+      "n": 27,
+      "acc": 1.0
+     },
+     "pokeball_soda220_label|standing": {
+      "n": 33,
+      "acc": 1.0
+     },
+     "pokeball_soda220_nolabel|lying": {
+      "n": 24,
+      "acc": 1.0
+     },
+     "pokeball_soda220_nolabel|standing": {
+      "n": 21,
+      "acc": 1.0
+     }
+    },
+    "carpet_only": {
+     "n": 225,
+     "acc": 0.791,
+     "bal_acc": 0.734,
+     "chance": 0.2,
+     "alpha": 1.0
+    }
+   },
+   "pose": {
+    "classes": [
+     "lying",
+     "standing"
+    ],
+    "chance": 0.5,
+    "alpha": 100.0,
+    "cv_bal_acc": 1.0,
+    "train_n": 2555,
+    "main": {
+     "n": 340,
+     "acc": 1.0,
+     "bal_acc": 1.0,
+     "confusion": [
+      [
+       201,
+       0
+      ],
+      [
+       0,
+       139
+      ]
+     ]
+    },
+    "carpet": {
+     "n": 225,
+     "acc": 0.6,
+     "bal_acc": 0.505,
+     "confusion": [
+      [
+       134,
+       0
+      ],
+      [
+       90,
+       1
+      ]
+     ]
+    },
+    "box_only": {
+     "n": 340,
+     "acc": 0.994,
+     "bal_acc": 0.993,
+     "confusion": [
+      [
+       201,
+       0
+      ],
+      [
+       2,
+       137
+      ]
+     ]
+    },
+    "no_gripper": {
+     "n": 340,
+     "acc": 1.0,
+     "bal_acc": 1.0,
+     "confusion": [
+      [
+       201,
+       0
+      ],
+      [
+       0,
+       139
+      ]
+     ]
+    },
+    "by_view": {
+     "corner": {
+      "n": 60,
+      "acc": 1.0
+     },
+     "end": {
+      "n": 22,
+      "acc": 1.0
+     },
+     "face": {
+      "n": 116,
+      "acc": 1.0
+     },
+     "oblique": {
+      "n": 93,
+      "acc": 1.0
+     },
+     "round": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "side": {
+      "n": 20,
+      "acc": 1.0
+     }
+    },
+    "by_auto_src": {
+     "colour_at_target_uv": {
+      "n": 6,
+      "acc": 1.0
+     },
+     "depth+colour": {
+      "n": 334,
+      "acc": 1.0
+     }
+    },
+    "by_user_edited": {
+     "False": {
+      "n": 316,
+      "acc": 1.0
+     },
+     "True": {
+      "n": 24,
+      "acc": 1.0
+     }
+    },
+    "by_lap": {
+     "chocoemong190_choco|lying_narrow": {
+      "n": 31,
+      "acc": 1.0
+     },
+     "chocoemong190_choco|lying_wide": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "chocoemong190_choco|standing": {
+      "n": 27,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|lying_narrow": {
+      "n": 34,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|lying_wide": {
+      "n": 28,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|standing": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "coke250|lying": {
+      "n": 28,
+      "acc": 1.0
+     },
+     "coke250|standing": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "pokeball_soda220_label|lying": {
+      "n": 27,
+      "acc": 1.0
+     },
+     "pokeball_soda220_label|standing": {
+      "n": 33,
+      "acc": 1.0
+     },
+     "pokeball_soda220_nolabel|lying": {
+      "n": 24,
+      "acc": 1.0
+     },
+     "pokeball_soda220_nolabel|standing": {
+      "n": 21,
+      "acc": 1.0
+     }
+    },
+    "carpet_only": {
+     "n": 225,
+     "acc": 0.853,
+     "bal_acc": 0.854,
+     "chance": 0.5,
+     "alpha": 10.0
+    }
+   },
+   "label": {
+    "classes": [
+     "chocoemong190_choco|lying_narrow",
+     "chocoemong190_choco|lying_wide",
+     "chocoemong190_choco|standing",
+     "chocoemong190_matcha|lying_narrow",
+     "chocoemong190_matcha|lying_wide",
+     "chocoemong190_matcha|standing",
+     "coke250|lying",
+     "coke250|standing",
+     "pokeball_soda220_label|lying",
+     "pokeball_soda220_label|standing",
+     "pokeball_soda220_nolabel|lying",
+     "pokeball_soda220_nolabel|standing"
+    ],
+    "chance": 0.083,
+    "alpha": 1.0,
+    "cv_bal_acc": 0.986,
+    "train_n": 2555,
+    "main": {
+     "n": 340,
+     "acc": 1.0,
+     "bal_acc": 1.0,
+     "confusion": [
+      [
+       31,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       29,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       27,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       34,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       28,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       29,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       28,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       29,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       27,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       33,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       24,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       21
+      ]
+     ]
+    },
+    "carpet": {
+     "n": 225,
+     "acc": 0.071,
+     "bal_acc": 0.1,
+     "confusion": [
+      [
+       1,
+       0,
+       0,
+       1,
+       3,
+       5,
+       0,
+       0,
+       0,
+       0,
+       21,
+       0
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       3,
+       1,
+       0,
+       0,
+       0,
+       0,
+       19,
+       0
+      ],
+      [
+       1,
+       0,
+       0,
+       1,
+       4,
+       1,
+       0,
+       0,
+       0,
+       0,
+       20,
+       0
+      ],
+      [
+       0,
+       11,
+       0,
+       6,
+       8,
+       0,
+       0,
+       0,
+       0,
+       0,
+       9,
+       0
+      ],
+      [
+       0,
+       2,
+       0,
+       0,
+       2,
+       0,
+       0,
+       0,
+       0,
+       0,
+       3,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       1,
+       16,
+       3,
+       0,
+       0,
+       0,
+       0,
+       9,
+       0
+      ],
+      [
+       0,
+       1,
+       0,
+       5,
+       2,
+       0,
+       0,
+       0,
+       0,
+       0,
+       11,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       6,
+       5,
+       6,
+       0,
+       0,
+       0,
+       0,
+       2,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       2,
+       6,
+       0,
+       0,
+       0,
+       0,
+       0,
+       2,
+       0
+      ],
+      [
+       1,
+       0,
+       0,
+       0,
+       7,
+       5,
+       0,
+       0,
+       0,
+       0,
+       3,
+       0
+      ],
+      [
+       0,
+       1,
+       0,
+       0,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       4,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     ]
+    },
+    "box_only": {
+     "n": 340,
+     "acc": 0.974,
+     "bal_acc": 0.974,
+     "confusion": [
+      [
+       29,
+       2,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       29,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       27,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       1,
+       0,
+       0,
+       33,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       5,
+       0,
+       0,
+       23,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       29,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       28,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       29,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       1,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       26,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       33,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       24,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       21
+      ]
+     ]
+    },
+    "no_gripper": {
+     "n": 340,
+     "acc": 1.0,
+     "bal_acc": 1.0,
+     "confusion": [
+      [
+       31,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       29,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       27,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       34,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       28,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       29,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       28,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       29,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       27,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       33,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       24,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       21
+      ]
+     ]
+    },
+    "by_view": {
+     "corner": {
+      "n": 60,
+      "acc": 1.0
+     },
+     "end": {
+      "n": 22,
+      "acc": 1.0
+     },
+     "face": {
+      "n": 116,
+      "acc": 1.0
+     },
+     "oblique": {
+      "n": 93,
+      "acc": 1.0
+     },
+     "round": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "side": {
+      "n": 20,
+      "acc": 1.0
+     }
+    },
+    "by_auto_src": {
+     "colour_at_target_uv": {
+      "n": 6,
+      "acc": 1.0
+     },
+     "depth+colour": {
+      "n": 334,
+      "acc": 1.0
+     }
+    },
+    "by_user_edited": {
+     "False": {
+      "n": 316,
+      "acc": 1.0
+     },
+     "True": {
+      "n": 24,
+      "acc": 1.0
+     }
+    },
+    "by_lap": {
+     "chocoemong190_choco|lying_narrow": {
+      "n": 31,
+      "acc": 1.0
+     },
+     "chocoemong190_choco|lying_wide": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "chocoemong190_choco|standing": {
+      "n": 27,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|lying_narrow": {
+      "n": 34,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|lying_wide": {
+      "n": 28,
+      "acc": 1.0
+     },
+     "chocoemong190_matcha|standing": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "coke250|lying": {
+      "n": 28,
+      "acc": 1.0
+     },
+     "coke250|standing": {
+      "n": 29,
+      "acc": 1.0
+     },
+     "pokeball_soda220_label|lying": {
+      "n": 27,
+      "acc": 1.0
+     },
+     "pokeball_soda220_label|standing": {
+      "n": 33,
+      "acc": 1.0
+     },
+     "pokeball_soda220_nolabel|lying": {
+      "n": 24,
+      "acc": 1.0
+     },
+     "pokeball_soda220_nolabel|standing": {
+      "n": 21,
+      "acc": 1.0
+     }
+    },
+    "carpet_only": {
+     "n": 225,
+     "acc": 0.618,
+     "bal_acc": 0.598,
+     "chance": 0.083,
+     "alpha": 100.0
+    }
+   }
+  }
+ },
+ "seconds": 84
+}
