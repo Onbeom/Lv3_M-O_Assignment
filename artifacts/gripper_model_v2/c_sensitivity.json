@@ -1,0 +1,137 @@
+{
+ "c_rows": [
+  {
+   "c_mm": 0.0,
+   "pitch_deg": 90.0,
+   "pad_end_above_floor_mm": 0.0
+  },
+  {
+   "c_mm": 0.0,
+   "pitch_deg": 60.0,
+   "pad_end_above_floor_mm": 0.0
+  },
+  {
+   "c_mm": 0.0,
+   "pitch_deg": 45.0,
+   "pad_end_above_floor_mm": 0.0
+  },
+  {
+   "c_mm": 0.0,
+   "pitch_deg": 30.0,
+   "pad_end_above_floor_mm": 0.0
+  },
+  {
+   "c_mm": 0.5,
+   "pitch_deg": 90.0,
+   "pad_end_above_floor_mm": 0.5
+  },
+  {
+   "c_mm": 0.5,
+   "pitch_deg": 60.0,
+   "pad_end_above_floor_mm": 0.433
+  },
+  {
+   "c_mm": 0.5,
+   "pitch_deg": 45.0,
+   "pad_end_above_floor_mm": 0.354
+  },
+  {
+   "c_mm": 0.5,
+   "pitch_deg": 30.0,
+   "pad_end_above_floor_mm": 0.25
+  },
+  {
+   "c_mm": 1.0,
+   "pitch_deg": 90.0,
+   "pad_end_above_floor_mm": 1.0
+  },
+  {
+   "c_mm": 1.0,
+   "pitch_deg": 60.0,
+   "pad_end_above_floor_mm": 0.866
+  },
+  {
+   "c_mm": 1.0,
+   "pitch_deg": 45.0,
+   "pad_end_above_floor_mm": 0.707
+  },
+  {
+   "c_mm": 1.0,
+   "pitch_deg": 30.0,
+   "pad_end_above_floor_mm": 0.5
+  },
+  {
+   "c_mm": 1.5,
+   "pitch_deg": 90.0,
+   "pad_end_above_floor_mm": 1.5
+  },
+  {
+   "c_mm": 1.5,
+   "pitch_deg": 60.0,
+   "pad_end_above_floor_mm": 1.299
+  },
+  {
+   "c_mm": 1.5,
+   "pitch_deg": 45.0,
+   "pad_end_above_floor_mm": 1.061
+  },
+  {
+   "c_mm": 1.5,
+   "pitch_deg": 30.0,
+   "pad_end_above_floor_mm": 0.75
+  },
+  {
+   "c_mm": 2.0,
+   "pitch_deg": 90.0,
+   "pad_end_above_floor_mm": 2.0
+  },
+  {
+   "c_mm": 2.0,
+   "pitch_deg": 60.0,
+   "pad_end_above_floor_mm": 1.732
+  },
+  {
+   "c_mm": 2.0,
+   "pitch_deg": 45.0,
+   "pad_end_above_floor_mm": 1.414
+  },
+  {
+   "c_mm": 2.0,
+   "pitch_deg": 30.0,
+   "pad_end_above_floor_mm": 1.0
+  }
+ ],
+ "lateral_mm": {
+  "37.0": {
+   "tip": 17.75,
+   "root": 9.5,
+   "tip_after_margin": 14.75,
+   "root_after_margin": 6.5
+  },
+  "50.0": {
+   "tip": 11.25,
+   "root": 3.0,
+   "tip_after_margin": 8.25,
+   "root_after_margin": -0.0
+  },
+  "52.5": {
+   "tip": 10.0,
+   "root": 1.75,
+   "tip_after_margin": 7.0,
+   "root_after_margin": -1.25
+  },
+  "58.4": {
+   "tip": 7.05,
+   "root": -1.2,
+   "tip_after_margin": 4.05,
+   "root_after_margin": -4.2
+  }
+ },
+ "usable_pad_from_tip_mm": {
+  "37.0": 36.5,
+  "50.0": 36.5,
+  "52.5": 30.97,
+  "58.4": 17.92
+ },
+ "note": "c only moves the pad end up from the floor by c x sin(pitch); lateral / usable pad do not depend on c"
+}

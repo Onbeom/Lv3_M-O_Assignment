@@ -1,0 +1,20 @@
+{
+ "label": "구 그리퍼 모형(URDF 평행 80 mm, 닫힘=관절 .010)",
+ "written": "2026-12-08 (Lv3 L3-49 K2-c: 기존 run에는 표기만, 재계산 0, 폴더 불변)",
+ "runs": [
+  "d5_drop_contract_v1_run1",
+  "d5_drop_contract_v1_run2",
+  "d5_drop_contract_v1_run2_verify",
+  "d5_drop_contract_v1_run3",
+  "d5_drop_contract_v1_run4",
+  "d5_drop_contract_v1_run5",
+  "d5_drop_contract_v1_run6",
+  "d5_drop_contract_v1_run7",
+  "d5_drop_contract_v1_run7b",
+  "d5_drop_contract_v1_run8",
+  "q5_push_v1",
+  "standing_h0_v1"
+ ],
+ "new_model": "lessons/13-react/gripper_model_v2.py",
+ "applies_from": "다음 집기 계산부터"
+}

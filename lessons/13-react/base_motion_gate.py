@@ -24,6 +24,9 @@ Rules (each has a test in test_base_motion_gate.py):
     evidence. Under-body gap (one line, nominal): URDF collision box bottom BODY_UNDER_GAP_M = .010 m < smallest
     uncrushed item dimension MIN_ITEM_DIM_M = .037 m (chocoemong 37 mm face), so an uncrushed item cannot sit under the
     base unseen. NOT measured; a crushed item thinner than .010 m is not covered (same premise as seen_clear).
+    L3-51 R2: 'cells the base passed are empty' rests on the premise that no item was there in the first place
+    (seen_clear, collision 0); an item PUSHED by the base is not detected. The measured under-body height is requested
+    as MEASUREMENT_PROCEDURES A3 (power off, ruler); if it is larger than .010 m the measured value replaces it.
  B3 (P2) front blind band per arm pose: FRONT_BLIND maps an arm pose to its E1 rectangle. Only drive_v2 has one. Any
     other arm pose (or an unknown one) -> no empty-hand motion at all (forward, turn or reverse: the outline itself is
     only approved for drive_v2 / carry).

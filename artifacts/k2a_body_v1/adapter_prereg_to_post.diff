@@ -1,0 +1,4 @@
+495c495
+<         miss = sorted(area - set(self.ev.seen) - BG.body_cells(p))
+---
+>         miss = sorted(area - set(self.ev.seen) - BG.body_cells(p, BG.body_shrink(POSE_UNC, YAW_UNC)))     # K2-a: 게이트와 같은 줄인 차체 칸
