@@ -1,0 +1,12 @@
+chocoemong190_choco|lying_narrow
+chocoemong190_choco|lying_wide
+chocoemong190_choco|standing
+chocoemong190_matcha|lying_narrow
+chocoemong190_matcha|lying_wide
+chocoemong190_matcha|standing
+coke250|lying
+coke250|standing
+pokeball_soda220_label|lying
+pokeball_soda220_label|standing
+pokeball_soda220_nolabel|lying
+pokeball_soda220_nolabel|standing
