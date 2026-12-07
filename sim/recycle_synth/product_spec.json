@@ -1,0 +1,12 @@
+{
+  "version": "products-20261202-draft2",
+  "units": "m",
+  "source": "user measurements 2026-12-02; not manufacturer CAD",
+  "can": {"product": "Coca-Cola Original 250ml", "height": 0.133, "width": 0.0525, "depth": 0.0525, "cross_section": "circle"},
+  "pet": {"product": "Pokemon Monster Ball Soda 220ml, decorative ball excluded", "height": 0.170, "width": 0.0528, "cross_section": "regular pentagon body", "cap_diameter": 0.023,
+    "assumptions": {"width_meaning": "maximum XY bounding-box width at reference yaw", "body_top": 0.125, "shoulder_top": 0.150, "cap_bottom": 0.159, "neck_diameter": 0.021, "neck_shoulder_profile": "approximate; needs product photos", "cap_height": 0.011}},
+  "pack": {"product": "Namyang Chocoemon 190ml", "height": 0.118, "width": 0.050, "depth": 0.037, "cross_section": "rectangle"},
+  "deformation": {"seed": 20261202, "variants_per_class": 40, "policy": "legacy class distributions after normalization to legacy dimensions; experimental, not official limits", "validation_limit": "render-only; self-intersections, local face inversions and physical plausibility are not certified"},
+  "appearance": "preview colors only; exact printing, labels, transparency and reflectance not reconstructed",
+  "camera": "not specified by these object meshes; R6 wrist pose must be provided to scene generator"
+}
