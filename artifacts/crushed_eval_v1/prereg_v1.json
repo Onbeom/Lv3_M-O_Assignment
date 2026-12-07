@@ -1,0 +1,89 @@
+{
+ "version": 1,
+ "created": "2026-12-08 02:31:44",
+ "plan_sha256": "0a7a093b9e39d9178723b7f6b9b212753b7413aafc5c15c57f7401320b8c20f3",
+ "code_sha256": "809b506487dee46b074087e594098f99647425942aaa4cc238d548e684563433",
+ "ridge_v2_code_sha256": "fc866c4cc51df48652ff8054eb7561f2f921ad49b36bef913cf1b29f6c13c0ef",
+ "box_head_code_sha256": "466cb30c00d0e9484fd225329605e0d1ae00ad8b536f934a69715aeb132fb9d3",
+ "synth_labels_sha256": "50ddd7437be9c95966044952d68e3973590c9aadc25589da996d8db650156cc0",
+ "real_features_sha256": "7237142b4fed4a8ca2d5f64f98dd89d454e823852d80c320422b72ad7b57acbc",
+ "real_index_sha256": "ac11d63700438c87a5cc29552b05875fc4728157856d98ca1585c07b33cefd41",
+ "crushed_laps_at_prereg": [],
+ "model": {
+  "name": "HuggingFaceTB/SmolVLM2-500M-Video-Instruct",
+  "revision": "4cde9d208e19519c36917aa170fffc7e381aa0ad",
+  "offline": true,
+  "prompt": "What is this object? Answer with one word: can, bottle, carton, or other.",
+  "feature": "last token hidden 960"
+ },
+ "crop": "square centred on box, side max(w,h)*1.8 >= 160 px, black outside, resized 512; box_only = outside box grey 128",
+ "synth": {
+  "min_visible_px": 1500,
+  "box": "bbox2d (visible part) -> x,y,w,h",
+  "variants": [
+   "main",
+   "box_only"
+  ],
+  "groups": "scene id // 1000",
+  "used_for": "3-type only (can/pet/pack); not item 5-class"
+ },
+ "alphas": [
+  0.1,
+  1.0,
+  10.0,
+  100.0,
+  1000.0,
+  10000.0
+ ],
+ "alpha_rule": "grouped CV inside training rows; groups = real lap, synthetic scene group; mean held-out balanced accuracy; ties -> larger alpha",
+ "weights": "C3: synthetic row weight = N_real / N_synth (total synthetic weight = total real weight); class balance on weighted counts; never tuned",
+ "class_map": {
+  "coke250": "can",
+  "pokeball_soda220_label": "pet",
+  "pokeball_soda220_nolabel": "pet",
+  "chocoemong190_choco": "pack",
+  "chocoemong190_matcha": "pack"
+ },
+ "crushed_item_rule": "item = <base>_crushed<N>; base item/type from base",
+ "primary": {
+  "cond": "rev",
+  "variant": "box_only",
+  "note": "models trained on main crops, scored on main and box_only"
+ },
+ "e0": [
+  "extract synthetic main/box_only features (crushed + intact), npz SHA recorded",
+  "freeze C6 models: ridge item5/pose2/type3 on all 12 real laps for rev and auto (alpha by lap-grouped CV), box head on all 12 laps with orbit_box_head_v1 settings; SHAs recorded",
+  "reference table (report only): (c) synthetic -> 12 real uncrushed laps, C4 metric"
+ ],
+ "e1": "frozen models applied to crushed laps, no refit: item5 (base item), pose2, type3 per lap and pooled; box head vs auto v2 vs prior_a, edited and unedited rows separately, conclusion on edited only (C5)",
+ "e2": {
+  "sets": {
+   "a": "real 12 uncrushed laps",
+   "b": "a + synthetic crushed",
+   "bprime": "a + synthetic intact matched per (cls, lying) to the crushed count, same weight rule (C2)",
+   "c": "synthetic only (reference)"
+  },
+  "metric": "C4: per class mean of per-lap accuracy, then mean over classes with laps; missing class -> computed without it and marked reference; class with < 2 crushed laps -> reference",
+  "cond1": "b - a >= 0.05 on crushed real",
+  "cond2": "a_lofo - b_lofo <= 0.02 (leave one uncrushed real lap out)",
+  "cond3": "b - bprime >= 0.03",
+  "ceiling": "a >= 0.95 on crushed -> 판정 불가(천장)",
+  "verdicts": [
+   "합성 찌그러짐이 도움 됨 (1, 2, 3)",
+   "합성 추가의 일반 효과, 찌그러짐 특유 근거 없음 (1, 2)",
+   "근거 없음"
+  ],
+  "extra": "per-lap and per-class b - a in the table; gain from one class only is stated"
+ },
+ "labels": {
+  "same_day_floor": "환경 독립 아님 (추가 학습용)",
+  "other_day_floor": "독립 검증용",
+  "crushed": "찌그러짐은 학습에 없던 새 조건 (환경 독립과 구분)"
+ },
+ "limits": [
+  "합성 사진은 640×480 안의 작은 물체를 512로 키운 crop이라 실물 crop과 배율이 다르다.",
+  "합성 메시는 일반 캔·병·팩 모양이다(실제 제품 3종의 치수·라벨 아님).",
+  "찌그러짐 정량 범위를 모른다(사용자 사진·설명만)."
+ ],
+ "changes": "new prereg version only before crushed photos; after photos no change at all"
+}

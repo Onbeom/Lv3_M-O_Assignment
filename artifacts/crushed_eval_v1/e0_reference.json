@@ -1,0 +1,406 @@
+{
+ "note": "reference only (C1); synthetic -> real uncrushed; same day/floor real laps",
+ "alpha": 0.1,
+ "n_synth": 8726,
+ "synth_features_sha256": "8e66b4c11bbefd5f7cfe69473d97748e2af877bcd73a532db7ee9936382d1998",
+ "rev_main": {
+  "c4": {
+   "score": 0.4109768676028395,
+   "per_class": {
+    "can": {
+     "laps": 2,
+     "acc": 0.005357142857142857
+    },
+    "pet": {
+     "laps": 4,
+     "acc": 0.8687666892165001
+    },
+    "pack": {
+     "laps": 6,
+     "acc": 0.3588067707348756
+    }
+   },
+   "per_lap": {
+    "chocoemong190_choco_lying_20261207-160712": {
+     "cls": "pack",
+     "n": 322,
+     "acc": 0.37577639751552794
+    },
+    "chocoemong190_choco_lying_wide_20261207-161315": {
+     "cls": "pack",
+     "n": 317,
+     "acc": 0.3785488958990536
+    },
+    "chocoemong190_choco_standing_20261207-155702": {
+     "cls": "pack",
+     "n": 320,
+     "acc": 0.33125
+    },
+    "chocoemong190_matcha_lying_narrow_20261207-175219": {
+     "cls": "pack",
+     "n": 309,
+     "acc": 0.459546925566343
+    },
+    "chocoemong190_matcha_lying_wide_20261207-174601": {
+     "cls": "pack",
+     "n": 262,
+     "acc": 0.38549618320610685
+    },
+    "chocoemong190_matcha_standing_20261207-173954": {
+     "cls": "pack",
+     "n": 306,
+     "acc": 0.2222222222222222
+    },
+    "coke250_lying_20261207-173430": {
+     "cls": "can",
+     "n": 280,
+     "acc": 0.010714285714285714
+    },
+    "coke250_standing_20261207-172741": {
+     "cls": "can",
+     "n": 297,
+     "acc": 0.0
+    },
+    "pokeball_soda220_label_lying_20261207-164522": {
+     "cls": "pet",
+     "n": 269,
+     "acc": 0.9851301115241635
+    },
+    "pokeball_soda220_label_standing_20261207-163231": {
+     "cls": "pet",
+     "n": 318,
+     "acc": 0.7421383647798742
+    },
+    "pokeball_soda220_nolabel_lying_20261207-165306": {
+     "cls": "pet",
+     "n": 251,
+     "acc": 0.7609561752988048
+    },
+    "pokeball_soda220_nolabel_standing_20261207-170531": {
+     "cls": "pet",
+     "n": 228,
+     "acc": 0.9868421052631579
+    }
+   },
+   "missing": []
+  },
+  "confusion": [
+   [
+    3,
+    73,
+    501
+   ],
+   [
+    119,
+    917,
+    30
+   ],
+   [
+    381,
+    797,
+    658
+   ]
+  ]
+ },
+ "rev_box_only": {
+  "c4": {
+   "score": 0.3922904648263355,
+   "per_class": {
+    "can": {
+     "laps": 2,
+     "acc": 0.005357142857142857
+    },
+    "pet": {
+     "laps": 4,
+     "acc": 0.8950383148614771
+    },
+    "pack": {
+     "laps": 6,
+     "acc": 0.27647593676038656
+    }
+   },
+   "per_lap": {
+    "chocoemong190_choco_lying_20261207-160712": {
+     "cls": "pack",
+     "n": 322,
+     "acc": 0.2391304347826087
+    },
+    "chocoemong190_choco_lying_wide_20261207-161315": {
+     "cls": "pack",
+     "n": 317,
+     "acc": 0.33753943217665616
+    },
+    "chocoemong190_choco_standing_20261207-155702": {
+     "cls": "pack",
+     "n": 320,
+     "acc": 0.065625
+    },
+    "chocoemong190_matcha_lying_narrow_20261207-175219": {
+     "cls": "pack",
+     "n": 309,
+     "acc": 0.46601941747572817
+    },
+    "chocoemong190_matcha_lying_wide_20261207-174601": {
+     "cls": "pack",
+     "n": 262,
+     "acc": 0.3969465648854962
+    },
+    "chocoemong190_matcha_standing_20261207-173954": {
+     "cls": "pack",
+     "n": 306,
+     "acc": 0.15359477124183007
+    },
+    "coke250_lying_20261207-173430": {
+     "cls": "can",
+     "n": 280,
+     "acc": 0.010714285714285714
+    },
+    "coke250_standing_20261207-172741": {
+     "cls": "can",
+     "n": 297,
+     "acc": 0.0
+    },
+    "pokeball_soda220_label_lying_20261207-164522": {
+     "cls": "pet",
+     "n": 269,
+     "acc": 0.9776951672862454
+    },
+    "pokeball_soda220_label_standing_20261207-163231": {
+     "cls": "pet",
+     "n": 318,
+     "acc": 0.8773584905660378
+    },
+    "pokeball_soda220_nolabel_lying_20261207-165306": {
+     "cls": "pet",
+     "n": 251,
+     "acc": 0.7250996015936255
+    },
+    "pokeball_soda220_nolabel_standing_20261207-170531": {
+     "cls": "pet",
+     "n": 228,
+     "acc": 1.0
+    }
+   },
+   "missing": []
+  },
+  "confusion": [
+   [
+    3,
+    64,
+    510
+   ],
+   [
+    67,
+    952,
+    47
+   ],
+   [
+    510,
+    826,
+    500
+   ]
+  ]
+ },
+ "auto_main": {
+  "c4": {
+   "score": 0.41347945712866996,
+   "per_class": {
+    "can": {
+     "laps": 2,
+     "acc": 0.005357142857142857
+    },
+    "pet": {
+     "laps": 4,
+     "acc": 0.8756383254784698
+    },
+    "pack": {
+     "laps": 6,
+     "acc": 0.3594429030503972
+    }
+   },
+   "per_lap": {
+    "chocoemong190_choco_lying_20261207-160712": {
+     "cls": "pack",
+     "n": 322,
+     "acc": 0.37577639751552794
+    },
+    "chocoemong190_choco_lying_wide_20261207-161315": {
+     "cls": "pack",
+     "n": 317,
+     "acc": 0.3785488958990536
+    },
+    "chocoemong190_choco_standing_20261207-155702": {
+     "cls": "pack",
+     "n": 320,
+     "acc": 0.33125
+    },
+    "chocoemong190_matcha_lying_narrow_20261207-175219": {
+     "cls": "pack",
+     "n": 309,
+     "acc": 0.459546925566343
+    },
+    "chocoemong190_matcha_lying_wide_20261207-174601": {
+     "cls": "pack",
+     "n": 262,
+     "acc": 0.3893129770992366
+    },
+    "chocoemong190_matcha_standing_20261207-173954": {
+     "cls": "pack",
+     "n": 306,
+     "acc": 0.2222222222222222
+    },
+    "coke250_lying_20261207-173430": {
+     "cls": "can",
+     "n": 280,
+     "acc": 0.010714285714285714
+    },
+    "coke250_standing_20261207-172741": {
+     "cls": "can",
+     "n": 297,
+     "acc": 0.0
+    },
+    "pokeball_soda220_label_lying_20261207-164522": {
+     "cls": "pet",
+     "n": 269,
+     "acc": 0.9851301115241635
+    },
+    "pokeball_soda220_label_standing_20261207-163231": {
+     "cls": "pet",
+     "n": 318,
+     "acc": 0.7421383647798742
+    },
+    "pokeball_soda220_nolabel_lying_20261207-165306": {
+     "cls": "pet",
+     "n": 251,
+     "acc": 0.7928286852589641
+    },
+    "pokeball_soda220_nolabel_standing_20261207-170531": {
+     "cls": "pet",
+     "n": 228,
+     "acc": 0.9824561403508771
+    }
+   },
+   "missing": []
+  },
+  "confusion": [
+   [
+    3,
+    65,
+    509
+   ],
+   [
+    120,
+    924,
+    22
+   ],
+   [
+    380,
+    797,
+    659
+   ]
+  ]
+ },
+ "auto_box_only": {
+  "c4": {
+   "score": 0.3848864780999763,
+   "per_class": {
+    "can": {
+     "laps": 2,
+     "acc": 0.007142857142857143
+    },
+    "pet": {
+     "laps": 4,
+     "acc": 0.8704045080811634
+    },
+    "pack": {
+     "laps": 6,
+     "acc": 0.2771120690759082
+    }
+   },
+   "per_lap": {
+    "chocoemong190_choco_lying_20261207-160712": {
+     "cls": "pack",
+     "n": 322,
+     "acc": 0.2391304347826087
+    },
+    "chocoemong190_choco_lying_wide_20261207-161315": {
+     "cls": "pack",
+     "n": 317,
+     "acc": 0.33753943217665616
+    },
+    "chocoemong190_choco_standing_20261207-155702": {
+     "cls": "pack",
+     "n": 320,
+     "acc": 0.065625
+    },
+    "chocoemong190_matcha_lying_narrow_20261207-175219": {
+     "cls": "pack",
+     "n": 309,
+     "acc": 0.46601941747572817
+    },
+    "chocoemong190_matcha_lying_wide_20261207-174601": {
+     "cls": "pack",
+     "n": 262,
+     "acc": 0.40076335877862596
+    },
+    "chocoemong190_matcha_standing_20261207-173954": {
+     "cls": "pack",
+     "n": 306,
+     "acc": 0.15359477124183007
+    },
+    "coke250_lying_20261207-173430": {
+     "cls": "can",
+     "n": 280,
+     "acc": 0.014285714285714285
+    },
+    "coke250_standing_20261207-172741": {
+     "cls": "can",
+     "n": 297,
+     "acc": 0.0
+    },
+    "pokeball_soda220_label_lying_20261207-164522": {
+     "cls": "pet",
+     "n": 269,
+     "acc": 0.9628252788104089
+    },
+    "pokeball_soda220_label_standing_20261207-163231": {
+     "cls": "pet",
+     "n": 318,
+     "acc": 0.8773584905660378
+    },
+    "pokeball_soda220_nolabel_lying_20261207-165306": {
+     "cls": "pet",
+     "n": 251,
+     "acc": 0.6414342629482072
+    },
+    "pokeball_soda220_nolabel_standing_20261207-170531": {
+     "cls": "pet",
+     "n": 228,
+     "acc": 1.0
+    }
+   },
+   "missing": []
+  },
+  "confusion": [
+   [
+    4,
+    62,
+    511
+   ],
+   [
+    90,
+    927,
+    49
+   ],
+   [
+    510,
+    825,
+    501
+   ]
+  ]
+ },
+ "synth_group_out": {
+  "crushed": 0.9554030874785592,
+  "intact": 0.9604198933057994
+ }
+}

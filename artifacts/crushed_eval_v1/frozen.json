@@ -1,0 +1,79 @@
+{
+ "ridge": {
+  "rev_item": {
+   "alpha": 100.0,
+   "classes": [
+    "chocoemong190_choco",
+    "chocoemong190_matcha",
+    "coke250",
+    "pokeball_soda220_label",
+    "pokeball_soda220_nolabel"
+   ],
+   "n": 3479
+  },
+  "rev_pose": {
+   "alpha": 100.0,
+   "classes": [
+    "lying",
+    "standing"
+   ],
+   "n": 3479
+  },
+  "rev_type": {
+   "alpha": 1000.0,
+   "classes": [
+    "can",
+    "pet",
+    "pack"
+   ],
+   "n": 3479
+  },
+  "auto_item": {
+   "alpha": 100.0,
+   "classes": [
+    "chocoemong190_choco",
+    "chocoemong190_matcha",
+    "coke250",
+    "pokeball_soda220_label",
+    "pokeball_soda220_nolabel"
+   ],
+   "n": 3479
+  },
+  "auto_pose": {
+   "alpha": 100.0,
+   "classes": [
+    "lying",
+    "standing"
+   ],
+   "n": 3479
+  },
+  "auto_type": {
+   "alpha": 1000.0,
+   "classes": [
+    "can",
+    "pet",
+    "pack"
+   ],
+   "n": 3479
+  }
+ },
+ "frozen_ridge_sha256": "556a1c827d6f8680d66b35a587ffea681bb1866b8001ec404d98e7a625da564a",
+ "real_features_sha256": "7237142b4fed4a8ca2d5f64f98dd89d454e823852d80c320422b72ad7b57acbc",
+ "prior_a": [
+  185.31934463926416,
+  162.52601322219027,
+  118.49295774647888,
+  139.74475423972405
+ ],
+ "gpu_apps_before": [],
+ "box_head": {
+  "code_sha256": "466cb30c00d0e9484fd225329605e0d1ae00ad8b536f934a69715aeb132fb9d3",
+  "epochs": 30,
+  "lr": 0.001,
+  "batch": 32,
+  "seed": 0,
+  "feats_sha256": "e8d7e6549daac693af9687b7b037f08ef45cb583ee1dd0465431846b5ad5e2b8",
+  "n": 3479
+ },
+ "frozen_box_head_sha256": "99dc67ab31fdc658303fee6d1650047a3977fa0ce6c9b3d9ec194875f9042a39"
+}

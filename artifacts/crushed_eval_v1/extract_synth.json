@@ -1,0 +1,20 @@
+{
+ "n": 8726,
+ "counts": {
+  "can_crushed": 888,
+  "can_intact": 1832,
+  "pet_crushed": 1108,
+  "pet_intact": 2199,
+  "pack_crushed": 919,
+  "pack_intact": 1780
+ },
+ "gpu_apps_before": [],
+ "transformers": "5.10.4",
+ "torch": "2.11.0+cu130",
+ "labels_sha256": "50ddd7437be9c95966044952d68e3973590c9aadc25589da996d8db650156cc0",
+ "synth_features_sha256": "8e66b4c11bbefd5f7cfe69473d97748e2af877bcd73a532db7ee9936382d1998",
+ "synth_rows_sha256": "798b8b909956b9d50b09ea7acf06e99cc1a131c4b183d89b797799c0c73980d2",
+ "peak_mib": 934,
+ "seconds": 579,
+ "pid": 414174
+}
