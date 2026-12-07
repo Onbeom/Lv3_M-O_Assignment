@@ -53,3 +53,14 @@ dkms.conf
 
 # debug information files
 *.dwo
+
+# 프로젝트 3
+__pycache__/
+*.pyc
+*.npz
+*.zip
+artifacts/orbit_real_v1/**/rgb/
+artifacts/orbit_real_v1/**/depth/
+artifacts/orbit_share_v1/images/
+artifacts/orbit_multi_v1/
+.claude/
