@@ -1,0 +1,108 @@
+--- a/turtlebot3_manipulation_hardware/include/turtlebot3_manipulation_hardware/turtlebot3_manipulation_system.hpp
++++ b/turtlebot3_manipulation_hardware/include/turtlebot3_manipulation_hardware/turtlebot3_manipulation_system.hpp
+@@ -92,6 +92,27 @@
+   std::vector<double> last_joint_commands_;
+   double last_gripper_command_{0.0};
+ 
++  // Read-only timing probe: no command/refresh cadence changes.
++  struct IoTiming {
++    size_t count{0};
++    size_t failures{0};
++    double total_us{0.0};
++    double max_us{0.0};
++    void add(double us, bool ok = true) { ++count; failures += !ok; total_us += us; if (us > max_us) max_us = us; }
++  };
++  std::array<IoTiming, 6> io_timing_{};
++  SteadyTime io_timing_window_{};
++  size_t io_refresh_count_{0};
++  size_t io_report_sequence_{0};
++  double io_previous_report_us_{0.0};
++  template<class Operation> bool measured_io(size_t index, Operation operation) {
++    const auto begin = std::chrono::steady_clock::now();
++    const bool ok = operation();
++    io_timing_[index].add(std::chrono::duration<double, std::micro>(
++      std::chrono::steady_clock::now() - begin).count(), ok);
++    return ok;
++  }
++
+   std::array<int32_t, 4> joints_acceleration_;
+   std::array<int32_t, 4> joints_velocity_;
+ 
+--- a/turtlebot3_manipulation_hardware/src/turtlebot3_manipulation_system.cpp
++++ b/turtlebot3_manipulation_hardware/src/turtlebot3_manipulation_system.cpp
+@@ -247,7 +247,7 @@
+ {
+   RCLCPP_INFO_ONCE(logger, "Start to read wheels and manipulator states");
+ 
+-  if (opencr_->read_all() == false) {
++  if (measured_io(0, [&]() { return opencr_->read_all(); }) == false) {
+     RCLCPP_ERROR(logger, "OpenCR feedback lost");
+     return hardware_interface::return_type::ERROR;
+   }
+@@ -291,6 +291,7 @@
+ hardware_interface::return_type TurtleBot3ManipulationSystemHardware::write(
+   const rclcpp::Time & /*time*/, const rclcpp::Duration & /*period*/)
+ {
++  const auto timing_begin = std::chrono::steady_clock::now();
+   RCLCPP_INFO_ONCE(logger, "Start to write wheels and manipulator commands");
+   // OpenCR 왕복 1번 ≈ 펌웨어 루프 1바퀴(약 26 ms) → 바뀐 것만 보내 왕복 수를 줄임(원래 매 주기 6번 ≈ 156 ms)
+   constexpr auto kHeartbeatPeriod = std::chrono::milliseconds(100);   // 펌웨어 HEARTBEAT_TIMEOUT_MS 500
+@@ -300,11 +301,11 @@
+   const bool first = !sent_once_;
+ 
+   if (first || now - last_heartbeat_t_ >= kHeartbeatPeriod) {
+-    opencr_->send_heartbeat(heartbeat_++);
++    measured_io(1, [&]() { opencr_->send_heartbeat(heartbeat_++); return true; });
+     last_heartbeat_t_ = now;
+   }
+ 
+-  if (opencr_->set_wheel_velocities(dxl_wheel_commands_) == false) {
++  if (measured_io(2, [&]() { return opencr_->set_wheel_velocities(dxl_wheel_commands_); }) == false) {
+     RCLCPP_ERROR(logger, "Can't control wheels");
+     return hardware_interface::return_type::ERROR;
+   }
+@@ -315,7 +316,7 @@
+     joints_changed = std::abs(dxl_joint_commands_[i] - last_joint_commands_[i]) > kSameTol;
+   }
+   if (refresh || joints_changed) {
+-    if (opencr_->set_joint_positions(dxl_joint_commands_) == false) {
++    if (measured_io(3, [&]() { return opencr_->set_joint_positions(dxl_joint_commands_); }) == false) {
+       RCLCPP_ERROR(logger, "Can't control joints");
+       return hardware_interface::return_type::ERROR;
+     }
+@@ -323,7 +324,7 @@
+   }
+ 
+   if (refresh || std::abs(dxl_gripper_commands_[0] - last_gripper_command_) > kSameTol) {
+-    if (opencr_->set_gripper_position(dxl_gripper_commands_[0]) == false) {
++    if (measured_io(4, [&]() { return opencr_->set_gripper_position(dxl_gripper_commands_[0]); }) == false) {
+       RCLCPP_ERROR(logger, "Can't control gripper");
+       return hardware_interface::return_type::ERROR;
+     }
+@@ -334,6 +335,26 @@
+     last_arm_refresh_t_ = now;
+   }
+   sent_once_ = true;
++  const auto timing_end = std::chrono::steady_clock::now();
++  io_timing_[5].add(std::chrono::duration<double, std::micro>(timing_end - timing_begin).count());
++  if (refresh) { ++io_refresh_count_; }
++  if (io_timing_window_.time_since_epoch().count() == 0) { io_timing_window_ = timing_end; }
++  if (timing_end - io_timing_window_ >= std::chrono::seconds(5)) {
++    const auto report_begin = std::chrono::steady_clock::now();
++    ++io_report_sequence_;
++    const double window_s = std::chrono::duration<double>(timing_end - io_timing_window_).count();
++    const char * labels[] = {"read_all", "heartbeat", "wheel_write", "joint_write", "gripper_write", "write_total"};
++    for (size_t i = 0; i < io_timing_.size(); ++i) {
++      const auto & value = io_timing_[i];
++      RCLCPP_INFO(logger, "IO_TIMING report=%zu window_s=%.3f kind=%s calls=%zu failures=%zu mean_us=%.1f max_us=%.1f refresh=%zu previous_report_us=%.1f total_scope=successful_write_before_logging",
++        io_report_sequence_, window_s, labels[i], value.count, value.failures,
++        value.count ? value.total_us / value.count : 0.0, value.max_us, io_refresh_count_, io_previous_report_us_);
++    }
++    io_previous_report_us_ = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - report_begin).count();
++    io_timing_ = {};
++    io_refresh_count_ = 0;
++    io_timing_window_ = timing_end;
++  }
+   return hardware_interface::return_type::OK;
+ }
+ }  // namespace turtlebot3_manipulation_hardware

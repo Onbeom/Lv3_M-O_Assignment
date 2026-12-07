@@ -1,0 +1,429 @@
+--- artifacts/pi_capture_release_v13n/r6_capture_move.py	2026-12-07 09:59:34.655248223 +0900
++++ artifacts/pi_capture_release_v13o/r6_capture_move.py	2026-12-07 12:48:28.893326390 +0900
+@@ -57,25 +57,34 @@
+ PROFILE_VEL, PROFILE_ACC = 8, 3                        # 8*0.229 rpm ~ 11 deg/s; never 0 (=infinite)
+ # Lv3 ARM-SMOOTH A2 (2026-12-07): 12/5 (~16.5 deg/s) allowed for unfold only; 16/6 only after a real 12/5 report.
+ PROFILES = {'8/3': (8, 3), '12/5': (12, 5)}
+-# Lv3 ARM-SMOOTH A1 (2026-12-07) 'rolling goal': inside one same-joint, same-direction run the goal is re-committed at
+-# present + lead whenever the arm has advanced >= 20 ticks, so the servo never decelerates at the 55-tick waypoints.
+-# Path geometry is unchanged (one joint, monotonic, never past the run end). The real bus costs 26 ms per packet
+-# (stage-1 report 2026-12-04: one verified commit ~0.47 s, one watch ~0.21 s), so the lead covers two measured
+-# commit+watch cycles at the profile speed plus the stopping distance: 60 <= lead <= 240 ticks (21 deg).
+-# Mid-run monitors replace the per-waypoint settle: (i) goal - present > lead + LAG_ALPHA -> hold; (ii) < 2 ticks of
+-# progress for ROLL_STALL_S while the goal is still ahead of the run end -> hold (mid-run stop); (iii) lag accumulating:
+-# over the last FOLLOW_WINDOW_S, real progress < FOLLOW_MIN of the progress the profile speed would give (counted only
+-# while the goal had room to run) -> hold. A constant P-servo sag offset does not accumulate, so it is not lag.
+-# At the run end the reviewed move() arrival/settle/compensation runs unchanged.
+-ROLL_HORIZON_S, ROLL_MIN_LEAD, ROLL_MAX_LEAD, ROLL_MIN_ADVANCE = .8, 60, 240, 20
++# (v13n A1 'rolling goal' lead 60..240 and the A-R1 drive-mode probe were withdrawn after Codex A-R2/A-R3; see below.)
++# Mid-run monitors (kept): (i) goal - present > cap + LAG_ALPHA -> hold; (ii) < 2 ticks of progress for ROLL_STALL_S
++# while the goal is still ahead of the run end -> hold; (iii) lag accumulating: over FOLLOW_WINDOW_S real progress <
++# FOLLOW_MIN of what the profile speed gives (counted only while the goal had room) -> hold.
++# v13o — Lv3 ARM-SMOOTH re-decision (2026-12-07, after Codex A-R2/A-R3) REPLACES the rolling lead 60..240 and the
++# A-R1 first-run drive-mode probe (removed: one joint's behaviour does not certify another joint's Drive Mode):
++# (a) continuous chain: inside one same-joint, same-direction run the next goal is committed when the remaining
++#     distance (goal - present along the run) <= CHAIN_REMAIN. The new goal is present + GOAL_LEAD_MAX, the cap applied
++#     FIRST, then cut at the run end. The moving joint carries NO bias inside the chain (A-R3: the sent goal == the
++#     plan goal, so the cap and the end cut act on the final goal_vector() value).
++# Every commit in continuous mode (chain, run-end move(), compensation; not the hold at present) checks the FINAL sent
++#     vector: |goal - present| <= GOAL_LEAD_MAX on all four joints (moving joint: a present read inside the heartbeat
++#     window right before the 220 trigger; the others: the latest watch read, <= .3 s old, else a fresh read).
++#     Over the cap -> no trigger, hold. A time-based servo can therefore jump at most 60 ticks per commit.
++# Fast-arrival (aux monitor, NOT a Drive Mode certificate): a second read of the moving joint right after the trigger;
++#     progress >= 70 % of the commit amount (commit >= 20 ticks) -> hold at present.
++# The three mid-run monitors (lag, stall, lag accumulation) and all existing monitors stay.
++# At the run end the moving joint's carried bias is cut if it points past the end (A-R3); move()'s reviewed stall
++# compensation (4-tick steps, sag signature, <= 56, overshoot 6 -> hold) is the only path to a goal past the end.
++GOAL_LEAD_MAX, GOAL_LEAD_MIN = 60, 20
++CHAIN_REMAIN, CHAIN_MIN_STEP = 40, 10
++FAST_ARRIVE_FRAC, FAST_ARRIVE_MIN = .7, 20
++FAST_SPEED_MIN_TICKS = 5           # ... or >= 5 ticks between the two reads at > OVERSPEED_FACTOR x the profile speed
++FRESH_PRESENT_S = .3
++REST_MIN_S = .1                    # 'stood still' = < 2 ticks from the last moving reference for >= .1 s
+ LAG_ALPHA = 60                     # >= OPERATOR_COMP_MAX (56): P-servo sag under load stays inside the lag bound
+ ROLL_STALL_S = 1.0
+ FOLLOW_WINDOW_S, FOLLOW_MIN = 1.0, .6
+-# Lv3 ARM-SMOOTH A-R1 (2026-12-07): before any rolling lead > 60, show the servo Drive Mode is velocity-based. At the
+-# start of the first run: profile 8/3, one +60-tick commit (inside the run), present read right after the 220 trigger
+-# (one packet, ~26 ms) must show < 70 % of the step (a time-based profile would already be there), and later samples
+-# must keep increasing. Otherwise hold; only the step mode (no --continuous) remains. Then the chosen profile is set.
+-DRIVE_PROBE_TICKS, DRIVE_PROBE_FIRST_MAX, DRIVE_PROBE_S = 60, .7, 3.
+ BATTERY_V_RANGE = (9., 13.5)       # 3S Li-ion pack; outside = recorded as implausible (address unverified on the flashed fw)
+ HOLD_TOL, ARRIVE_TOL, STATIONARY_TOL = 3, 12, 12       # ticks (1 tick = 0.088 deg)
+ WINDOW_S = .35                                         # firmware connection lasts 500 ms after a heartbeat change
+@@ -304,7 +313,7 @@
+ 
+ class Mover:
+     def __init__(self, bus, plan, offsets, clock=time.monotonic, sleep=time.sleep, current_limit_ma=DEFAULT_CURRENT_LIMIT_MA, log=None,
+-                 expect_goal=None, operator_watch=False, profile='8/3', continuous=False, lead_max=ROLL_MIN_LEAD):
++                 expect_goal=None, operator_watch=False, profile='8/3', continuous=False, goal_lead_max=GOAL_LEAD_MAX):
+         if not 100 <= current_limit_ma <= 1200:
+             raise ValueError('current limit must be 100..1200 mA')
+         if profile not in PROFILES:
+@@ -313,16 +322,16 @@
+             raise ValueError('profiles above 8/3 are allowed for unfold only')
+         if continuous and (plan['kind'] != 'unfold' or not operator_watch):
+             raise ValueError('continuous (rolling goal) mode requires unfold --operator-watch')
+-        if not ROLL_MIN_LEAD <= lead_max <= ROLL_MAX_LEAD:
+-            raise ValueError(f'lead_max {lead_max} outside {ROLL_MIN_LEAD}..{ROLL_MAX_LEAD}')
+-        self.profile, self.continuous, self.lead_max = profile, bool(continuous), int(lead_max)
+-        self.probe_first = None
++        if type(goal_lead_max) is not int or not GOAL_LEAD_MIN <= goal_lead_max <= GOAL_LEAD_MAX:
++            raise ValueError(f'goal_lead_max {goal_lead_max} outside {GOAL_LEAD_MIN}..{GOAL_LEAD_MAX}')
++        self.profile, self.continuous, self.cap = profile, bool(continuous), goal_lead_max
++        self.chain_obs = None; self._holding = False
+         self.pvel, self.pacc = PROFILES[profile]
+         self.run_max_ma = [0] * 4; self.seg_max_ma = [0] * 4
+         self.bus, self.plan, self.off, self.clock, self.sleep = bus, plan, offsets, clock, sleep
+         self.limit_units = current_limit_ma / MA_PER_UNIT
+         self.events = []; self.log = log or (lambda s: None)
+-        self.commanded = None; self.gripper_goal = None; self.profiles_ok = False
++        self.commanded = None; self.gripper_goal = None; self.profiles_ok = False; self.pending_goal = None
+         self.expect_goal = expect_goal    # last goal recorded in the state file (or receipt initial_state.held_goal_ticks)
+         self.final_goal = None
+         self.folded = list((plan['start_ticks'] or [0, 0, 0, 0]) if plan['kind'] in ('unfold', 'probe') else plan['target_ticks'])
+@@ -432,23 +441,56 @@
+             raise Fault(f'profile not applied/verified acc={acc} vel={vel}; no goal will be committed')
+         self.profiles_ok = True; self.ev('profiles_ok', acc=acc, vel=vel)
+ 
+-    def commit(self, target, probe_joint=None):
++    def fresh_present(self):
++        """Latest watch read if <= FRESH_PRESENT_S old, else a fresh read of the four joints."""
++        tr = getattr(self, 'trace', [])
++        if tr and self.clock() - tr[-1][0] <= FRESH_PRESENT_S:
++            return list(tr[-1][1]), round(self.clock() - tr[-1][0], 3)
++        return self.present()[:4], 0.
++
++    def commit(self, target, chain_joint=None):
++        """Write the goal mailbox, trigger 220 inside a heartbeat window, verify with the 222 read-back.
++        Continuous mode (v13o A-R2/A-R3): the FINAL vector is capped |goal - present| <= self.cap on every joint before
++        the trigger (changed joints: present read inside the window; unchanged: latest watch read). chain_joint: one more
++        read right after the trigger for the fast-arrival monitor (stored in self.chain_obs, judged by roll())."""
+         if not self.profiles_ok:
+             raise Fault('profile not verified; goal commit forbidden')
++        target = [int(x) for x in target]
++        capped = self.continuous and not self._holding
++        changed = [k for k in range(4) if self.commanded is None or target[k] != self.commanded[k]]
++        if capped:
++            ref, age = self.fresh_present()
++            over = [(k + 1, target[k] - ref[k]) for k in range(4) if k not in changed and abs(target[k] - ref[k]) > self.cap]
++            if over:
++                self.hold(f'goal-present over the {self.cap}-tick cap on unchanged joints {over} (present age {age} s); not triggered')
++        self.pending_goal = list(target)      # written but not yet verified (CommFault report keeps it apart)
+         for a, v in zip(GOAL[:4], target):
+             self.bus.write(a, 4, v)
+-        t0 = self.window(); self.bus.write(220, 1, 1); self.in_window(t0)
+-        if probe_joint is not None:     # A-R1: one present read right after the trigger (before the 222 read-back)
+-            self.probe_first = (self.clock(), self.bus.read(PRESENT[probe_joint], 4))
++        t0 = self.window()
++        pre = {}
++        if capped:
++            for k in changed:
++                pre[k] = (self.clock(), self.bus.read(PRESENT[k], 4))
++            over = [(k + 1, target[k] - pre[k][1]) for k in changed if abs(target[k] - pre[k][1]) > self.cap]
++            if over:   # mailbox holds the new goal but 220 was not written: not applied; hold rewrites the mailbox
++                self.hold(f'goal-present over the {self.cap}-tick cap {over} right before the trigger; not triggered')
++            self.in_window(t0)
++        self.bus.write(220, 1, 1); self.in_window(t0)
++        if capped and chain_joint is not None:
++            t_post = self.clock(); post = self.bus.read(PRESENT[chain_joint], 4)
++            t_pre, p_pre = pre[chain_joint]
++            self.chain_obs = dict(joint=chain_joint + 1, pre=p_pre, post=post, goal=target[chain_joint],
++                                  read_gap_s=round(t_post - t_pre, 4), t_post=round(t_post, 4))
+         g = self.read_goals()
+         if g[:4] != list(target):
+             raise Fault(f'goal commit not reflected: wanted {target} got {g[:4]}')
+         if abs(g[4] - self.gripper_goal) > HOLD_TOL:
+             raise Fault('gripper goal changed unexpectedly')
+-        self.commanded = list(target)
++        self.commanded = list(target); self.pending_goal = None
+ 
+     def hold(self, reason):
+         """One attempt: commit present as goal and verify. Then stop. (b) records the last 0.5 s of currents."""
++        self._holding = True     # the goal=present commit is exempt from the cap check (it requests no motion)
+         now = self.clock(); self.t_detect = now; recent = [r for r in getattr(self, 'trace', []) if now - r[0] <= .5]
+         cur = dict(last_ma=recent[-1][2] if recent else None,
+                    max_abs_ma=[max(abs(r[2][j]) for r in recent) for j in range(4)] if recent else None)
+@@ -709,108 +751,98 @@
+             prev = list(w)
+         return [(j, a, b) for j, a, b, _ in out]
+ 
+-    def drive_probe(self, j, end):
+-        """A-R1: velocity-based Drive Mode check on the first run (see DRIVE_PROBE_*). Leaves the arm <= 60 ticks into
+-        the run (on the reviewed path) and the chosen profile set and verified."""
+-        d = 1 if end > self.planned[j] else -1
+-        step = min(DRIVE_PROBE_TICKS, abs(end - self.planned[j]))
+-        if step < DRIVE_PROBE_TICKS // 2:
+-            raise Fault(f'first run too short ({step} ticks) for the drive-mode probe; use step mode')
+-        pv, pa = PROFILES['8/3']
+-        if (self.pvel, self.pacc) != (pv, pa):
+-            self.set_profiles(pv, pa)
+-        expect_dps = pv * .229 * 6
+-        start = self.present()[j]
+-        self._last = (self.clock(), start, j)
+-        target = list(self.planned); target[j] = self.planned[j] + d * step; self.planned = target
+-        goal = self.goal_vector(); self.commit(goal, probe_joint=j); self.last_goal = list(goal)
+-        t_trig, first = self.probe_first
+-        first_prog = (first - start) * d
+-        samples = []; ok = False; t0 = self.clock()
+-        while self.clock() - t0 < DRIVE_PROBE_S:
+-            p, c, now = self.watch(j, None, expect_dps)
+-            samples.append((round(now - t_trig, 3), (p[j] - start) * d))
+-            if first_prog < DRIVE_PROBE_FIRST_MAX * step and samples[-1][1] >= first_prog + STALE_TICKS and len(samples) >= 2:
+-                ok = True; break
+-            if first_prog >= DRIVE_PROBE_FIRST_MAX * step:
+-                break
+-            self.sleep(.05)
+-        self.ev('drive_mode_probe', joint=j + 1, step=step, profile='8/3', first_read_after_trigger=True,
+-                first_progress=first_prog, samples=samples[:8], velocity_based=ok)
+-        if not ok:
+-            self.hold(f'drive mode not shown velocity-based (joint{j + 1}: {first_prog} of {step} ticks right after the '
+-                      f'trigger, later {[x[1] for x in samples[:4]]}); continuous mode refused, use step mode')
+-        if (self.pvel, self.pacc) != (pv, pa):
+-            self.set_profiles()
+-
+     def roll(self, j, end, index):
+-        """A1 rolling goal on joint j from the current plan position to `end` (one monotonic run). Returns the present
+-        when the arm is within ARRIVE_TOL of `end` or stopped with the goal already at `end` (move() then compensates sag)."""
++        """v13o continuous chain (Lv3 A-R2 (a) + A-R3) on joint j from the current plan position to `end` (one monotonic
++        run). Each commit: goal = present + cap (cap first), cut at `end`; the moving joint carries no bias, so the sent
++        goal is the capped plan goal. Re-commit when the remaining distance <= CHAIN_REMAIN. Returns the present when the
++        arm is within ARRIVE_TOL of `end` or stopped with the goal already at `end` (move() then compensates sag)."""
+         expect_dps = self.pvel * .229 * 6
+         rate = expect_dps * 4096 / 360                                   # ticks/s at the profile speed
+         decel = rate * rate / (2 * self.pacc * 214.577 / 3600 * 4096)   # ticks to stop from profile speed
+-        cyc = dict(commit=None, watch=None)
+-
+-        def lead_now():
+-            if cyc['commit'] is None or cyc['watch'] is None:
+-                horizon = ROLL_HORIZON_S
+-            else:
+-                horizon = 2 * (cyc['commit'] + cyc['watch'] + .05)
+-            return int(max(ROLL_MIN_LEAD, min(self.lead_max, rate * horizon + decel + 20)))
+-        lead = lead_now(); lead_max_used = lead
+         room = decel + 10
+         d = 1 if end > self.planned[j] else -1
++        if self.bias[j]:
++            # A-R3: never send plan + bias on the moving joint inside the chain or as the first run-end goal; move()'s
++            # stall compensation regrows it in 4-tick steps only with the P-servo sag signature
++            self.ev('moving_joint_bias_reset', joint=j + 1, bias=self.bias[j], points_past_end=self.bias[j] * d > 0)
++            self.bias[j] = 0
+         p0 = self.present(); start_j = p0[j]; now = self.clock()
+         self._last = (now, p0[j], j)
+-        state = dict(pushed_from=None, commits=0, max_lag=0)
++        st = dict(commits=0, max_lag=0, fast_ratio_max=0., gaps=[], amounts=[], cycle=[], t_last=None)
+ 
+         def push(pj):
+-            nonlocal lead, lead_max_used
+-            lead = lead_now(); lead_max_used = max(lead_max_used, lead)
+-            new = pj + d * lead
++            new = pj + d * self.cap                    # cap first
+             if (new - end) * d > 0:
+-                new = end
+-            if state['pushed_from'] is not None and (new - self.planned[j]) * d <= 0:
++                new = end                              # then the run end
++            step = (new - self.planned[j]) * d
++            if st['commits'] and (step <= 0 or (step < CHAIN_MIN_STEP and new != end)):
+                 return
+             target = list(self.planned); target[j] = int(new); self.planned = target
+-            tc = self.clock(); goal = self.goal_vector(); self.commit(goal); self.last_goal = list(goal)
+-            cyc['commit'] = self.clock() - tc
+-            state['pushed_from'] = pj; state['commits'] += 1
++            goal = self.goal_vector()
++            assert (goal[j] - end) * d <= 0             # A-R3 on the final sent value
++            self.commit(goal, chain_joint=j); self.last_goal = list(goal)
++            o = self.chain_obs; amount = (o['goal'] - o['pre']) * d; prog = (o['post'] - o['pre']) * d
++            st['commits'] += 1; st['gaps'].append(o['read_gap_s']); st['amounts'].append(amount)
++            tnow = self.clock()
++            if st['t_last'] is not None:
++                st['cycle'].append(round(tnow - st['t_last'], 3))
++            st['t_last'] = tnow
++            gap_speed = prog / o['read_gap_s'] if o['read_gap_s'] > 0 else 0.
++            if amount >= FAST_ARRIVE_MIN:
++                st['fast_ratio_max'] = max(st['fast_ratio_max'], prog / amount)
++            if ((amount >= FAST_ARRIVE_MIN and prog >= FAST_ARRIVE_FRAC * amount)
++                    or (prog >= FAST_SPEED_MIN_TICKS and gap_speed > OVERSPEED_FACTOR * rate)):
++                self.ev('fast_arrival', certifies_drive_mode=False, **o, amount=amount, progress=prog,
++                        gap_speed_ticks_s=round(gap_speed), profile_ticks_s=round(rate))
++                self.hold(f'joint{j + 1} fast arrival: {prog} of {amount} ticks within {o["read_gap_s"]} s after the trigger '
++                          f'({gap_speed:.0f} tick/s; time-based-like response)')
+ 
+         if (end - start_j) * d > ARRIVE_TOL:
+             push(start_j)
+         else:
+             target = list(self.planned); target[j] = end; self.planned = target
+             return p0
+-        t0 = self.clock(); last_t = t0; prev_lag = None; exp_prog = 0.; moved_t, moved_p = t0, start_j; hist = []
++        t0 = self.clock(); last_t = t0; prev_lag = None; moved_t, moved_p = t0, start_j; behind = 0.
++        rest_lag = 0; prev_p = start_j; prev_goal = self.planned[j]; prev_commits = st['commits']
++        exp_c = act_c = 0.; hist = [(t0, 0., 0.)]; need = .5 * rate * FOLLOW_WINDOW_S
+         while True:
+-            tw = self.clock(); p, c, now = self.watch(j, None, expect_dps); cyc['watch'] = self.clock() - tw
++            p, c, now = self.watch(j, None, expect_dps)
+             if (p[j] - end) * d > OVERSHOOT_TOL:
+-                self.hold(f'joint{j + 1} overshoot {(p[j] - end) * d} ticks past the run end (rolling)')
++                self.hold(f'joint{j + 1} overshoot {(p[j] - end) * d} ticks past the run end (chain)')
+             lag = (self.goal_vector()[j] - p[j]) * d
+-            state['max_lag'] = max(state['max_lag'], lag)
+-            if lag > lead_max_used + LAG_ALPHA:
+-                self.hold(f'joint{j + 1} lag {lag} ticks > lead {lead_max_used} + {LAG_ALPHA} (goal-present grew: slipping back / not following)')
+-            if prev_lag is not None and prev_lag >= room:
+-                # expected progress at the profile speed; on the final approach (goal = run end) never beyond the end,
+-                # so a P-servo sag short of the end is not counted as lag (move() compensates it)
+-                exp_prog += rate * (now - last_t)
+-                if self.planned[j] == end:
+-                    exp_prog = min(exp_prog, (end - start_j) * d)
+-            last_t, prev_lag = now, lag
+-            prog = (p[j] - start_j) * d; behind = exp_prog - prog
+-            hist.append((now, exp_prog, prog))
+-            while len(hist) > 1 and now - hist[1][0] >= FOLLOW_WINDOW_S:
+-                hist.pop(0)
+-            # judged only while the joint is moving (>= 2 ticks since the last reference); a stopped joint is the stall
+-            # rule's case. Sample spacing is ~0.7 s on the real bus when a commit falls between samples.
++            st['max_lag'] = max(st['max_lag'], lag)
++            if lag > self.cap + LAG_ALPHA:
++                self.hold(f'joint{j + 1} lag {lag} ticks > cap {self.cap} + {LAG_ALPHA} (goal-present grew: slipping back / not following)')
++            # Lag accumulation in the chain: the goal is only <= cap ahead and is re-committed almost every sample, so the
++            # profile-speed expectation per interval is bounded by the room the goal left above the observed P-servo rest
++            # offset (rest_lag), split at the trigger time when a commit fell inside the interval. A joint resting at its
++            # sag point accrues nothing; a slowly following one accrues. Judged over the latest span worth >= .5 s of
++            # profile motion: progress < FOLLOW_MIN of it -> hold.
++            if prev_lag is not None:
++                if st['commits'] == prev_commits:
++                    if abs(p[j] - moved_p) < STALE_TICKS and lag > 0 and now - moved_t >= REST_MIN_S:
++                        rest_lag = min(lag, LAG_ALPHA)
++                    e = min(rate * (now - last_t), prev_lag - rest_lag) if prev_lag >= room + rest_lag else 0.
++                else:
++                    o = self.chain_obs; tt = o['t_post']
++                    if abs(o['pre'] - moved_p) < STALE_TICKS and (prev_goal - o['pre']) * d > 0 and tt - moved_t >= REST_MIN_S:
++                        rest_lag = min((prev_goal - o['pre']) * d, LAG_ALPHA)      # stood still under the old goal
++                    e1 = min(rate * max(0., tt - last_t), prev_lag - rest_lag) if prev_lag >= room + rest_lag else 0.
++                    a2 = (o['goal'] - o['post']) * d
++                    e2 = min(rate * max(0., now - tt), a2 - rest_lag) if a2 >= room + rest_lag else 0.
++                    e = min(e1 + e2, max(0., (self.planned[j] - prev_p) * d - rest_lag))
++                exp_c += e; act_c += (p[j] - prev_p) * d
++                hist.append((now, exp_c, act_c))
++                while len(hist) > 2 and exp_c - hist[1][1] >= need:
++                    hist.pop(0)
++                de, dp = exp_c - hist[0][1], act_c - hist[0][2]
++                if de >= need and dp < FOLLOW_MIN * de:
++                    self.hold(f'joint{j + 1} lag accumulating: {dp:.0f} of {de:.0f} ticks the {self.profile} profile allows '
++                              f'(< {FOLLOW_MIN:.0%}; rest offset {rest_lag})')
++            last_t, prev_lag, prev_p, prev_goal, prev_commits = now, lag, p[j], self.planned[j], st['commits']
++            behind = exp_c - act_c
+             moving = abs(p[j] - moved_p) >= STALE_TICKS
+-            if moving and now - hist[0][0] >= FOLLOW_WINDOW_S:
+-                de, dp = exp_prog - hist[0][1], prog - hist[0][2]
+-                if de >= .5 * rate * FOLLOW_WINDOW_S and dp < FOLLOW_MIN * de:
+-                    self.hold(f'joint{j + 1} lag accumulating: {dp:.0f} of {de:.0f} ticks the {self.profile} profile gives '
+-                              f'in {FOLLOW_WINDOW_S} s (< {FOLLOW_MIN:.0%}; {behind:.0f} ticks behind)')
+-            if abs(p[j] - moved_p) >= STALE_TICKS:
++            if moving:
+                 moved_t, moved_p = now, p[j]
+             elif now - moved_t > ROLL_STALL_S:
+                 if self.planned[j] == end:
+@@ -818,12 +850,15 @@
+                 self.hold(f'joint{j + 1} no progress for {ROLL_STALL_S} s mid-run at {p[j]} (goal {self.goal_vector()[j]}, run end {end})')
+             if self.planned[j] == end and abs(p[j] - end) <= ARRIVE_TOL:
+                 break
+-            if self.planned[j] != end and (p[j] - state['pushed_from']) * d >= ROLL_MIN_ADVANCE:
++            if self.planned[j] != end and (self.planned[j] - p[j]) * d <= CHAIN_REMAIN:
+                 push(p[j])
+             self.sleep(.05)
+-        self.ev('rolled', i=index, joint=j + 1, start=start_j, end=end, present=p[j], commits=state['commits'], lead_last=lead, lead_max=lead_max_used,
+-                commit_s=None if cyc['commit'] is None else round(cyc['commit'], 3), watch_s=round(cyc['watch'], 3),
+-                max_lag_ticks=state['max_lag'], behind_ticks=round(behind, 1), seconds=round(self.clock() - t0, 3))
++        self.ev('rolled', i=index, joint=j + 1, start=start_j, end=end, present=p[j], commits=st['commits'], cap=self.cap,
++                commit_amount_max=max(st['amounts']), read_gap_s=[min(st['gaps']), max(st['gaps'])],
++                commit_cycle_s=[min(st['cycle']), max(st['cycle'])] if st['cycle'] else None,
++                fast_ratio_max=round(st['fast_ratio_max'], 3), max_lag_ticks=st['max_lag'], rest_lag_ticks=rest_lag,
++                behind_ticks=round(behind, 1),
++                seconds=round(self.clock() - t0, 3))
+         return p
+ 
+     def run(self):
+@@ -834,8 +869,6 @@
+                 w = self.plan['waypoints'][last]; target = list(self.planned); target[j] = w[j]
+                 t_seg = self.clock(); self.seg_max_ma = [0] * 4; from_j = self.planned[j]
+                 try:
+-                    if k == 0:
+-                        self.drive_probe(j, w[j])
+                     self.roll(j, w[j], last)
+                     self.planned[j] = from_j     # move() derives travel direction/overshoot sign from the run start
+                     p = self.move(target, j, last, w[j])
+@@ -882,7 +915,7 @@
+ 
+ 
+ def execute(sdk, device, plan, offsets, users, lock, current_limit_ma, log=print, expect_goal=None, operator_watch=False,
+-            profile='8/3', continuous=False, lead_max=ROLL_MIN_LEAD):
++            profile='8/3', continuous=False, goal_lead_max=GOAL_LEAD_MAX):
+     if users(device):
+         raise RuntimeError('serial device already in use')
+     port = None; locked = False; bus = None; mover = None; result = dict(status='failed')
+@@ -895,7 +928,7 @@
+             raise RuntimeError('competing serial user after open')
+         bus = Bus(port, sdk.PacketHandler(2.0))
+         mover = Mover(bus, plan, offsets, current_limit_ma=current_limit_ma, log=log, expect_goal=expect_goal,
+-                      operator_watch=operator_watch, profile=profile, continuous=continuous, lead_max=lead_max)
++                      operator_watch=operator_watch, profile=profile, continuous=continuous, goal_lead_max=goal_lead_max)
+         final = mover.run()
+         result = dict(status=SUCCESS[plan['kind']], final_logical=final)
+     except BaseException as e:  # report every failure; never retry
+@@ -912,9 +945,18 @@
+                 port.closePort()
+             except Exception as e:
+                 cleanup.append('close: ' + repr(e))
+-    result.update(final_goal=mover.final_goal if mover else None)
++    result.update(final_goal=mover.final_goal if mover else None,
++                  last_verified_goal=mover.commanded if mover else None,
++                  unverified_goal=mover.pending_goal if mover else None)
++    if result.get('comm_uncertain'):
++        note = ('communication failed: no further writes. The arm stays torque ON but may be moving toward the last '
++                'verified goal OR the unverified goal written before the failure (both recorded); not confirmed stopped.')
++    elif result.get('status') == 'stopped':
++        note = 'arm remains torque ON; final_goal is the verified hold goal if a hold succeeded (else see last_verified_goal)'
++    else:
++        note = 'arm remains torque ON holding the last verified goal'
+     result.update(writes=bus.writes if bus else [], events=mover.events if mover else [], cleanup_errors=cleanup,
+-                  torque_writes=0, wheel_writes=0, note='arm remains torque ON holding the last verified goal')
++                  torque_writes=0, wheel_writes=0, note=note)
+     return result
+ 
+ 
+@@ -940,11 +982,13 @@
+         raise ValueError(f'receipt does not allow profile {profile}')
+     if profile != '8/3' and kind != 'unfold':
+         raise ValueError('profiles above 8/3 are for unfold only')
+-    if continuous and cm.get('continuous') is not True:
+-        raise ValueError('receipt does not allow --continuous (rolling goal)')
+-    if continuous and (cm.get('drive_mode_probe') is not True or type(cm.get('lead_max_ticks')) is not int
+-                       or not ROLL_MIN_LEAD <= cm['lead_max_ticks'] <= ROLL_MAX_LEAD):
+-        raise ValueError('continuous needs drive_mode_probe=true and lead_max_ticks 60..240 in the receipt (Lv3 A-R1)')
++    if continuous and ('lead_max_ticks' in cm or 'drive_mode_probe' in cm or 'continuous' in cm):
++        raise ValueError('withdrawn v13n rolling receipt fields (continuous/drive_mode_probe/lead_max_ticks): not accepted')
++    if continuous and cm.get('continuous_chain') is not True:
++        raise ValueError('receipt does not allow --continuous (needs continuous_chain=true, Lv3 A-R2 (a))')
++    if continuous and (type(cm.get('goal_lead_max_ticks')) is not int
++                       or not GOAL_LEAD_MIN <= cm['goal_lead_max_ticks'] <= GOAL_LEAD_MAX):
++        raise ValueError(f'continuous needs goal_lead_max_ticks {GOAL_LEAD_MIN}..{GOAL_LEAD_MAX} in the receipt (Lv3 A-R2 (a))')
+     budget = cm.get('budget_per_boot') or {}
+     if type(budget.get(kind)) is not int or budget[kind] < 1:
+         raise ValueError(f'no per-boot budget for {kind}')
+@@ -1093,7 +1137,7 @@
+                     help='user watches and presses Ctrl+C; weak/jam keep pushing up to the 900 mA limit (receipt must allow it)')
+     ap.add_argument('--profile', choices=sorted(PROFILES), default='8/3', help='servo profile vel/acc (12/5: unfold only)')
+     ap.add_argument('--continuous', action='store_true',
+-                    help='A1 rolling goal inside each same-joint run (unfold --operator-watch only; receipt must allow it)')
++                    help='continuous chain inside each same-joint run, goal-present <= 60 (unfold --operator-watch only; receipt must allow it)')
+     a = ap.parse_args(argv)
+     from joint_frames_relay import read_profile
+     offsets, poses_sha = read_profile(a.poses)
+@@ -1126,7 +1170,7 @@
+     try:
+         r = execute(sdk, device, plan, offsets, serial_users, exclusive, a.current_limit_ma, expect_goal=expected_goal(folder, index),
+                     operator_watch=a.operator_watch, profile=a.profile, continuous=a.continuous,
+-                    lead_max=cm.get('lead_max_ticks', ROLL_MIN_LEAD) if a.continuous else ROLL_MIN_LEAD)
++                    goal_lead_max=cm['goal_lead_max_ticks'] if a.continuous else GOAL_LEAD_MAX)
+     finally:
+         finish_attempt(folder, index, r)
+     r.update(summary=summary, boot_id=boot_id, operator_watch=a.operator_watch, profile=a.profile, continuous=a.continuous)

@@ -1,0 +1,36 @@
+{
+  "schema": "r6_orbit_capture_v3",
+  "calibration_verified": false,
+  "motor_to_urdf_verified": false,
+  "camera_tf_verified": false,
+  "full_swept_envelope_verified": false,
+  "single_target_scene_verified": false,
+  "scan_self_intervals_verified": false,
+  "urdf_sha256": "7185a9f46218d196e962219c27dfef5ff4671dd9d80cffac8d595de1bf0a636c",
+  "offsets": [
+    0.7563,
+    0.0245,
+    0.6243,
+    0.0276
+  ],
+  "swept_radius_m": null,
+  "scan_self_intervals": [],
+  "camera_K": [
+    605.850769,
+    0,
+    324.365814,
+    0,
+    605.679871,
+    245.139175,
+    0,
+    0,
+    1
+  ],
+  "camera_frame": "camera_color_optical_frame",
+  "warning": "Blocked example, NOT an execution certificate. Do not flip flags without physical review. Radius and moving-arm scan self geometry are unknown.",
+  "frame_profile": "r6-logical-v2",
+  "capture_pose_logical": null,
+  "joint1_logical_range": null,
+  "capture_gripper_m": null,
+  "capture_tolerance_rad": 0.01
+}

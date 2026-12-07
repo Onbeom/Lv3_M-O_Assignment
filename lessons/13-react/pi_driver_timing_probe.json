@@ -1,0 +1,7 @@
+{
+  "status": "DESIGN_ONLY_NOT_APPLIED",
+  "base_sha256": {
+    "turtlebot3_manipulation_hardware/include/turtlebot3_manipulation_hardware/turtlebot3_manipulation_system.hpp": "eeb46de5faaf73979ae536bd339ed77f8021b368b16062a6e9c25ebeb1244c4a",
+    "turtlebot3_manipulation_hardware/src/turtlebot3_manipulation_system.cpp": "80213a9577954fc489c4c090090447910a6407ba01c4935b4ada5a8c7d6210fa"
+  }
+}

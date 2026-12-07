@@ -1,0 +1,50 @@
+2c2,3
+< """READ-ONLY OpenCR snapshot with arm present current (Lv3 L3-15 stage-1 stop, option B / v13f).
+---
+> """READ-ONLY OpenCR snapshot with arm present current and battery voltage. v2 (2026-12-07 arm-drop follow-up)
+> = opencr_current_snapshot.py 3621f7d9 + address 42 + separate addendum/budget files; nothing else changed.
+6a8
+>   42 battery voltage (4, unsigned integer x100: fw turtlebot3.cpp bat_voltage_x100, driver opencr.cpp 0.01 * int32)
+10,11c12,13
+< Budget: 1 per boot in reports/current_snapshot_budget.json (separate from r6_pose_operator's operation_budget.json and
+< from capture_move_state.json, which are not touched). Requires operation_addendum_current_snapshot.json bound to the
+---
+> Budget: 1 per boot in reports/current_snapshot_v2_budget.json (separate from r6_pose_operator's operation_budget.json and
+> from capture_move_state.json, which are not touched). Requires operation_addendum_current_snapshot_v2.json bound to the
+14c16
+<     python3 -B opencr_current_snapshot.py --read      # on the Pi, inside the release folder, nothing else on /dev/opencr
+---
+>     python3 -B opencr_current_snapshot_v2.py --read      # on the Pi, inside the release folder, nothing else on /dev/opencr
+24c26
+< ALLOW = {10: 4, 16: 1, 148: 1, 149: 1, 199: 1, 224: 4, 228: 4, 232: 4, 236: 4, 240: 4, 264: 2, 266: 2, 268: 2, 270: 2}
+---
+> ALLOW = {10: 4, 16: 1, 42: 4, 148: 1, 149: 1, 199: 1, 224: 4, 228: 4, 232: 4, 236: 4, 240: 4, 264: 2, 266: 2, 268: 2, 270: 2}
+28,29c30,31
+< ADDENDUM = 'operation_addendum_current_snapshot.json'
+< BUDGET = 'current_snapshot_budget.json'
+---
+> ADDENDUM = 'operation_addendum_current_snapshot_v2.json'
+> BUDGET = 'current_snapshot_v2_budget.json'
+63c65
+<     return dict(host_time=t0, firmware_millis=v[10], connect_manipulator=v[16], connect_wheels=v[148],
+---
+>     return dict(host_time=t0, firmware_millis=v[10], connect_manipulator=v[16], battery_v=round(v[42] / 100., 2), connect_wheels=v[148],
+89c91
+<     if a.get('action') != 'read-only-current-snapshot' or a.get('budget_per_boot') != 1 or not a.get('review_turn'):
+---
+>     if a.get('action') != 'read-only-current-snapshot-v2' or a.get('budget_per_boot') != 1 or not a.get('review_turn'):
+96c98
+<     with open(d / '.current_snapshot.lock', 'a+') as lk:
+---
+>     with open(d / '.current_snapshot_v2.lock', 'a+') as lk:
+146,147c148,150
+<     res.update(judge(res['samples']), boot_id=boot, limitation='5 x 0.6 s window; identical values over 2.4 s only SUGGEST stale')
+<     out = folder / 'reports' / (datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-current-snapshot.json')
+---
+>     res.update(judge(res['samples']), battery_v=[r['battery_v'] for r in res['samples']],
+>                present_ticks=res['samples'][-1]['present_ticks'], torque_joints=[r['torque_joints'] for r in res['samples']], boot_id=boot, limitation='5 x 0.6 s window; identical values over 2.4 s only SUGGEST stale')
+>     out = folder / 'reports' / (datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-current-snapshot-v2.json')
+150c153
+<     print(json.dumps({k: res[k] for k in ('verdict', 'firmware_advancing', 'positions_identical', 'currents_identical', 'peak_abs_current_ma', 'j2_j3_over_400ma')}))
+---
+>     print(json.dumps({k: res[k] for k in ('battery_v', 'present_ticks', 'torque_joints', 'verdict', 'firmware_advancing', 'positions_identical', 'currents_identical', 'peak_abs_current_ma', 'j2_j3_over_400ma')}))

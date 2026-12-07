@@ -1,0 +1,194 @@
+--- original/protocol2_packet_handler.cpp	2026-12-07 12:50:46.099055229 +0900
++++ src/protocol2_packet_handler.cpp	2026-12-07 12:51:05.889612501 +0900
+@@ -60,7 +60,7 @@
+ 
+ #define ERRBIT_ALERT            128     //When the device has a problem, this bit is set to 1. Check "Device Status Check" value.
+ 
+-using namespace dynamixel;
++using namespace p3dxl;
+ 
+ Protocol2PacketHandler *Protocol2PacketHandler::unique_instance_ = new Protocol2PacketHandler();
+ 
+@@ -306,7 +306,21 @@
+ 
+ int Protocol2PacketHandler::rxPacket(PortHandler *port, uint8_t *rxpacket, bool skip_stuffing)
+ {
++  return rxPacketCap(port, rxpacket, RXPACKET_MAX_LEN, skip_stuffing);
++}
++
++// P3 patch (Codex B-R1, 2026-12-07): the caller states the buffer capacity. A status packet whose LENGTH would need
++// more bytes than the buffer holds is rejected BEFORE any further read into the buffer (no copy, no CRC), the port is
++// emptied, and COMM_RX_CORRUPT is returned. Unpatched SDK: rxPacket reads up to LENGTH+7 bytes into an 11-byte stack
++// buffer (writeTxRx) when a late 14-byte ping status arrives.
++int Protocol2PacketHandler::rxPacketCap(PortHandler *port, uint8_t *rxpacket, uint16_t capacity, bool skip_stuffing)
++{
+   int     result         = COMM_TX_FAIL;
++  if (capacity < 11)
++  {
++    port->is_using_ = false;
++    return COMM_RX_CORRUPT;
++  }
+ 
+   uint16_t rx_length     = 0;
+   uint16_t wait_length   = 11; // minimum length (HEADER0 HEADER1 HEADER2 RESERVED ID LENGTH_L LENGTH_H INST ERROR CRC16_L CRC16_H)
+@@ -349,7 +363,15 @@
+         // re-calculate the exact length of the rx packet
+         if (wait_length != DXL_MAKEWORD(rxpacket[PKT_LENGTH_L], rxpacket[PKT_LENGTH_H]) + PKT_LENGTH_H + 1)
+         {
+-          wait_length = DXL_MAKEWORD(rxpacket[PKT_LENGTH_L], rxpacket[PKT_LENGTH_H]) + PKT_LENGTH_H + 1;
++          uint32_t need = (uint32_t)DXL_MAKEWORD(rxpacket[PKT_LENGTH_L], rxpacket[PKT_LENGTH_H]) + PKT_LENGTH_H + 1;
++          if (need > capacity || need < 11)
++          {   // P3 patch: longer than the caller's buffer (or impossible): reject, stop the transaction, empty the port
++            port->clearPort();
++            result = COMM_RX_CORRUPT;
++            rx_too_long_count_++;
++            break;
++          }
++          wait_length = (uint16_t)need;
+           continue;
+         }
+ 
+@@ -462,11 +484,32 @@
+     // HEADER0 HEADER1 HEADER2 RESERVED ID LENGTH_L LENGTH_H INST ERROR CRC16_L CRC16_H
+   }
+ 
++  // P3 patch (Codex B-R1): buffer capacity and the status LENGTH this request needs, from the instruction. Callers in
++  // this file use: READ -> heap RXPACKET_MAX_LEN, PING -> 14 bytes, every other instruction -> 11 bytes.
++  uint16_t capacity = 11, expect_len = 4;        // LENGTH = INST ERR CRC_L CRC_H (+ params)
++  if (txpacket[PKT_INSTRUCTION] == INST_READ)
++  {
++    capacity = RXPACKET_MAX_LEN;
++    expect_len = (uint16_t)(DXL_MAKEWORD(txpacket[PKT_PARAMETER0+2], txpacket[PKT_PARAMETER0+3]) + 4);
++  }
++  else if (txpacket[PKT_INSTRUCTION] == INST_PING)
++  {
++    capacity = 14;
++    expect_len = 7;
++  }
++
+   // rx packet
+   do {
+-    result = rxPacket(port, rxpacket);
++    result = rxPacketCap(port, rxpacket, capacity);
+   } while (result == COMM_SUCCESS && txpacket[PKT_ID] != rxpacket[PKT_ID]);
+ 
++  if (result == COMM_SUCCESS && DXL_MAKEWORD(rxpacket[PKT_LENGTH_L], rxpacket[PKT_LENGTH_H]) != expect_len)
++  {   // P3 patch: a status of another request (e.g. a late reply): not this transaction's answer
++    port->clearPort();
++    rx_wrong_len_count_++;
++    result = COMM_RX_CORRUPT;
++  }
++
+   if (result == COMM_SUCCESS && txpacket[PKT_ID] == rxpacket[PKT_ID])
+   {
+     if (error != 0)
+--- original/protocol2_packet_handler.h	2026-12-07 12:50:46.099055229 +0900
++++ include/p3_dxl_sdk/protocol2_packet_handler.h	2026-12-07 12:51:05.889612501 +0900
+@@ -25,7 +25,7 @@
+ 
+ #include "packet_handler.h"
+ 
+-namespace dynamixel
++namespace p3dxl
+ {
+ 
+ ////////////////////////////////////////////////////////////////////////////////
+@@ -108,6 +108,10 @@
+   /// @return or COMM_RX_FAIL
+   ////////////////////////////////////////////////////////////////////////////////
+   int rxPacket        (PortHandler *port, uint8_t *rxpacket, bool skip_stuffing = false);
++  /// P3 patch (Codex B-R1): rxPacket with the caller's buffer capacity; longer status -> COMM_RX_CORRUPT, port emptied.
++  int rxPacketCap     (PortHandler *port, uint8_t *rxpacket, uint16_t capacity, bool skip_stuffing = false);
++  /// P3 patch counters (record only)
++  unsigned long rx_too_long_count_ = 0, rx_wrong_len_count_ = 0;
+ 
+   ////////////////////////////////////////////////////////////////////////////////
+   /// @brief The function that transmits packet (txpacket) and receives packet (rxpacket) during designated time via PortHandler port
+--- original/packet_handler.cpp	2026-12-07 12:50:46.088055477 +0900
++++ src/packet_handler.cpp	2026-12-07 12:50:46.103055139 +0900
+@@ -35,7 +35,7 @@
+ #include "../../include/dynamixel_sdk/protocol2_packet_handler.h"
+ #endif
+ 
+-using namespace dynamixel;
++using namespace p3dxl;
+ 
+ PacketHandler *PacketHandler::getPacketHandler(float protocol_version)
+ {
+--- original/packet_handler.h	2026-12-07 12:50:46.088055477 +0900
++++ include/p3_dxl_sdk/packet_handler.h	2026-12-07 12:50:46.102055161 +0900
+@@ -76,7 +76,7 @@
+ #define COMM_RX_CORRUPT     (-3002)   // Incorrect status packet
+ #define COMM_NOT_AVAILABLE  (-9000)   //
+ 
+-namespace dynamixel
++namespace p3dxl
+ {
+ 
+ ////////////////////////////////////////////////////////////////////////////////
+--- original/port_handler.cpp	2026-12-07 12:50:46.091055409 +0900
++++ src/port_handler.cpp	2026-12-07 12:50:46.103055139 +0900
+@@ -31,7 +31,7 @@
+ #include "../../include/dynamixel_sdk/port_handler_arduino.h"
+ #endif
+ 
+-using namespace dynamixel;
++using namespace p3dxl;
+ 
+ PortHandler *PortHandler::getPortHandler(const char *port_name)
+ {
+--- original/port_handler.h	2026-12-07 12:50:46.091055409 +0900
++++ include/p3_dxl_sdk/port_handler.h	2026-12-07 12:50:46.102055161 +0900
+@@ -47,7 +47,7 @@
+ 
+ #include <stdint.h>
+ 
+-namespace dynamixel
++namespace p3dxl
+ {
+ 
+ ////////////////////////////////////////////////////////////////////////////////
+--- original/port_handler_linux.cpp	2026-12-07 12:50:46.093055364 +0900
++++ src/port_handler_linux.cpp	2026-12-07 12:50:46.103055139 +0900
+@@ -78,7 +78,7 @@
+ #define BOTHER      0010000
+ #endif
+ 
+-using namespace dynamixel;
++using namespace p3dxl;
+ 
+ PortHandlerLinux::PortHandlerLinux(const char *port_name)
+   : socket_fd_(-1),
+--- original/port_handler_linux.h	2026-12-07 12:50:46.093055364 +0900
++++ include/p3_dxl_sdk/port_handler_linux.h	2026-12-07 12:50:46.102055161 +0900
+@@ -25,7 +25,7 @@
+ 
+ #include "port_handler.h"
+ 
+-namespace dynamixel
++namespace p3dxl
+ {
+ 
+ ////////////////////////////////////////////////////////////////////////////////
+--- original/protocol1_packet_handler.cpp	2026-12-07 12:50:46.096055296 +0900
++++ src/protocol1_packet_handler.cpp	2026-12-07 12:50:46.103055139 +0900
+@@ -51,7 +51,7 @@
+ #define ERRBIT_OVERLOAD         32      // The current load cannot be controlled by the set torque.
+ #define ERRBIT_INSTRUCTION      64      // Undefined instruction or delivering the action command without the reg_write command.
+ 
+-using namespace dynamixel;
++using namespace p3dxl;
+ 
+ Protocol1PacketHandler *Protocol1PacketHandler::unique_instance_ = new Protocol1PacketHandler();
+ 
+--- original/protocol1_packet_handler.h	2026-12-07 12:50:46.096055296 +0900
++++ include/p3_dxl_sdk/protocol1_packet_handler.h	2026-12-07 12:50:46.102055161 +0900
+@@ -25,7 +25,7 @@
+ 
+ #include "packet_handler.h"
+ 
+-namespace dynamixel
++namespace p3dxl
+ {
+ 
+ ////////////////////////////////////////////////////////////////////////////////

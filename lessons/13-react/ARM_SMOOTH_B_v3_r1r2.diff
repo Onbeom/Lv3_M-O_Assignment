@@ -1,0 +1,379 @@
+diff -ruN -x third_party -x '*.orig' artifacts/r6_capture_overlay_v3/src_before_codex_r1r2_20261207/p3_capture_hardware/CMakeLists.txt artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/CMakeLists.txt
+--- artifacts/r6_capture_overlay_v3/src_before_codex_r1r2_20261207/p3_capture_hardware/CMakeLists.txt	2026-12-07 09:44:28.824364782 +0900
++++ artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/CMakeLists.txt	2026-12-07 12:51:37.484919115 +0900
+@@ -17,7 +17,7 @@
+ # Find ament packages and libraries for ament and system dependencies
+ ################################################################################
+ find_package(ament_cmake REQUIRED)
+-find_package(dynamixel_sdk REQUIRED)
++# Codex B-R1: the system dynamixel_sdk is NOT used; a patched copy (namespace p3dxl) is compiled into the plugin.
+ find_package(hardware_interface REQUIRED)
+ find_package(pluginlib REQUIRED)
+ find_package(rclcpp REQUIRED)
+@@ -37,19 +37,28 @@
+ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/opencr_from_target.cpp" "${P3_OPENCR_SRC}")
+ message(STATUS "P3 opencr.cpp from ${P3_OPENCR_CPP} sha256=${P3_OPENCR_ACTUAL}")
+ 
++set(P3_DXL third_party/p3_dxl_sdk)
+ add_library(${PROJECT_NAME} SHARED
++  ${P3_DXL}/src/packet_handler.cpp
++  ${P3_DXL}/src/port_handler.cpp
++  ${P3_DXL}/src/port_handler_linux.cpp
++  ${P3_DXL}/src/protocol1_packet_handler.cpp
++  ${P3_DXL}/src/protocol2_packet_handler.cpp
+   src/dynamixel_sdk_wrapper.cpp
+   ${CMAKE_CURRENT_BINARY_DIR}/opencr_from_target.cpp
+   src/opencr_v3_ext.cpp
+   src/turtlebot3_manipulation_system.cpp
+ )
+ 
+-target_link_libraries(${PROJECT_NAME} PUBLIC ${CMAKE_DL_LIBS} dynamixel_sdk::dynamixel_sdk hardware_interface::hardware_interface pluginlib::pluginlib rclcpp::rclcpp)
++target_link_libraries(${PROJECT_NAME} PUBLIC ${CMAKE_DL_LIBS} hardware_interface::hardware_interface pluginlib::pluginlib rclcpp::rclcpp)
+ 
+ target_include_directories(${PROJECT_NAME}
+   PUBLIC
+     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
++    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/${P3_DXL}/include>
+     $<INSTALL_INTERFACE:include>
++  PRIVATE
++    ${CMAKE_CURRENT_SOURCE_DIR}/${P3_DXL}/include/p3_dxl_sdk
+ )
+ 
+ pluginlib_export_plugin_description_file(hardware_interface p3_capture_hardware.xml)
+@@ -57,7 +66,7 @@
+ ################################################################################
+ # Install
+ ################################################################################
+-install(DIRECTORY include/
++install(DIRECTORY include/ ${P3_DXL}/include/
+   DESTINATION include
+ )
+ 
+@@ -74,7 +83,6 @@
+ ament_export_libraries(${PROJECT_NAME})
+ 
+ ament_export_dependencies(
+-  dynamixel_sdk
+   hardware_interface
+   pluginlib
+   rclcpp
+diff -ruN -x third_party -x '*.orig' artifacts/r6_capture_overlay_v3/src_before_codex_r1r2_20261207/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp
+--- artifacts/r6_capture_overlay_v3/src_before_codex_r1r2_20261207/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp	2026-12-04 12:43:43.477975406 +0900
++++ artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp	2026-12-07 12:51:23.065233568 +0900
+@@ -21,7 +21,9 @@
+ #include <mutex>
+ #include <string>
+ 
+-#include "dynamixel_sdk/dynamixel_sdk.h"
++// Codex B-R1: isolated, patched SDK copy (namespace p3dxl, third_party/p3_dxl_sdk); the system dynamixel_sdk is not linked.
++#include "p3_dxl_sdk/packet_handler.h"
++#include "p3_dxl_sdk/port_handler.h"
+ 
+ namespace robotis
+ {
+@@ -37,6 +39,8 @@
+   bool set_baud_rate(const uint32_t & baud_rate);
+ 
+   uint16_t ping();
++  // Codex B-R1: ping with its communication result and status error (on_init fails unless comm OK, error 0, model != 0)
++  bool ping_checked(uint16_t & model_number, int & comm_result, uint8_t & dxl_error);
+ 
+   bool read(
+     const uint16_t & address,
+@@ -53,8 +57,14 @@
+   bool write_byte(const uint16_t & address, uint8_t data);
+ 
+ private:
+-  dynamixel::PortHandler * port_handler_{nullptr};
+-  dynamixel::PacketHandler * packet_handler_;
++  p3dxl::PortHandler * port_handler_{nullptr};
++  p3dxl::PacketHandler * packet_handler_{nullptr};
++  // Codex B-R1: after a timeout/corrupt/rejected status the reply stream may be out of step: the next transaction
++  // first empties the port, waits one firmware loop (30 ms) for a late reply, and empties it again.
++  bool desync_{false};
++  unsigned long resync_count_{0};
++  void resync_if_needed();
++  void note_result(int comm_result);
+ 
+   std::mutex sdk_handler_m_;
+ 
+diff -ruN -x third_party -x '*.orig' artifacts/r6_capture_overlay_v3/src_before_codex_r1r2_20261207/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp
+--- artifacts/r6_capture_overlay_v3/src_before_codex_r1r2_20261207/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp	2026-12-07 09:44:28.824364782 +0900
++++ artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp	2026-12-07 12:51:37.483919137 +0900
+@@ -128,6 +128,7 @@
+   // overlay v3 (ARM-SMOOTH B1/B4): one WRITE packet over a contiguous range. Defined in src/opencr_v3_ext.cpp
+   // (the target's opencr.cpp stays byte-identical); non-virtual member, class layout unchanged.
+   bool write_block(const uint16_t & address, const uint16_t & length, uint8_t * data);
++  bool ping_checked(uint16_t & model_number, int & comm_result, uint8_t & dxl_error);   // Codex B-R1 (v3 ext)
+ 
+ private:
+   bool set_joints_variables(
+diff -ruN -x third_party -x '*.orig' artifacts/r6_capture_overlay_v3/src_before_codex_r1r2_20261207/p3_capture_hardware/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp
+--- artifacts/r6_capture_overlay_v3/src_before_codex_r1r2_20261207/p3_capture_hardware/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp	2026-12-07 09:45:46.035794004 +0900
++++ artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp	2026-12-07 12:49:38.464621101 +0900
+@@ -17,6 +17,7 @@
+ #ifndef P3_CAPTURE_HARDWARE__TURTLEBOT3_MANIPULATION_SYSTEM_HPP_
+ #define P3_CAPTURE_HARDWARE__TURTLEBOT3_MANIPULATION_SYSTEM_HPP_
+ 
++#include <array>
+ #include <chrono>
+ #include <memory>
+ #include <string>
+@@ -102,6 +103,7 @@
+   bool gripper_goal_known_{false};
+   int32_t gripper_goal_tick_{0};
+   bool commit_joints(const std::vector<double> & radians);
++  int readback_goals(const std::array<int32_t, 4> & sent, std::array<int32_t, 4> & got);
+   // B2: wheel command sent only when it changed, every kWheelRefreshPeriod, and on the first write after activation.
+   std::vector<double> last_wheel_commands_;
+   SteadyTime last_wheel_t_{};
+@@ -109,7 +111,7 @@
+   bool read_back_profiles(std::array<int32_t, 4> & acc, std::array<int32_t, 4> & vel, bool & fresh);
+   bool profiles_verified_{false};
+   bool verify_goal_readback_{false};  // diagnostic: sentinel -> 222 -> compare after each joint commit
+-  uint64_t single_commits_{0}, double_commits_{0}, readback_checks_{0}, readback_mismatch_{0};
++  uint64_t single_commits_{0}, double_commits_{0}, readback_checks_{0}, readback_mismatch_{0}, readback_retry_ok_{0};
+ 
+   std::array<int32_t, 4> joints_acceleration_;
+   std::array<int32_t, 4> joints_velocity_;
+diff -ruN -x third_party -x '*.orig' artifacts/r6_capture_overlay_v3/src_before_codex_r1r2_20261207/p3_capture_hardware/package.xml artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/package.xml
+--- artifacts/r6_capture_overlay_v3/src_before_codex_r1r2_20261207/p3_capture_hardware/package.xml	2026-12-04 12:43:43.477975406 +0900
++++ artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/package.xml	2026-12-07 12:51:40.766848003 +0900
+@@ -14,7 +14,6 @@
+   <author email="thlim@robotis.com">Darby Lim</author>
+   <author email="wsh@robotis.com">Sungho Woo</author>
+   <buildtool_depend>ament_cmake</buildtool_depend>
+-  <depend>dynamixel_sdk</depend>
+   <depend>hardware_interface</depend>
+   <depend>pluginlib</depend>
+   <depend>rclcpp</depend>
+diff -ruN -x third_party -x '*.orig' artifacts/r6_capture_overlay_v3/src_before_codex_r1r2_20261207/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp
+--- artifacts/r6_capture_overlay_v3/src_before_codex_r1r2_20261207/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp	2026-12-04 12:43:43.477975406 +0900
++++ artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp	2026-12-07 12:51:23.065233568 +0900
+@@ -18,6 +18,7 @@
+ 
+ #include <iostream>
+ #include <string>
++#include <unistd.h>
+ 
+ namespace robotis
+ {
+@@ -43,25 +44,60 @@
+ 
+ bool DynamixelSDKWrapper::open_port(const std::string & usb_port)
+ {
+-  port_handler_ = dynamixel::PortHandler::getPortHandler(usb_port.c_str());
++  port_handler_ = p3dxl::PortHandler::getPortHandler(usb_port.c_str());
+   return port_handler_->openPort();
+ }
+ 
+ bool DynamixelSDKWrapper::set_baud_rate(const uint32_t & baud_rate)
+ {
+-  packet_handler_ = dynamixel::PacketHandler::getPacketHandler(2.0);
++  packet_handler_ = p3dxl::PacketHandler::getPacketHandler(2.0);
+   return port_handler_->setBaudRate(baud_rate);
+ }
+ 
++void DynamixelSDKWrapper::resync_if_needed()
++{
++  if (!desync_) {return;}
++  port_handler_->clearPort();
++  usleep(30000);                 // one OpenCR loop (~26 ms): a late reply to the failed request lands and is dropped
++  port_handler_->clearPort();
++  desync_ = false;
++  resync_count_++;
++  error_print("reply stream resynchronised after a failed transaction (port emptied twice, 30 ms apart)");
++}
++
++void DynamixelSDKWrapper::note_result(int comm_result)
++{
++  if (comm_result == COMM_RX_TIMEOUT || comm_result == COMM_RX_CORRUPT || comm_result == COMM_RX_FAIL) {
++    desync_ = true;
++  }
++}
++
++bool DynamixelSDKWrapper::ping_checked(uint16_t & model_number, int & comm_result, uint8_t & dxl_error)
++{
++  std::lock_guard<std::mutex> lock(sdk_handler_m_);
++  resync_if_needed();
++  model_number = 0; dxl_error = 0;
++  comm_result = packet_handler_->ping(port_handler_, id_, &model_number, &dxl_error);
++  note_result(comm_result);
++  if (comm_result != COMM_SUCCESS) {
++    error_print(packet_handler_->getTxRxResult(comm_result));
++  } else if (dxl_error != 0) {
++    error_print(packet_handler_->getRxPacketError(dxl_error));
++  }
++  return comm_result == COMM_SUCCESS && dxl_error == 0 && model_number != 0;
++}
++
+ uint16_t DynamixelSDKWrapper::ping()
+ {
+   std::lock_guard<std::mutex> lock(sdk_handler_m_);
++  resync_if_needed();
+ 
+   int32_t dxl_comm_result = COMM_RX_FAIL;
+   uint8_t dxl_error = 0;
+ 
+   uint16_t model_number = 0;
+   dxl_comm_result = packet_handler_->ping(port_handler_, id_, &model_number, &dxl_error);
++  note_result(dxl_comm_result);
+ 
+   if (dxl_comm_result != COMM_SUCCESS) {
+     error_print(packet_handler_->getTxRxResult(dxl_comm_result));
+@@ -82,8 +118,10 @@
+   int32_t dxl_comm_result = COMM_RX_FAIL;
+   uint8_t dxl_error = 0;
+ 
++  resync_if_needed();
+   dxl_comm_result = packet_handler_->readTxRx(
+     port_handler_, id_, address, length, data, &dxl_error);
++  note_result(dxl_comm_result);
+ 
+   if (dxl_comm_result != COMM_SUCCESS) {
+     error_print(packet_handler_->getTxRxResult(dxl_comm_result));
+@@ -114,8 +152,10 @@
+   int32_t dxl_comm_result = COMM_RX_FAIL;
+   uint8_t dxl_error = 0;
+ 
++  resync_if_needed();
+   dxl_comm_result = packet_handler_->writeTxRx(
+     port_handler_, id_, address, length, data, &dxl_error);
++  note_result(dxl_comm_result);
+ 
+   if (dxl_comm_result != COMM_SUCCESS) {
+     error_print(packet_handler_->getTxRxResult(dxl_comm_result));
+diff -ruN -x third_party -x '*.orig' artifacts/r6_capture_overlay_v3/src_before_codex_r1r2_20261207/p3_capture_hardware/src/opencr_v3_ext.cpp artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/src/opencr_v3_ext.cpp
+--- artifacts/r6_capture_overlay_v3/src_before_codex_r1r2_20261207/p3_capture_hardware/src/opencr_v3_ext.cpp	2026-12-07 09:44:28.824364782 +0900
++++ artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/src/opencr_v3_ext.cpp	2026-12-07 12:51:37.483919137 +0900
+@@ -10,5 +10,10 @@
+ {
+   return dxl_sdk_wrapper_->write(address, length, data);
+ }
++
++bool OpenCR::ping_checked(uint16_t & model_number, int & comm_result, uint8_t & dxl_error)
++{
++  return dxl_sdk_wrapper_->ping_checked(model_number, comm_result, dxl_error);
++}
+ }  // namespace p3_capture_hardware
+ }  // namespace robotis
+diff -ruN -x third_party -x '*.orig' artifacts/r6_capture_overlay_v3/src_before_codex_r1r2_20261207/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp
+--- artifacts/r6_capture_overlay_v3/src_before_codex_r1r2_20261207/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp	2026-12-07 09:45:54.146841797 +0900
++++ artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp	2026-12-07 12:51:37.484919115 +0900
+@@ -168,8 +168,17 @@
+     return hardware_interface::CallbackReturn::ERROR;
+   }
+ 
+-  int32_t model_number = opencr_->ping();
+-  RCLCPP_INFO(logger, "OpenCR Model Number %d", model_number);
++  // Codex B-R1 / Lv3 (2026-12-07): a failed ping (timeout, corrupt, status error) or model number 0 ends on_init with
++  // ERROR. No retry on the same connection (a late reply may still arrive after a flush), no heartbeat is sent.
++  uint16_t model_number = 0; int ping_comm = 0; uint8_t ping_err = 0;
++  const bool ping_ok = opencr_->ping_checked(model_number, ping_comm, ping_err);
++  RCLCPP_INFO(logger, "OpenCR Model Number %d (comm %d, error %d)", model_number, ping_comm, ping_err);
++  if (!ping_ok) {
++    RCLCPP_FATAL(
++      logger, "P3_CAPTURE_V3 OpenCR ping failed (comm %d, error %d, model %d): initialisation FAILED, nothing written",
++      ping_comm, ping_err, model_number);
++    return hardware_interface::CallbackReturn::ERROR;
++  }
+ 
+   if (opencr_->is_connect_manipulator()) {
+     RCLCPP_INFO(logger, "Connected manipulator");
+@@ -433,12 +442,30 @@
+   return true;
+ }
+ 
++// Codex B-R2 (2026-12-07): sentinel -> 222 -> read the four joint goals. 0 = match, 1 = mismatch (sentinel left or a
++// different goal), -1 = read path failed. The caller never reports success on 1 or -1.
++int TurtleBot3ManipulationSystemHardware::readback_goals(const std::array<int32_t, 4> & sent, std::array<int32_t, 4> & got)
++{
++  uint8_t s[20];
++  for (int k = 0; k < 5; k++) {put_i32(s + 4 * k, kGoalSentinel + k);}
++  if (!opencr_->write_block(opencr_control_table.goal_position_joint_1.address, 20, s)) {return -1;}
++  uint8_t trig = 1;
++  if (!opencr_->write_block(kAddrGoalRead, 1, &trig)) {return -1;}   // write_byte() reports no error
++  if (!opencr_->read_all()) {return -1;}
++  for (uint16_t k = 0; k < 4; k++) {
++    got[k] = opencr_->get_data<int32_t>(static_cast<uint16_t>(opencr_control_table.goal_position_joint_1.address + 4 * k), 4);
++  }
++  readback_checks_++;
++  return got == sent ? 0 : 1;
++}
++
+ bool TurtleBot3ManipulationSystemHardware::commit_joints(const std::vector<double> & radians)
+ {
+   std::array<int32_t, 4> sent{};
+   for (size_t k = 0; k < 4; k++) {sent[k] = radian_to_tick(radians[k]);}
+   bool ok = false;
+-  if (single_write_joint_goal_ && gripper_goal_known_) {
++  const bool used_b1 = single_write_joint_goal_ && gripper_goal_known_;
++  if (used_b1) {
+     // B1: 200..212 joint goals, 216 gripper goal (unchanged value; no 221), 220 trigger, in ONE packet. The firmware
+     // slave copies items in registration order (goals before 220) and runs the 220 callback after they are in place.
+     uint8_t b[21];
+@@ -454,31 +481,44 @@
+   if (!ok || !verify_goal_readback_) {
+     return ok;
+   }
+-  // Diagnostic only (verify_joint_goal_readback, real-robot B1 check): sentinel -> 222 -> read; a mismatch turns B1 off.
+-  uint8_t s[20];
+-  for (int k = 0; k < 5; k++) {put_i32(s + 4 * k, kGoalSentinel + k);}
+-  if (!opencr_->write_block(opencr_control_table.goal_position_joint_1.address, 20, s)) {return false;}
+-  opencr_->write_byte(kAddrGoalRead, 1);
+-  if (!opencr_->read_all()) {return false;}
++  // Diagnostic (verify_joint_goal_readback, real-robot B1 check). B-R2: a mismatch or a failed read-back is NOT a
++  // success: B1 goes off, and the commit counts only if an immediate two-write commit is then verified by a fresh
++  // read-back (new sentinel). Otherwise false -> the caller does not cache the command and returns ERROR.
+   std::array<int32_t, 4> got{};
+-  for (uint16_t k = 0; k < 4; k++) {
+-    got[k] = opencr_->get_data<int32_t>(static_cast<uint16_t>(opencr_control_table.goal_position_joint_1.address + 4 * k), 4);
++  const int r = readback_goals(sent, got);
++  if (r == 0) {
++    if (readback_checks_ % 20 == 0) {
++      RCLCPP_WARN(
++        logger, "P3_CAPTURE_V3 goal read-back checks=%lu mismatch=%lu single=%lu double=%lu retry_ok=%lu",
++        static_cast<unsigned long>(readback_checks_), static_cast<unsigned long>(readback_mismatch_),
++        static_cast<unsigned long>(single_commits_), static_cast<unsigned long>(double_commits_),
++        static_cast<unsigned long>(readback_retry_ok_));
++    }
++    return true;
+   }
+-  readback_checks_++;
+-  if (got != sent) {
++  readback_mismatch_++;
++  RCLCPP_ERROR(
++    logger, "P3_CAPTURE_V3 goal read-back %s (%s): sent [%d,%d,%d,%d] got [%d,%d,%d,%d]; B1 OFF, commit NOT accepted, "
++    "retrying once with two writes + fresh read-back",
++    r < 0 ? "failed" : "mismatch", used_b1 ? "B1" : "two-write", sent[0], sent[1], sent[2], sent[3],
++    got[0], got[1], got[2], got[3]);
++  single_write_joint_goal_ = false;
++  if (!opencr_->set_joint_positions(radians)) {
++    RCLCPP_ERROR(logger, "P3_CAPTURE_V3 two-write retry failed to send; commit not accepted");
++    return false;
++  }
++  double_commits_++;
++  std::array<int32_t, 4> got2{};
++  const int r2 = readback_goals(sent, got2);
++  if (r2 != 0) {
+     readback_mismatch_++;
+     RCLCPP_ERROR(
+-      logger, "P3_CAPTURE_V3 goal read-back mismatch (%s): sent [%d,%d,%d,%d] got [%d,%d,%d,%d]%s",
+-      single_write_joint_goal_ ? "B1" : "two-write", sent[0], sent[1], sent[2], sent[3], got[0], got[1], got[2], got[3],
+-      single_write_joint_goal_ ? " -> B1 OFF (two writes from now)" : "");
+-    single_write_joint_goal_ = false;
+-  }
+-  if (readback_checks_ % 20 == 0) {
+-    RCLCPP_WARN(
+-      logger, "P3_CAPTURE_V3 goal read-back checks=%lu mismatch=%lu single=%lu double=%lu",
+-      static_cast<unsigned long>(readback_checks_), static_cast<unsigned long>(readback_mismatch_),
+-      static_cast<unsigned long>(single_commits_), static_cast<unsigned long>(double_commits_));
++      logger, "P3_CAPTURE_V3 two-write retry read-back %s: got [%d,%d,%d,%d]; commit not accepted",
++      r2 < 0 ? "failed" : "mismatch", got2[0], got2[1], got2[2], got2[3]);
++    return false;
+   }
++  readback_retry_ok_++;
++  RCLCPP_WARN(logger, "P3_CAPTURE_V3 two-write retry verified (fresh read-back); commit accepted");
+   return true;
+ }
+ 
