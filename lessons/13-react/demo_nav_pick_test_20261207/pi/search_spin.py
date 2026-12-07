@@ -1,0 +1,509 @@
+#!/usr/bin/env python3
+"""시연용 물품 찾기(Pi에서 실행, 촬영 launch가 떠 있을 때). 팔 명령 0, 바퀴는 /robot_task twist만.
+제자리에서 STEP씩 돌며(팔 카메라가 왼쪽을 봄) 멈춘 상태로 10장 자동 찾기 → 찾으면 정지·종료 0.
+한 바퀴 돌아도 없으면 앞이 비었을 때 FWD m 전진 후 다시 한 바퀴(최대 ROUNDS번). 못 찾으면 종료 3.
+주변(라이다) CLEAR m 안에 무엇이 있으면 돌지 않고 종료 5. 팔이 움직이거나 센서가 끊기면 정지·종료 4. Ctrl+C=정지.
+"""
+import argparse, json, math, os, signal, sys, time
+from collections import deque
+RT = os.path.expanduser('~/p3_capture_runtime_v13l')
+sys.path.insert(0, RT)
+import numpy as np  # noqa: E402
+import orbit_auto_roi as OAR  # noqa: E402
+from orbit_auto_roi import combine, find_roi  # noqa: E402
+# [초안] 수거함 찾기: 같은 깊이 덩어리 찾기에 기준만 바꿈(흰 수거함 옆벽 높이 약 .16~.195 m, 앞면 폭 약 .245 + 벽)
+BIN_LIM = dict(H_MAX=0.30, TOP_MIN=0.13, TOP_MAX=0.26, WIDTH_MIN=0.15, WIDTH_MAX=0.45, R_MIN=0.35, R_MAX=1.40)
+BIN_HALF_DEPTH = 0.098   # 튜터값 깊이 .196의 절반: 보이는 점 중앙 ≈ 수거함 중심으로 보고 앞 끝 = 중심 - 이만큼(카메라 쪽)
+from orbit_simple_ctl import pi_front  # noqa: E402
+from orbit_simple_v2 import img_array, stamp_s, tf_to_mat, yaw_of  # noqa: E402
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--step-deg', type=float, default=30.0)
+    ap.add_argument('--wz', type=float, default=0.20)
+    ap.add_argument('--fwd', type=float, default=0.30)
+    ap.add_argument('--vx', type=float, default=0.06)
+    ap.add_argument('--rounds', type=int, default=3)
+    ap.add_argument('--clear', type=float, default=0.40, help='제자리 회전 전 라이다 최소 거리(m)')
+    ap.add_argument('--front-clear', type=float, default=0.75, help='전진 전 앞 거리(m)')
+    ap.add_argument('--approach', action='store_true', help='찾은 뒤 물품 앞까지 다가가 물품이 왼쪽(팔 쪽)에 오게 멈춤')
+    ap.add_argument('--stop-d', type=float, default=0.42, help='다가간 뒤 차체 중심~물품 거리(m)')
+    ap.add_argument('--pick', action='store_true', help='찾기 → 정면 접근(link1 앞 --grasp-x) → 팔 B→앞 → IK 집기 → 들기 → 내려놓기 → B 복귀')
+    ap.add_argument('--grasp-x', type=float, default=0.30, help='집기 때 물품이 link1 앞 이 거리(m)')
+    ap.add_argument('--bin', action='store_true', help='[초안] 수거함 먼저 찾기 → 물품 집기 → 수거함 앞 입구로 넣기 → 후진 → B 복귀')
+    ap.add_argument('--bin-front-x', type=float, default=0.22, help='[초안] 넣을 때 수거함 앞 끝이 link1 앞 이 거리(m)')
+    ap.add_argument('--keep', action='store_true', help='들어 올린 뒤 내려놓지 않고 든 채 끝냄(팔 앞에 뻗은 상태)')
+    a = ap.parse_args()
+
+    import rclpy
+    from rclpy.duration import Duration
+    from rclpy.node import Node
+    from rclpy.qos import qos_profile_sensor_data
+    from rclpy.time import Time
+    from std_msgs.msg import String
+    from sensor_msgs.msg import Image, CameraInfo, JointState, LaserScan
+    from nav_msgs.msg import Odometry
+    from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
+    from builtin_interfaces.msg import Duration as DurMsg
+    import tf2_ros
+    from rclpy.signals import SignalHandlerOptions
+    signal.signal(signal.SIGINT, signal.default_int_handler)
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+    node = Node('demo_search_spin')
+    buf = tf2_ros.Buffer(cache_time=Duration(seconds=10))
+    tf2_ros.TransformListener(buf, node)
+    pub = node.create_publisher(String, '/robot_task', 10)
+    arm_pub = node.create_publisher(JointTrajectory, '/arm_controller/joint_trajectory', 10)
+    grip_pub = node.create_publisher(JointTrajectory, '/gripper_controller/joint_trajectory', 10)
+    S = dict(color=deque(maxlen=8), depth=deque(maxlen=8), info=None, odom=None, js=None, scan=None, t={})
+
+    def put(k):
+        def f(m):
+            if k in ('color', 'depth'):
+                S[k].append(m)
+            else:
+                S[k] = m
+            S['t'][k] = time.monotonic()
+        return f
+    node.create_subscription(Image, '/camera/color/image_raw', put('color'), qos_profile_sensor_data)
+    node.create_subscription(Image, '/camera/aligned_depth_to_color/image_raw', put('depth'), qos_profile_sensor_data)
+    node.create_subscription(CameraInfo, '/camera/color/camera_info', put('info'), qos_profile_sensor_data)
+    node.create_subscription(Odometry, '/odom', put('odom'), qos_profile_sensor_data)
+    node.create_subscription(JointState, '/joint_states', put('js'), qos_profile_sensor_data)
+    node.create_subscription(LaserScan, '/scan', put('scan'), qos_profile_sensor_data)
+
+    def spin(sec):
+        end = time.monotonic() + sec
+        while True:
+            rclpy.spin_once(node, timeout_sec=min(0.02, max(0.0, end - time.monotonic())))
+            if time.monotonic() >= end:
+                break
+
+    def send(vx, wz):
+        d = {'action': 'twist', 'vx': round(vx, 4), 'wz': round(wz, 4), 'source': 'demo_search'} if (vx or wz) \
+            else {'action': 'stop', 'value': 0, 'source': 'demo_search'}
+        pub.publish(String(data=json.dumps(d)))
+
+    def stop():
+        for _ in range(3):
+            send(0, 0); spin(0.05)
+
+    def pose():
+        o = S['odom'].pose.pose
+        return o.position.x, o.position.y, yaw_of(o.orientation)
+
+    def arm():
+        m = dict(zip(S['js'].name, S['js'].position))
+        return [m.get(f'joint{i}', 0.0) for i in range(1, 5)]
+
+    ARM_FREE = [False]   # 팔을 일부러 움직인 뒤에는 'B에서 안 움직였나' 검사를 끔
+
+    class Abort(Exception):
+        pass
+
+    def check():
+        now = time.monotonic()
+        for k, lim in (('odom', .5), ('js', 1.0), ('scan', .6)):
+            if now - S['t'].get(k, 0) > lim:
+                raise Abort(f'{k} 끊김')
+        if not ARM_FREE[0] and max(abs(x - y) for x, y in zip(arm(), arm0)) > 0.05:
+            raise Abort('팔 관절이 시작보다 0.05 rad 넘게 바뀜')
+
+    def scan_min():
+        s = S['scan']
+        r = np.asarray(s.ranges, float)
+        ok = np.isfinite(r) & (r > max(s.range_min, 0.22)) & (r <= s.range_max)
+        return float(r[ok].min()) if ok.any() else float('inf')
+
+    def front():
+        s = S['scan']
+        return pi_front(s.ranges, s.angle_min, s.angle_increment, s.range_min, s.range_max)
+
+    def look(kind='item'):
+        """정지 상태 10장 자동 찾기 → (roi, 설명) 또는 (None, 이유). kind='bin'이면 수거함 기준."""
+        if kind == 'bin':
+            saved = {k: getattr(OAR, k) for k in BIN_LIM}
+            for k, v in BIN_LIM.items():
+                setattr(OAR, k, v)
+            try:
+                return look_once()
+            finally:
+                for k, v in saved.items():
+                    setattr(OAR, k, v)
+        return look_once()
+
+    def look_once():
+        res, last = [], None
+        t0 = time.monotonic()
+        while len(res) < 10 and time.monotonic() - t0 < 8:
+            spin(0.1); check()
+            if not S['color'] or not S['depth']:
+                continue
+            c = S['color'][-1]
+            d = min(S['depth'], key=lambda x: abs(stamp_s(x) - stamp_s(c)))
+            if abs(stamp_s(d) - stamp_s(c)) > 0.05 or stamp_s(d) == last:
+                continue
+            last = stamp_s(d)
+            try:
+                T = tf_to_mat(buf.lookup_transform('odom', c.header.frame_id, Time(), timeout=Duration(seconds=0.3)))
+            except Exception:
+                continue
+            f = find_roi(img_array(d), S['info'].k, T, pose()[:2])
+            f['cam_xy'] = (T[0][3], T[1][3])
+            res.append(f)
+        if len(res) < 10:
+            return None, f'영상 {len(res)}장뿐', res
+        roi, why = combine(res)
+        return roi, why, res
+
+    def rotate(deg):
+        if scan_min() < a.clear:
+            raise Abort(f'주변 {scan_min():.2f} m에 물체 → 제자리 회전 안 함(--clear {a.clear})')
+        y0 = pose()[2]
+        goal = math.radians(deg)
+        t0 = time.monotonic()
+        while True:
+            spin(0.05); check()
+            done = math.remainder(pose()[2] - y0, 2 * math.pi)
+            if abs(goal - done) < 0.04 or time.monotonic() - t0 > abs(deg) / math.degrees(a.wz) * 2.5 + 2:
+                break
+            if scan_min() < a.clear - 0.05:
+                stop(); raise Abort('회전 중 주변 물체 접근')
+            send(0, math.copysign(a.wz, goal - done))
+        stop(); spin(0.6)
+
+    def forward(dist):
+        f = front()
+        if f < a.front_clear:
+            return False
+        x0, y0, _ = pose()
+        t0 = time.monotonic()
+        while True:
+            spin(0.05); check()
+            x, y, _ = pose()
+            if math.hypot(x - x0, y - y0) >= dist or front() < a.front_clear - 0.15 or time.monotonic() - t0 > dist / a.vx * 2 + 2:
+                break
+            send(a.vx, 0)
+        stop(); spin(0.6)
+        return True
+
+    def target_of(res):
+        xy = [f['candidates'][0]['xy'] for f in res if f.get('ok') and f.get('candidates')]
+        return (float(np.median([p[0] for p in xy])), float(np.median([p[1] for p in xy]))) if xy else None
+
+
+    # ---------------- 집기 ----------------
+    import arm_ik
+    poses = json.load(open(os.path.expanduser('~/arm_poses.json')))
+    OFF = [float(poses['_j1_front'])] + [float(v) for v in poses['_offsets']]
+    B_REF = [1.333, -0.27303, 1.10982, -0.80752]
+    ARM_J = ['joint1', 'joint2', 'joint3', 'joint4']
+
+    def logical_now():
+        m = dict(zip(S['js'].name, S['js'].position))
+        return [m[j] - o for j, o in zip(ARM_J, OFF)], m.get('gripper_left_joint')
+
+    def dmsg(t):
+        return DurMsg(sec=int(t), nanosec=int((t - int(t)) * 1e9))
+
+    def arm_to(q, dur, label, tol=0.15):
+        raw = [v + o for v, o in zip(q, OFF)]
+        if any(abs(v) > math.pi - 0.05 for v in raw):
+            raise Abort(f'{label}: 모터 범위 밖 {raw}')
+        print(f'  팔 {label}: 논리 {[round(v, 3) for v in q]} ({dur:.1f}s)', flush=True)
+        ARM_FREE[0] = True
+        arm_pub.publish(JointTrajectory(joint_names=ARM_J, points=[JointTrajectoryPoint(
+            positions=raw, velocities=[0.0] * 4, time_from_start=dmsg(dur))]))
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < dur + 0.8:
+            spin(0.05)
+            if time.monotonic() - S['t'].get('js', 0) > 1.0:
+                raise Abort('joint_states 끊김')
+        cur, _ = logical_now()
+        err = max(abs(x - y) for x, y in zip(cur, q))
+        print(f'    도착 오차 최대 {err:.3f} rad, 현재 {[round(v, 3) for v in cur]}', flush=True)
+        if err > tol:
+            hold()
+            raise Abort(f'{label}: 관절이 목표에 못 감(오차 {err:.2f} rad) → 그 자리 유지')
+
+    def hold():
+        cur, _ = logical_now()
+        raw = [v + o for v, o in zip(cur, OFF)]
+        arm_pub.publish(JointTrajectory(joint_names=ARM_J, points=[JointTrajectoryPoint(
+            positions=raw, velocities=[0.0] * 4, time_from_start=dmsg(0.3))]))
+        spin(0.1)
+
+    def grip_to(v, label, wait=1.5):
+        print(f'  그리퍼 {label} {v}', flush=True)
+        grip_pub.publish(JointTrajectory(joint_names=['gripper_left_joint'], points=[JointTrajectoryPoint(
+            positions=[v], velocities=[0.0], time_from_start=dmsg(1.0))]))
+        spin(wait)
+        return logical_now()[1]
+
+    def tf_pt(target, source, p):
+        T = tf_to_mat(buf.lookup_transform(target, source, Time(), timeout=Duration(seconds=0.5)))
+        return [T[i][0] * p[0] + T[i][1] * p[1] + T[i][2] * p[2] + T[i][3] for i in range(3)]
+
+    def pick(res, bin_front=None):
+        t = target_of(res)
+        tops = [f['candidates'][0]['top'] for f in res if f.get('ok') and f.get('candidates')]
+        if t is None or not tops:
+            print('대상 좌표 없음'); return 3
+        top = float(np.median(tops))
+        q0, g0 = logical_now()
+        if max(abs(x - y) for x, y in zip(q0, B_REF)) > 0.15:
+            print(f'팔이 B 자세가 아님 {[round(v, 3) for v in q0]} → 집기 안 함'); return 7
+        print(f'대상 odom ({t[0]:.3f},{t[1]:.3f}), 높이 {top * 100:.1f} cm → 정면 회전·link1 앞 {a.grasp_x} m까지 접근', flush=True)
+        x, y, yaw = pose()
+        rotate(math.degrees(math.remainder(math.atan2(t[1] - y, t[0] - x) - yaw, 2 * math.pi)))
+        t0 = time.monotonic()
+        while True:
+            spin(0.05); check()
+            p1 = tf_pt('link1', 'odom', (t[0], t[1], 0.0))
+            remain = p1[0] - a.grasp_x
+            if remain <= 0.005 or time.monotonic() - t0 > 40:
+                break
+            if front() < 0.25:
+                print(f'앞 {front():.2f} m 물체 → 접근 멈춤'); break
+            send(min(a.vx, 0.6 * remain + 0.015), max(-0.12, min(0.12, 1.5 * math.atan2(p1[1], p1[0]))))
+        stop(); spin(0.8)
+        p1 = tf_pt('link1', 'odom', (t[0], t[1], 0.0))
+        floor = tf_pt('link1', 'base_footprint', (0.0, 0.0, 0.0))[2]
+        gz = max(floor + top - 0.012, floor + 0.012)
+        gx, gy = p1[0], p1[1]
+        jg, phi = arm_ik.ik(gx, gy, gz)
+        jp = arm_ik.ik_phi(gx, gy, gz + 0.06, phi) if jg else None
+        if jp is None and jg:
+            jp, _ = arm_ik.ik(gx, gy, gz + 0.06)
+        jl = arm_ik.ik_phi(gx, gy, gz + 0.08, phi) if jg else None
+        if jl is None and jg:
+            jl, _ = arm_ik.ik(gx, gy, gz + 0.08)
+        print(f'집기 목표 link1 ({gx:.3f},{gy:.3f},{gz:.3f}), 바닥 {floor:.3f}, phi {phi}', flush=True)
+        if not (jg and jp and jl):
+            print('IK 실패(도달 범위 밖) → 팔 안 움직임'); return 8
+        try:
+            arm_to([q0[0], q0[1], 0.0, 0.0], 3.5, '1/B에서 팔뚝 펴기', tol=0.2)
+            arm_to([0.0, q0[1], 0.0, 0.0], 4.0, '2/정면으로 돌리기', tol=0.2)
+            grip_to(0.019, '열기')
+            arm_to(jp, 3.0, '3/물품 위', tol=0.2)
+            arm_to(jg, 2.5, '4/내리기', tol=0.25)
+            g = grip_to(-0.010, '닫기', wait=2.0)
+            held = g is not None and g > -0.0075
+            print(f'  그리퍼 {g:.4f} → {"잡음" if held else "놓침(빈손)"}', flush=True)
+            arm_to(jl, 2.5, '5/들기', tol=0.25)
+            print('*** 들어 올림: ' + ('물품 잡음' if held else '빈손') + ' ***', flush=True)
+            spin(3.0)
+            if bin_front is not None:
+                if not held:
+                    print('빈손 → 수거함 가지 않음, 팔 B 복귀')
+                    arm_to([0.0, q0[1], 0.0, 0.0], 3.0, '정면 대기', tol=0.2)
+                    arm_to([q0[0], q0[1], 0.0, 0.0], 4.0, '왼쪽으로', tol=0.2)
+                    arm_to(q0, 3.5, 'B 복귀', tol=0.15)
+                    return 9
+                return deliver(bin_front, (gx, gy, gz + 0.08), phi, q0)
+            if a.keep:
+                print('--keep: 든 채 끝냄. 팔을 받칠 준비를 하세요.'); return 0 if held else 9
+            arm_to(jg, 2.5, '6/내려놓기', tol=0.25)
+            grip_to(0.019, '놓기')
+            arm_to(jp, 2.0, '7/위로', tol=0.25)
+            arm_to([0.0, q0[1], 0.0, 0.0], 3.0, '8/정면 대기', tol=0.2)
+            arm_to([q0[0], q0[1], 0.0, 0.0], 4.0, '9/왼쪽으로', tol=0.2)
+            arm_to(q0, 3.5, '10/B 복귀', tol=0.15)
+            print('집기 시도 끝: ' + ('잡았다가 내려놓음' if held else '놓침') + ', 팔 B 복귀', flush=True)
+            return 0 if held else 9
+        except Abort:
+            raise
+
+    # ---------------- [초안] 수거함 넣기 ----------------
+    def bin_from(res):
+        """수거함 후보 → (앞 끝 odom xy, 바깥 방향 단위벡터). 방향은 '관측한 카메라 쪽이 수거함 앞'이라고 가정(초안)."""
+        c = target_of(res)
+        cams = [f['cam_xy'] for f in res if f.get('ok')]
+        if c is None or not cams:
+            return None
+        cx, cy = float(np.median([q[0] for q in cams])), float(np.median([q[1] for q in cams]))
+        n = np.array([cx - c[0], cy - c[1]]); n = n / max(1e-6, np.linalg.norm(n))
+        front = (c[0] + n[0] * BIN_HALF_DEPTH, c[1] + n[1] * BIN_HALF_DEPTH)
+        return front, (float(n[0]), float(n[1])), c
+
+    def deliver(bin_front, carry_xyz, phi, q0):
+        """든 채로 수거함 앞 끝이 link1 앞 --bin-front-x 가 될 때까지 다가가 앞 입구로 넣고 놓기.
+        TODO(완성 때): 카메라로 확인한 지나온 경로만 운반, 수거함 방향 실측(뒷벽 태그), 품목별 수거함 구분, 들고 있는지 재확인."""
+        (fx, fy), n, center = bin_front
+        print(f'[수거함] 앞 끝 odom ({fx:.3f},{fy:.3f}) 로 운반 시작(들고 이동, 초안: 직선 경로 가정)', flush=True)
+        # 1) 수거함 앞 정렬점(앞 끝에서 바깥쪽 .45 m)으로 먼저 감 → 정면으로 접근하기 위함
+        ax, ay = fx + n[0] * 0.45, fy + n[1] * 0.45
+        x, y, yaw = pose()
+        rotate(math.degrees(math.remainder(math.atan2(ay - y, ax - x) - yaw, 2 * math.pi)))
+        t0 = time.monotonic()
+        while True:
+            spin(0.05); check_wheels()
+            x, y, yaw = pose()
+            d = math.hypot(ax - x, ay - y)
+            if d < 0.03 or time.monotonic() - t0 > 60:
+                break
+            if front() < 0.40:
+                stop(); raise Abort(f'운반 중 앞 {front():.2f} m 막힘 → 정지(초안: 우회 없음)')
+            err = math.remainder(math.atan2(ay - y, ax - x) - yaw, 2 * math.pi)
+            send(min(a.vx, 0.5 * d + 0.015) if abs(err) < 0.5 else 0.0, max(-0.15, min(0.15, 1.5 * err)))
+        stop(); spin(0.6)
+        # 2) 수거함 정면으로 회전(수거함 쪽 = -n)
+        x, y, yaw = pose()
+        rotate(math.degrees(math.remainder(math.atan2(-n[1], -n[0]) - yaw, 2 * math.pi)))
+        # 3) 앞 끝이 link1 앞 bin_front_x 가 될 때까지 천천히 전진(물품은 턱 위 높이로 들고 있음)
+        t0 = time.monotonic()
+        while True:
+            spin(0.05); check_wheels()
+            p1 = tf_pt('link1', 'odom', (fx, fy, 0.0))
+            remain = p1[0] - a.bin_front_x
+            if remain <= 0.005 or time.monotonic() - t0 > 30:
+                break
+            send(min(0.04, 0.6 * remain + 0.01), max(-0.10, min(0.10, 1.5 * math.atan2(p1[1], p1[0]))))
+        stop(); spin(0.8)
+        p1 = tf_pt('link1', 'odom', (fx, fy, 0.0))
+        cx, cy, cz = carry_xyz
+        inside = cx - p1[0]
+        print(f'[수거함] 앞 끝 link1 x {p1[0]:.3f} y {p1[1]:.3f}, 물품 중심이 앞 끝 안쪽 {inside:.3f} m', flush=True)
+        # 4) 물품 중심이 앞 끝 + .08 안에 오도록 팔을 더 뻗음(가능하면)
+        want = p1[0] + 0.08
+        if want > cx + 0.005:
+            j = arm_ik.ik_phi(want, p1[1], cz, phi) or arm_ik.ik(want, p1[1], cz)[0]
+            if j is None:
+                print(f'[수거함] 팔을 x {want:.3f}까지 못 뻗음(IK) → 지금 자리에서 놓을지 판단: 안쪽 {inside:.3f} m')
+                if inside < 0.03:
+                    raise Abort('물품이 수거함 안쪽에 충분히 들어가지 않음 → 든 채 정지(사용자 개입)')
+            else:
+                arm_to(j, 2.5, '넣기/앞으로 밀기', tol=0.25)
+        grip_to(0.019, '넣기/놓기', wait=1.5)
+        # 5) 팔을 위로 빼고, 차체 후진, 팔 B 복귀
+        arm_to([0.0, q0[1], 0.0, 0.0], 3.0, '넣기/팔 빼기', tol=0.2)
+        forward_back(0.25)
+        arm_to([q0[0], q0[1], 0.0, 0.0], 4.0, '왼쪽으로', tol=0.2)
+        arm_to(q0, 3.5, 'B 복귀', tol=0.15)
+        print('[수거함] 넣기 시도 끝(초안). 들어갔는지 카메라 재확인은 아직 없음', flush=True)
+        return 0
+
+    def check_wheels():
+        """운반 중: 센서 끊김만 검사(팔은 일부러 움직였으므로 B 대비 검사 안 함)."""
+        now = time.monotonic()
+        for k, lim in (('odom', .5), ('js', 1.0), ('scan', .6)):
+            if now - S['t'].get(k, 0) > lim:
+                raise Abort(f'{k} 끊김')
+
+    def forward_back(dist):
+        x0, y0, _ = pose(); t0 = time.monotonic()
+        while True:
+            spin(0.05); check_wheels()
+            x, y, _ = pose()
+            if math.hypot(x - x0, y - y0) >= dist or time.monotonic() - t0 > dist / 0.04 + 3:
+                break
+            send(-0.04, 0.0)        # 후진: 뒤 라이다 확인은 초안에서 생략(TODO)
+        stop(); spin(0.5)
+
+    def search(kind):
+        """제자리 회전·전진하며 kind(item/bin) 찾기 → res 또는 None."""
+        steps = max(1, round(360 / a.step_deg))
+        for rnd in range(a.rounds):
+            for k in range(steps):
+                roi, why, res = look(kind)
+                if roi is not None:
+                    print(f'[{kind}] 찾음: ROI {roi} ({why}), 회차 {rnd + 1}, 회전 {k * a.step_deg:.0f}°', flush=True)
+                    return res
+                c = (res[-1]['candidates'] + res[-1]['rejected'])[:2] if res else []
+                print(f'[{kind} {rnd + 1}-{k + 1}/{steps}] 없음: {why} | ' +
+                      '; '.join(f"폭{x.get('width')} 높이{x.get('top')} 거리{x.get('dist')} {x.get('why', '')}" for x in c), flush=True)
+                rotate(a.step_deg)
+            if rnd + 1 < a.rounds and not forward(a.fwd):
+                print(f'앞 {front():.2f} m라 전진 안 함'); break
+        return None
+
+    def approach(res):
+        t = target_of(res)
+        if t is None:
+            print('대상 좌표 없음'); return 3
+        x, y, yaw = pose()
+        d = math.hypot(t[0] - x, t[1] - y)
+        print(f'대상 odom ({t[0]:.3f},{t[1]:.3f}) 거리 {d:.2f} m → 정면으로 회전 뒤 {a.stop_d} m까지 접근')
+        rotate(math.degrees(math.remainder(math.atan2(t[1] - y, t[0] - x) - yaw, 2 * math.pi)))
+        t0 = time.monotonic()
+        while True:
+            spin(0.05); check()
+            x, y, yaw = pose()
+            d = math.hypot(t[0] - x, t[1] - y)
+            err = math.remainder(math.atan2(t[1] - y, t[0] - x) - yaw, 2 * math.pi)
+            if d <= a.stop_d or time.monotonic() - t0 > 30:
+                break
+            f = front()
+            if f < 0.33:
+                print(f'앞 {f:.2f} m에 물체 → 접근 멈춤'); break
+            send(min(a.vx, 0.5 * (d - a.stop_d) + 0.02), max(-0.15, min(0.15, 1.2 * err)))
+        stop(); spin(0.6)
+        x, y, yaw = pose()
+        print(f'접근 끝: 물품까지 {math.hypot(t[0] - x, t[1] - y):.2f} m')
+        rotate(-90.0)       # 물품을 팔 카메라 쪽(왼쪽)에 둠
+        roi, why, res2 = look()
+        t2 = target_of(res2) if roi is not None else None
+        if t2 is None:
+            print(f'집기 자리 재관측: 물품 못 봄({why})'); return 6
+        x, y, yaw = pose()
+        print(f'집기 자리 재관측: 물품 odom ({t2[0]:.3f},{t2[1]:.3f}), 거리 {math.hypot(t2[0] - x, t2[1] - y):.2f} m, ROI {roi}')
+        print('집기 자세 도착. (실물 팔 집기 명령은 아직 없음 — 여기서 정지)')
+        return 0
+
+    rc = 3
+    try:
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < 15:
+            spin(0.2)
+            if S['color'] and S['depth'] and S['info'] and S['odom'] and S['js'] and S['scan']:
+                break
+        else:
+            print('센서 없음 — 촬영 launch가 떠 있는지 확인'); return 2
+        arm0 = arm()
+        if a.bin:
+            bres = search('bin')
+            if bres is None:
+                print('수거함 못 찾음'); return 3
+            bf = bin_from(bres)
+            if bf is None:
+                print('수거함 위치 계산 실패'); return 3
+            print(f'수거함 중심 odom ({bf[2][0]:.3f},{bf[2][1]:.3f}), 앞 끝 ({bf[0][0]:.3f},{bf[0][1]:.3f}) 기억', flush=True)
+            ires = search('item')
+            if ires is None:
+                print('물품 못 찾음'); return 3
+            return pick(ires, bin_front=bf)
+        steps = max(1, round(360 / a.step_deg))
+        for rnd in range(a.rounds):
+            for k in range(steps):
+                roi, why, res = look()
+                if roi is not None:
+                    print(f'찾음: ROI {roi} ({why}), 회차 {rnd + 1}, 회전 {k * a.step_deg:.0f}°'); rc = 0
+                    if a.pick:
+                        return pick(res)
+                    if a.approach:
+                        return approach(res)
+                    return 0
+                c = (res[-1]['candidates'] + res[-1]['rejected'])[:2] if res else []
+                print(f'[{rnd + 1}-{k + 1}/{steps}] 없음: {why} | ' +
+                      '; '.join(f"폭{x.get('width')} 거리{x.get('dist')} {x.get('why', '')}" for x in c))
+                rotate(a.step_deg)
+            if rnd + 1 < a.rounds:
+                if forward(a.fwd):
+                    print(f'한 바퀴 없음 → {a.fwd} m 전진')
+                else:
+                    print(f'한 바퀴 없음, 앞 {front():.2f} m라 전진 안 함'); break
+        print('못 찾음'); return 3
+    except Abort as e:
+        print('정지:', e); rc = 5 if '회전 안 함' in str(e) else 4; return rc
+    except KeyboardInterrupt:
+        print('Ctrl+C → 정지'); return 130
+    finally:
+        try:
+            stop()
+        finally:
+            node.destroy_node(); rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    sys.exit(main())
