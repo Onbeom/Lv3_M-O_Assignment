@@ -1,0 +1,38 @@
+{
+  "orbit_alignment_test.py": {
+    "sha256": "3ccfe25f4a7fc0fdfc86c5b98acef010b32f86d43ea95bc9425c79e4678165fd",
+    "bytes": 9376
+  },
+  "test_orbit_alignment.py": {
+    "sha256": "1b0eb217758766cf99e299ef78630390bc56afd85b122cd11a88dd1ff3c02fc3",
+    "bytes": 3745
+  },
+  "orbit_tests.log": {
+    "sha256": "7810432da5e1d643f9e1b5248345be1c0985ab96483e59a64fbd401cff6aaaf6",
+    "bytes": 1382
+  },
+  "alignment_simulation.json": {
+    "sha256": "8689f4f42cc9e293112f53d6de35540f290399a275dc03ce00fe49c8c113c255",
+    "bytes": 87109
+  },
+  "evidence/ros2_control_node_2696.log": {
+    "sha256": "3afcabe7761e3e52a7ebac23cfe4ab66774c943f70d610a6dc936edd4d460b96",
+    "bytes": 286277
+  },
+  "evidence/observations.json": {
+    "sha256": "bcedcd88596038d7654f271d31fe898f8b317ed2f75ea4b71e78cb84eff97627",
+    "bytes": 954
+  },
+  "protected_before.json": {
+    "sha256": "4e6d7382b1e5282fa93cfb04dd6df987a7abe745ce2c99ec21fab1568578e29f",
+    "bytes": 47645
+  },
+  "protected_check.json": {
+    "sha256": "bf5932da31e22fd4661b1cfb3af7da7e1872d3bbe63fc68733554810a9ba6c39",
+    "bytes": 176
+  },
+  "observed_choco_last.png": {
+    "sha256": "8138de6b83a44b37e49ae6813a414ca5a234170fac8c1dbd5ad54c503f4f14c0",
+    "bytes": 521749
+  }
+}

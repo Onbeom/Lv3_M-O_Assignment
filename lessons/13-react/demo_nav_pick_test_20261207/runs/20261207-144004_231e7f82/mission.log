@@ -1,0 +1,138 @@
+{
+  "run_id": "a9cea0cf14114212a35840fe671d1fdd",
+  "status": "missed",
+  "environment": "ros_nav2_simulation_synthetic_perception_and_pick",
+  "physical_demonstration": false,
+  "events": [
+    {
+      "t": 21155.212480233,
+      "stage": "text",
+      "text": "입구를 확인한 뒤 먼 쪽까지 탐색해서 초코에몽을 찾아 Nav2로 이동하고 집기를 시도해"
+    },
+    {
+      "t": 21155.212482905,
+      "stage": "plan",
+      "plan": {
+        "target": "pack",
+        "zones": [
+          "entrance",
+          "far_side"
+        ],
+        "pick": true,
+        "reason": "입구를 확인한 뒤 먼 쪽까지 탐색해서 초코에몽을 찾아 Nav2로 이동하고 집기를 시도해"
+      }
+    },
+    {
+      "t": 21155.212518001,
+      "stage": "localized",
+      "pose": [
+        1.0005519092115447,
+        1.004387440679642,
+        0.29957647025402984
+      ],
+      "source": "AMCL_map_to_base_footprint_SIMULATION"
+    },
+    {
+      "t": 21155.212634869,
+      "stage": "nav_goal",
+      "pose": [
+        1.0,
+        1.0,
+        0.3
+      ],
+      "purpose": "search:entrance",
+      "transport": "NavigateToPose_REAL_NAV2_SIMULATION_ONLY"
+    },
+    {
+      "t": 21155.24319037,
+      "stage": "nav_result",
+      "status": "succeeded",
+      "action_status": 4,
+      "xy_error_m": 0.004422017581960252,
+      "yaw_error_rad": 0.0004235297459701526,
+      "observed_odom_distance_m": 0.0
+    },
+    {
+      "t": 21155.243196832,
+      "stage": "not_found",
+      "zone": "entrance"
+    },
+    {
+      "t": 21155.243421547,
+      "stage": "nav_goal",
+      "pose": [
+        4.0,
+        2.0,
+        0.0
+      ],
+      "purpose": "search:far_side",
+      "transport": "NavigateToPose_REAL_NAV2_SIMULATION_ONLY"
+    },
+    {
+      "t": 21197.312023266,
+      "stage": "nav_result",
+      "status": "succeeded",
+      "action_status": 4,
+      "xy_error_m": 0.11746128539251943,
+      "yaw_error_rad": 0.17612452444458224,
+      "observed_odom_distance_m": 3.1251164026263365
+    },
+    {
+      "t": 21197.312037365,
+      "stage": "located",
+      "point": [
+        4.8,
+        2.0,
+        0.06
+      ],
+      "detection_source": "synthetic_depth_fixture",
+      "frame": "map"
+    },
+    {
+      "t": 21197.312347445,
+      "stage": "nav_goal",
+      "pose": [
+        4.40015195027037,
+        2.0110243878474767,
+        -0.027564460063059754
+      ],
+      "purpose": "approach_target",
+      "transport": "NavigateToPose_REAL_NAV2_SIMULATION_ONLY"
+    },
+    {
+      "t": 21205.562049008,
+      "stage": "nav_result",
+      "status": "succeeded",
+      "action_status": 4,
+      "xy_error_m": 0.11970788763816342,
+      "yaw_error_rad": 0.11706460388983127,
+      "observed_odom_distance_m": 0.4320138335516166
+    },
+    {
+      "t": 21205.562301918,
+      "stage": "pick_requested",
+      "command_id": "543881fdcddc4182b6d95cafa5b91965",
+      "point": [
+        4.8,
+        2.0,
+        0.06
+      ],
+      "frame": "map",
+      "method": "synthetic_ack_no_arm_motion"
+    },
+    {
+      "t": 21205.562306402,
+      "stage": "pick_result",
+      "command_id": "543881fdcddc4182b6d95cafa5b91965",
+      "state": "missed",
+      "physical_arm_motion": false
+    }
+  ],
+  "note": "Simulation results are never physical grasp/motion evidence.",
+  "planner": {
+    "source": "ollama",
+    "model": "gemma4:e4b",
+    "seconds": 5.0125562180001,
+    "output_tokens": 74
+  }
+}

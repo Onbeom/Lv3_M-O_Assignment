@@ -1,0 +1,43 @@
+{
+  "status": "classification_diagnostic",
+  "result": {
+    "objects": [
+      {
+        "id": 0,
+        "label": "other"
+      },
+      {
+        "id": 1,
+        "label": "pack"
+      }
+    ],
+    "source": "ollama_crop_classification",
+    "semantic_accuracy_validated": false,
+    "confidence_calibrated": false,
+    "geometry_reobservation_required": true,
+    "actual_arm_command_allowed": false
+  },
+  "selection": {
+    "decision": "candidate_id_only",
+    "id": 1,
+    "geometry_reobservation_required": true,
+    "actual_arm_command_allowed": false
+  },
+  "seconds": 0.6054008840001188,
+  "manual_boxes_for_diagnostic_only": [
+    [
+      310,
+      240,
+      530,
+      470
+    ],
+    [
+      225,
+      95,
+      305,
+      250
+    ]
+  ],
+  "depth_used": false,
+  "robot_commands_sent": 0
+}

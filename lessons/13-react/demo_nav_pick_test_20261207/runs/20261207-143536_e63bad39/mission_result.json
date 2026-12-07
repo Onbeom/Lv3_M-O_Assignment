@@ -1,0 +1,135 @@
+{
+  "run_id": "858d9f567bb540c980b139e83092a94c",
+  "status": "missed",
+  "environment": "ros_nav2_simulation_synthetic_perception_and_pick",
+  "physical_demonstration": false,
+  "events": [
+    {
+      "t": 20885.265455626,
+      "stage": "text",
+      "text": "입구를 확인한 뒤 먼 쪽까지 탐색해서 초코에몽을 찾아 Nav2로 이동하고 집기를 시도해"
+    },
+    {
+      "t": 20885.265457713,
+      "stage": "plan",
+      "plan": {
+        "target": "pack",
+        "zones": [
+          "entrance",
+          "far_side"
+        ],
+        "pick": true,
+        "reason": "합성 관측으로 연결·중단·실패 기록을 확인하는 시험 계획이며 LLM 출력이 아님"
+      }
+    },
+    {
+      "t": 20885.265492608,
+      "stage": "localized",
+      "pose": [
+        1.000620423864343,
+        1.0058509778941698,
+        0.3041069219564918
+      ],
+      "source": "AMCL_map_to_base_footprint_SIMULATION"
+    },
+    {
+      "t": 20885.265610653,
+      "stage": "nav_goal",
+      "pose": [
+        1.0,
+        1.0,
+        0.3
+      ],
+      "purpose": "search:entrance",
+      "transport": "NavigateToPose_REAL_NAV2_SIMULATION_ONLY"
+    },
+    {
+      "t": 20885.321691501,
+      "stage": "nav_result",
+      "status": "succeeded",
+      "action_status": 4,
+      "xy_error_m": 0.005883780085073683,
+      "yaw_error_rad": 0.004106921956491816,
+      "observed_odom_distance_m": 0.0
+    },
+    {
+      "t": 20885.321697751,
+      "stage": "not_found",
+      "zone": "entrance"
+    },
+    {
+      "t": 20885.32190336,
+      "stage": "nav_goal",
+      "pose": [
+        4.0,
+        2.0,
+        0.0
+      ],
+      "purpose": "search:far_side",
+      "transport": "NavigateToPose_REAL_NAV2_SIMULATION_ONLY"
+    },
+    {
+      "t": 20927.591425201,
+      "stage": "nav_result",
+      "status": "succeeded",
+      "action_status": 4,
+      "xy_error_m": 0.11718016875588812,
+      "yaw_error_rad": 0.12754590365969537,
+      "observed_odom_distance_m": 3.1268754591199963
+    },
+    {
+      "t": 20927.591438632,
+      "stage": "located",
+      "point": [
+        4.8,
+        2.0,
+        0.06
+      ],
+      "detection_source": "synthetic_depth_fixture",
+      "frame": "map"
+    },
+    {
+      "t": 20927.59168903,
+      "stage": "nav_goal",
+      "pose": [
+        4.400055824542987,
+        2.006682553255297,
+        -0.016707160370134744
+      ],
+      "purpose": "approach_target",
+      "transport": "NavigateToPose_REAL_NAV2_SIMULATION_ONLY"
+    },
+    {
+      "t": 20935.133290628,
+      "stage": "nav_result",
+      "status": "succeeded",
+      "action_status": 4,
+      "xy_error_m": 0.1183503550798638,
+      "yaw_error_rad": 0.029748686075727306,
+      "observed_odom_distance_m": 0.4119691782722077
+    },
+    {
+      "t": 20935.133564533,
+      "stage": "pick_requested",
+      "command_id": "ba1e112b331c44b1bcf137e115c5087d",
+      "point": [
+        4.8,
+        2.0,
+        0.06
+      ],
+      "frame": "map",
+      "method": "synthetic_ack_no_arm_motion"
+    },
+    {
+      "t": 20935.133569251,
+      "stage": "pick_result",
+      "command_id": "ba1e112b331c44b1bcf137e115c5087d",
+      "state": "missed",
+      "physical_arm_motion": false
+    }
+  ],
+  "note": "Simulation results are never physical grasp/motion evidence.",
+  "planner": {
+    "source": "fixture_plan_not_llm"
+  }
+}

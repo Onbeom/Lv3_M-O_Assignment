@@ -1,0 +1,25 @@
+[INFO] [1796624145.367224114] [map_server]: 
+	map_server lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1796624145.367754212] [map_server]: Creating
+[INFO] [1796624145.472631593] [map_server]: Configuring
+[INFO] [1796624145.472714263] [map_io]: Loading yaml file: /home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/runs/20261207-151542_1703437a/map/rooms.yaml
+[INFO] [1796624145.472886953] [map_io]: resolution: 0.02
+[INFO] [1796624145.472890744] [map_io]: origin[0]: 0
+[INFO] [1796624145.472892481] [map_io]: origin[1]: 0
+[INFO] [1796624145.472894135] [map_io]: origin[2]: 0
+[INFO] [1796624145.472896131] [map_io]: free_thresh: 0.25
+[INFO] [1796624145.472897933] [map_io]: occupied_thresh: 0.65
+[INFO] [1796624145.472900712] [map_io]: mode: trinary
+[INFO] [1796624145.472903070] [map_io]: negate: 0
+[INFO] [1796624145.473032867] [map_io]: Loading image_file: /home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/runs/20261207-151542_1703437a/map/rooms.pgm
+[INFO] [1796624145.474163819] [map_io]: Read map /home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/runs/20261207-151542_1703437a/map/rooms.pgm: 300 X 250 map @ 0.02 m/cell
+[INFO] [1796624145.497881808] [map_server]: Activating
+[INFO] [1796624145.498066956] [map_server]: Creating bond (map_server) to lifecycle manager.
+[INFO] [1796624200.767134023] [rclcpp]: signal_handler(signum=2)
+[INFO] [1796624200.767207835] [map_server]: Running Nav2 LifecycleNode rcl preshutdown (map_server)
+[INFO] [1796624200.767243069] [map_server]: Deactivating
+[INFO] [1796624200.767248350] [map_server]: Destroying bond (map_server) to lifecycle manager.
+[INFO] [1796624200.867648510] [map_server]: Cleaning up
+[INFO] [1796624200.867696209] [map_server]: Destroying bond (map_server) to lifecycle manager.

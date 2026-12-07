@@ -1,0 +1,26 @@
+[INFO] [1796640257.973821021] [lidar_explore_mock]: mock world=rooms start=(1.00,1.00)
+[INFO] [1796640259.969270015] [lidar_explore_mock]: true=(1.00,1.00,17°) cmd=(0.00,0.00) dist=0.0m collisions=0
+[INFO] [1796640261.969283124] [lidar_explore_mock]: true=(1.00,1.00,17°) cmd=(0.00,0.00) dist=0.0m collisions=0
+[INFO] [1796640263.969189912] [lidar_explore_mock]: true=(1.00,1.00,17°) cmd=(0.00,0.00) dist=0.0m collisions=0
+[INFO] [1796640265.969459308] [lidar_explore_mock]: true=(1.05,1.02,18°) cmd=(0.08,0.02) dist=0.1m collisions=0
+[INFO] [1796640267.969196804] [lidar_explore_mock]: true=(1.20,1.07,20°) cmd=(0.08,0.02) dist=0.2m collisions=0
+[INFO] [1796640269.969716188] [lidar_explore_mock]: true=(1.35,1.13,22°) cmd=(0.08,0.02) dist=0.4m collisions=0
+[INFO] [1796640271.972906694] [lidar_explore_mock]: true=(1.50,1.19,23°) cmd=(0.08,-0.00) dist=0.5m collisions=0
+[INFO] [1796640273.972334282] [lidar_explore_mock]: true=(1.65,1.25,23°) cmd=(0.08,0.01) dist=0.7m collisions=0
+[INFO] [1796640275.970464797] [lidar_explore_mock]: true=(1.80,1.31,24°) cmd=(0.08,0.01) dist=0.9m collisions=0
+[INFO] [1796640277.974197544] [lidar_explore_mock]: true=(1.94,1.38,24°) cmd=(0.08,0.00) dist=1.0m collisions=0
+[INFO] [1796640279.976568627] [lidar_explore_mock]: true=(2.09,1.44,25°) cmd=(0.08,0.01) dist=1.2m collisions=0
+[INFO] [1796640281.975629531] [lidar_explore_mock]: true=(2.23,1.51,26°) cmd=(0.08,0.01) dist=1.3m collisions=0
+[INFO] [1796640283.974516018] [lidar_explore_mock]: true=(2.37,1.59,27°) cmd=(0.08,0.01) dist=1.5m collisions=0
+[INFO] [1796640285.976866392] [lidar_explore_mock]: true=(2.52,1.66,28°) cmd=(0.08,-0.00) dist=1.7m collisions=0
+[INFO] [1796640287.970501694] [lidar_explore_mock]: true=(2.66,1.74,27°) cmd=(0.08,-0.00) dist=1.8m collisions=0
+[INFO] [1796640289.972766896] [lidar_explore_mock]: true=(2.80,1.81,27°) cmd=(0.08,0.00) dist=2.0m collisions=0
+[INFO] [1796640291.972808125] [lidar_explore_mock]: true=(2.94,1.88,26°) cmd=(0.08,-0.04) dist=2.1m collisions=0
+[INFO] [1796640293.973779873] [lidar_explore_mock]: true=(3.09,1.95,20°) cmd=(0.08,-0.06) dist=2.3m collisions=0
+[INFO] [1796640295.972109380] [lidar_explore_mock]: true=(3.24,1.99,14°) cmd=(0.08,-0.05) dist=2.5m collisions=0
+[INFO] [1796640297.977962408] [lidar_explore_mock]: true=(3.40,2.02,9°) cmd=(0.08,-0.04) dist=2.6m collisions=0
+[INFO] [1796640299.970679752] [lidar_explore_mock]: true=(3.56,2.04,5°) cmd=(0.08,-0.03) dist=2.8m collisions=0
+[INFO] [1796640301.973327488] [lidar_explore_mock]: true=(3.71,2.05,-2°) cmd=(0.06,-0.06) dist=2.9m collisions=0
+[INFO] [1796640303.969432081] [lidar_explore_mock]: true=(3.81,2.04,-8°) cmd=(0.04,-0.04) dist=3.0m collisions=0
+[INFO] [1796640305.969604237] [lidar_explore_mock]: true=(3.88,2.03,-11°) cmd=(0.03,-0.02) dist=3.1m collisions=0
+[INFO] [1796640307.970287017] [lidar_explore_mock]: true=(3.90,2.02,-8°) cmd=(0.00,0.00) dist=3.1m collisions=0

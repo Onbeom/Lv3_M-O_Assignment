@@ -1,0 +1,21 @@
+{
+  "manifest_current_mismatch": [],
+  "truth_last": {
+    "t": 21205.978006293,
+    "x": 4.335944241127881,
+    "y": 2.0137719830987075,
+    "yaw": 0.11316521311006689,
+    "distance": 3.558013172616532,
+    "collisions": 0
+  },
+  "result_status": "missed",
+  "planner": {
+    "source": "ollama",
+    "model": "gemma4:e4b",
+    "seconds": 5.0125562180001,
+    "output_tokens": 74
+  },
+  "cleanup": {
+    "remaining": []
+  }
+}

@@ -1,0 +1,13 @@
+{"mode": "READONLY_EVIDENCE_NO_ACTUATOR", "boot_id": "e76da624-936f-4d45-8c70-f6cdb4dfda02", "instance": "c2ac3d9c136043c1b160795f7c946af1", "scope": "demo_live_1234abcd", "code_sha256": "8b3ff0e27317ef92d52366ca65ed36f2d657b28e874ca69ccdf136fee749db88"}
+{
+  "queued_arm_emit_t": 7.0,
+  "responder_receive_t": 10.0,
+  "arm_claim_age": 0.01,
+  "pc_gate_accepted": true,
+  "original_joint_data": [
+    1.0
+  ],
+  "caller_mutated_joint_data": [
+    99.0
+  ]
+}

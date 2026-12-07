@@ -1,0 +1,2 @@
+d9f19d0253cd9aff0d1e75b6d87a790773d9942eac39a7fa923823249e31de45  opencr_current_snapshot_v2.py
+{"mode": "inspect", "addendum_review": "Lv3 2026-12-07 ORBIT-V2 arm-drop follow-up: opencr_current_snapshot_v2 d9f19d02 approved, one read-only snapshot on the first boot after battery change, arm folded on support, launch off, writes 0", "samples": 5, "interval_s": 0.6, "port_opened": false}

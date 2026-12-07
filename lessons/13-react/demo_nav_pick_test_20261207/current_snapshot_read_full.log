@@ -1,0 +1,9 @@
+{"sdk_import_origin": null}
+Traceback (most recent call last):
+  File "/home/pa23/p3_capture_release_v13m/opencr_current_snapshot_v2.py", line 159, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/home/pa23/p3_capture_release_v13m/opencr_current_snapshot_v2.py", line 146, in main
+    import dynamixel_sdk
+ModuleNotFoundError: No module named 'dynamixel_sdk'
+{"tool_exit_code": 1}

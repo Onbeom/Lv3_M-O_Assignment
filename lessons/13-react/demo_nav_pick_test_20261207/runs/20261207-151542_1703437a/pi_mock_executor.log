@@ -1,0 +1,67 @@
+[INFO] [1796624142.724965955] [pi_exec]: pi_exec_cont ready: /robot_task -> /cmd_vel (연속 주행)
+[INFO] [1796624142.770184479] [pi_exec]: [idle] vx=0.00 wz=0.00 front=inf rear=inf
+[INFO] [1796624143.817864462] [pi_exec]: [idle] vx=0.00 wz=0.00 front=2.46 rear=0.88
+[INFO] [1796624144.867870451] [pi_exec]: [idle] vx=0.00 wz=0.00 front=2.45 rear=0.89
+[INFO] [1796624145.917779213] [pi_exec]: [idle] vx=0.00 wz=0.00 front=2.45 rear=0.89
+[INFO] [1796624146.967608531] [pi_exec]: [idle] vx=0.00 wz=0.00 front=2.46 rear=0.89
+[INFO] [1796624147.967645968] [pi_exec]: [idle] vx=0.00 wz=0.00 front=2.47 rear=0.89
+[INFO] [1796624148.967777434] [pi_exec]: [idle] vx=0.00 wz=0.00 front=2.46 rear=0.89
+[INFO] [1796624149.369469323] [pi_exec]: TWIST (시각 추종)
+[INFO] [1796624149.967858982] [pi_exec]: [twist] vx=0.08 wz=0.01 front=2.44 rear=0.91
+[INFO] [1796624151.017790444] [pi_exec]: [twist] vx=0.08 wz=0.02 front=2.36 rear=0.99
+[INFO] [1796624152.067779710] [pi_exec]: [twist] vx=0.08 wz=0.02 front=2.27 rear=1.08
+[INFO] [1796624153.067784422] [pi_exec]: [twist] vx=0.08 wz=0.02 front=2.21 rear=1.17
+[INFO] [1796624154.067872459] [pi_exec]: [twist] vx=0.08 wz=0.01 front=2.13 rear=1.23
+[INFO] [1796624155.117819917] [pi_exec]: [twist] vx=0.08 wz=0.02 front=2.06 rear=1.32
+[INFO] [1796624156.117830209] [pi_exec]: [twist] vx=0.08 wz=0.02 front=1.98 rear=1.39
+[INFO] [1796624157.167749781] [pi_exec]: [twist] vx=0.08 wz=0.02 front=1.91 rear=1.47
+[INFO] [1796624158.217804492] [pi_exec]: [twist] vx=0.08 wz=0.00 front=1.83 rear=1.56
+[INFO] [1796624159.217857726] [pi_exec]: [twist] vx=0.08 wz=-0.00 front=1.77 rear=1.62
+[INFO] [1796624160.267731738] [pi_exec]: [twist] vx=0.08 wz=-0.00 front=1.69 rear=1.70
+[INFO] [1796624161.317888578] [pi_exec]: [twist] vx=0.08 wz=-0.00 front=1.61 rear=1.79
+[INFO] [1796624162.368067529] [pi_exec]: [twist] vx=0.08 wz=0.00 front=1.54 rear=1.87
+[INFO] [1796624163.417808881] [pi_exec]: [twist] vx=0.08 wz=0.01 front=1.47 rear=1.92
+[INFO] [1796624164.417972108] [pi_exec]: [twist] vx=0.08 wz=0.00 front=1.74 rear=2.00
+[INFO] [1796624165.468069891] [pi_exec]: [twist] vx=0.08 wz=-0.00 front=1.68 rear=2.07
+[INFO] [1796624166.468719447] [pi_exec]: [twist] vx=0.08 wz=-0.01 front=1.62 rear=2.12
+[INFO] [1796624167.517830069] [pi_exec]: [twist] vx=0.08 wz=-0.00 front=1.53 rear=2.20
+[INFO] [1796624168.518002871] [pi_exec]: [twist] vx=0.08 wz=-0.00 front=1.45 rear=2.26
+[INFO] [1796624169.567777336] [pi_exec]: [twist] vx=0.08 wz=0.00 front=1.36 rear=2.30
+[INFO] [1796624170.567796511] [pi_exec]: [twist] vx=0.08 wz=0.01 front=1.31 rear=2.34
+[INFO] [1796624171.568076866] [pi_exec]: [twist] vx=0.08 wz=0.00 front=2.86 rear=2.37
+[INFO] [1796624172.617872257] [pi_exec]: [twist] vx=0.08 wz=0.02 front=2.76 rear=2.39
+[INFO] [1796624173.667723283] [pi_exec]: [twist] vx=0.08 wz=0.01 front=2.67 rear=2.38
+[INFO] [1796624174.717830774] [pi_exec]: [twist] vx=0.08 wz=0.03 front=2.59 rear=2.40
+[INFO] [1796624175.767756167] [pi_exec]: [twist] vx=0.08 wz=-0.00 front=2.53 rear=2.42
+[INFO] [1796624176.767758412] [pi_exec]: [twist] vx=0.08 wz=-0.04 front=2.47 rear=2.52
+[INFO] [1796624177.818001560] [pi_exec]: [twist] vx=0.08 wz=-0.06 front=2.48 rear=2.69
+[INFO] [1796624178.867723780] [pi_exec]: [twist] vx=0.08 wz=-0.06 front=2.53 rear=2.96
+[INFO] [1796624179.867746364] [pi_exec]: [twist] vx=0.08 wz=-0.07 front=2.31 rear=3.10
+[INFO] [1796624180.917901808] [pi_exec]: [twist] vx=0.08 wz=-0.07 front=2.34 rear=3.17
+[INFO] [1796624181.967762091] [pi_exec]: [twist] vx=0.08 wz=-0.06 front=2.15 rear=3.26
+[INFO] [1796624183.017768901] [pi_exec]: [twist] vx=0.08 wz=-0.05 front=2.08 rear=3.34
+[INFO] [1796624184.067685768] [pi_exec]: [twist] vx=0.08 wz=-0.04 front=1.98 rear=3.44
+[INFO] [1796624185.067927036] [pi_exec]: [twist] vx=0.08 wz=-0.04 front=1.90 rear=inf
+[INFO] [1796624186.117859656] [pi_exec]: [twist] vx=0.07 wz=-0.06 front=1.84 rear=inf
+[INFO] [1796624187.117875134] [pi_exec]: [twist] vx=0.06 wz=-0.05 front=1.76 rear=inf
+[INFO] [1796624188.117893024] [pi_exec]: [twist] vx=0.05 wz=-0.04 front=1.98 rear=2.30
+[INFO] [1796624189.167813537] [pi_exec]: [twist] vx=0.04 wz=-0.03 front=2.15 rear=2.16
+[INFO] [1796624190.217765548] [pi_exec]: [twist] vx=0.03 wz=-0.01 front=2.11 rear=2.11
+[INFO] [1796624191.267600736] [pi_exec]: [twist] vx=0.03 wz=-0.01 front=2.07 rear=2.17
+[INFO] [1796624191.569220738] [pi_exec]: STOP
+[INFO] [1796624192.169196760] [pi_exec]: TWIST (시각 추종)
+[INFO] [1796624192.267746143] [pi_exec]: [twist] vx=0.03 wz=0.05 front=2.07 rear=2.15
+[INFO] [1796624193.268015162] [pi_exec]: [twist] vx=0.08 wz=0.06 front=1.98 rear=2.39
+[INFO] [1796624194.317724130] [pi_exec]: [twist] vx=0.08 wz=0.04 front=1.77 rear=2.72
+[INFO] [1796624195.317753324] [pi_exec]: [twist] vx=0.07 wz=0.03 front=1.57 rear=inf
+[INFO] [1796624196.367815494] [pi_exec]: [twist] vx=0.05 wz=0.02 front=1.41 rear=inf
+[INFO] [1796624197.367830127] [pi_exec]: [twist] vx=0.04 wz=0.02 front=1.34 rear=inf
+[INFO] [1796624198.417765971] [pi_exec]: [twist] vx=0.03 wz=-0.00 front=1.30 rear=inf
+[INFO] [1796624199.418179131] [pi_exec]: [twist] vx=0.03 wz=-0.00 front=1.28 rear=inf
+[INFO] [1796624199.669430648] [pi_exec]: STOP
+[INFO] [1796624200.049727158] [pi_exec]: STOP
+[INFO] [1796624200.050053824] [pi_exec]: STOP
+[INFO] [1796624200.050339847] [pi_exec]: STOP
+[INFO] [1796624200.050664495] [pi_exec]: STOP
+[INFO] [1796624200.050942765] [pi_exec]: STOP
+[INFO] [1796624200.467624016] [pi_exec]: [idle] vx=0.00 wz=0.00 front=1.33 rear=inf

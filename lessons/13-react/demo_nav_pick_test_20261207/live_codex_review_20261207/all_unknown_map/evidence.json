@@ -1,0 +1,19 @@
+{
+  "frame": "odom",
+  "origin": [
+    -4.0,
+    -4.0,
+    0.0
+  ],
+  "resolution": 0.05,
+  "source": "finite_measured_lidar_rays",
+  "scan_count": 1,
+  "valid_hits": 0,
+  "free_cells": 0,
+  "unknown_cells": 25600,
+  "physical_motion_allowed": false,
+  "low_obstacles_checked": false,
+  "full_arm_clearance_checked": false,
+  "localization": "local_odometry_only_NOT_AMCL_NOT_arena_map",
+  "writes_existing_maps": false
+}

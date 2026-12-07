@@ -1,0 +1,29 @@
+test_all_unknown_remains_unknown (test_map_roundtrip.Roundtrip.test_all_unknown_remains_unknown) ... ok
+test_asymmetric_row_column_origin (test_map_roundtrip.Roundtrip.test_asymmetric_row_column_origin) ... ok
+test_mixed_states_preserved (test_map_roundtrip.Roundtrip.test_mixed_states_preserved) ... ok
+test_endpoint_occupied_and_no_beyond (test_local_map.Mapping.test_endpoint_occupied_and_no_beyond) ... ok
+test_invalid_rotation (test_local_map.Mapping.test_invalid_rotation) ... ok
+test_later_ray_does_not_clear_existing_hit (test_local_map.Mapping.test_later_ray_does_not_clear_existing_hit) ... ok
+test_missing_evidence (test_local_map.Mapping.test_missing_evidence) ... ok
+test_only_finite_valid_returns (test_local_map.Mapping.test_only_finite_valid_returns) ... ok
+test_unknown_no_returns (test_local_map.Mapping.test_unknown_no_returns) ... ok
+test_backward_clock_rejected (test_evidence_protocol.Causal.test_backward_clock_rejected) ... ok
+test_boot_change_locks (test_evidence_protocol.Causal.test_boot_change_locks) ... ok
+test_late_response_locks (test_evidence_protocol.Causal.test_late_response_locks) ... ok
+test_missing_sensor_locks (test_evidence_protocol.Causal.test_missing_sensor_locks) ... ok
+test_nonfinite_rejected (test_evidence_protocol.Causal.test_nonfinite_rejected) ... ok
+test_replay_no_refresh (test_evidence_protocol.Causal.test_replay_no_refresh) ... ok
+test_roundtrip_included_in_expiry (test_evidence_protocol.Causal.test_roundtrip_included_in_expiry) ... ok
+test_source_mutation_does_not_change_snapshot (test_evidence_protocol.Causal.test_source_mutation_does_not_change_snapshot) ... ok
+test_source_stale_even_fast_network (test_evidence_protocol.Causal.test_source_stale_even_fast_network) ... ok
+test_dds_delay_preserved (test_arm_generation.Generation.test_dds_delay_preserved) ... ok
+test_deep_independent_stamping (test_arm_generation.Generation.test_deep_independent_stamping) ... ok
+test_foreign_producer_blocked (test_arm_generation.Generation.test_foreign_producer_blocked) ... ok
+test_headerless_blocked (test_arm_generation.Generation.test_headerless_blocked) ... ok
+test_source_callback_time_before_age_conservative (test_arm_generation.Generation.test_source_callback_time_before_age_conservative) ... ok
+test_source_sequence_binding (test_arm_generation.Generation.test_source_sequence_binding) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.087s
+
+OK

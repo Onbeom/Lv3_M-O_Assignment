@@ -1,0 +1,99 @@
+{
+  "run_id": "60a74d46020248a69d3db60caca022c7",
+  "status": "located_only",
+  "environment": "ros_nav2_simulation_synthetic_perception_and_pick",
+  "physical_demonstration": false,
+  "events": [
+    {
+      "t": 38539.114943561,
+      "stage": "text",
+      "text": "입구를 확인한 다음 먼 쪽에서 초코에몽을 찾아 Nav2로 이동하고 집기를 시도해"
+    },
+    {
+      "t": 38539.114946703,
+      "stage": "plan",
+      "plan": {
+        "target": "pet",
+        "zones": [
+          "entrance",
+          "far_side"
+        ],
+        "pick": false,
+        "reason": "The instruction is to check the entrance, then search from the far side for 'Chocoemon' and navigate using Nav2 to attempt to pick up the item."
+      }
+    },
+    {
+      "t": 38539.114993669,
+      "stage": "localized",
+      "pose": [
+        1.0007247304420264,
+        1.0051683118825334,
+        0.30580625196823097
+      ],
+      "source": "AMCL_map_to_base_footprint_SIMULATION"
+    },
+    {
+      "t": 38539.11546587,
+      "stage": "nav_goal",
+      "pose": [
+        1.0,
+        1.0,
+        0.3
+      ],
+      "purpose": "search:entrance",
+      "transport": "NavigateToPose_REAL_NAV2_SIMULATION_ONLY"
+    },
+    {
+      "t": 38539.546680383,
+      "stage": "nav_result",
+      "status": "succeeded",
+      "action_status": 4,
+      "xy_error_m": 0.005218877458681688,
+      "yaw_error_rad": 0.00580625196823098,
+      "observed_odom_distance_m": 0.0
+    },
+    {
+      "t": 38539.546689016,
+      "stage": "not_found",
+      "zone": "entrance"
+    },
+    {
+      "t": 38539.551581788,
+      "stage": "nav_goal",
+      "pose": [
+        4.0,
+        2.0,
+        0.0
+      ],
+      "purpose": "search:far_side",
+      "transport": "NavigateToPose_REAL_NAV2_SIMULATION_ONLY"
+    },
+    {
+      "t": 38582.951316654,
+      "stage": "nav_result",
+      "status": "succeeded",
+      "action_status": 4,
+      "xy_error_m": 0.11669159526600402,
+      "yaw_error_rad": 0.1915559612514368,
+      "observed_odom_distance_m": 3.1577535218739032
+    },
+    {
+      "t": 38582.951335829,
+      "stage": "located",
+      "point": [
+        4.8,
+        2.0,
+        0.06
+      ],
+      "detection_source": "synthetic_depth_fixture",
+      "frame": "map"
+    }
+  ],
+  "note": "Simulation results are never physical grasp/motion evidence.",
+  "planner": {
+    "source": "ollama",
+    "model": "gemma4:e4b",
+    "seconds": 7.770486546003667,
+    "output_tokens": 79
+  }
+}

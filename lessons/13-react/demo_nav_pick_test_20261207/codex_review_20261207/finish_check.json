@@ -1,0 +1,9 @@
+{
+  "review_files_changed": [],
+  "protected_files_changed": [
+    ".claude/STATUS.md",
+    "AGENTS.md"
+  ],
+  "physical_executed": false,
+  "receipt_created": false
+}

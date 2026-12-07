@@ -1,0 +1,27 @@
+[INFO] [1796624146.171072275] [bt_navigator]: 
+	bt_navigator lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1796624146.172449103] [bt_navigator]: Creating
+[INFO] [1796624146.274336641] [bt_navigator]: Configuring
+[INFO] [1796624146.277813968] [bt_navigator]: Creating navigator id navigate_to_pose of type nav2_bt_navigator::NavigateToPoseNavigator
+[INFO] [1796624146.281349193] [bt_navigator]: Error_code parameters were set to: backup compute_path follow_path nav_thru_poses nav_to_pose smoother spin wait
+[INFO] [1796624146.287389837] [bt_navigator_navigate_to_pose_rclcpp_node]: 
+	bt_navigator_navigate_to_pose_rclcpp_node lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1796624146.324845989] [bt_navigator]: Creating navigator id navigate_through_poses of type nav2_bt_navigator::NavigateThroughPosesNavigator
+[INFO] [1796624146.325689959] [bt_navigator]: Error_code parameters were set to: backup compute_path follow_path nav_thru_poses nav_to_pose smoother spin wait
+[INFO] [1796624146.332266088] [bt_navigator_navigate_through_poses_rclcpp_node]: 
+	bt_navigator_navigate_through_poses_rclcpp_node lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1796624146.657783893] [rclcpp]: signal_handler(signum=2)
+[INFO] [1796624146.657826325] [bt_navigator]: Running Nav2 LifecycleNode rcl preshutdown (bt_navigator)
+[INFO] [1796624146.657855137] [bt_navigator]: Cleaning up
+[INFO] [1796624146.660323591] [bt_navigator_navigate_to_pose_rclcpp_node]: Destroying
+[WARN] [1796624146.660342949] [rclcpp_lifecycle]: LifecycleNode is not shut down: Node still in state(1) in destructor
+[INFO] [1796624146.671345682] [bt_navigator_navigate_through_poses_rclcpp_node]: Destroying
+[WARN] [1796624146.671361913] [rclcpp_lifecycle]: LifecycleNode is not shut down: Node still in state(1) in destructor
+[INFO] [1796624146.683219842] [bt_navigator]: Completed Cleaning up
+[INFO] [1796624146.683237926] [bt_navigator]: Destroying bond (bt_navigator) to lifecycle manager.

@@ -1,0 +1,11 @@
+test_candidate_never_grants_hardware_permission (test_pick_plan.PickPlanTests.test_candidate_never_grants_hardware_permission) ... ok
+test_capture_pose_outside_pick_range_rejected (test_pick_plan.PickPlanTests.test_capture_pose_outside_pick_range_rejected) ... ok
+test_no_automatic_home_or_loaded_motion (test_pick_plan.PickPlanTests.test_no_automatic_home_or_loaded_motion) ... ok
+test_stale_measurement_and_busy_rejected (test_pick_plan.PickPlanTests.test_stale_measurement_and_busy_rejected) ... ok
+test_unknown_load_cannot_open (test_pick_plan.PickPlanTests.test_unknown_load_cannot_open) ... ok
+test_unreachable_target_cannot_grasp (test_pick_plan.PickPlanTests.test_unreachable_target_cannot_grasp) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK

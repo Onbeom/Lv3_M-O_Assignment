@@ -1,0 +1,32 @@
+test_freshness_expires_during_geometry_no_nonzero_publication (test_bridge_recheck.Fixes.test_freshness_expires_during_geometry_no_nonzero_publication) ... ok
+test_locked_evidence_still_drains_action_callbacks (test_bridge_recheck.Fixes.test_locked_evidence_still_drains_action_callbacks) ... ok
+test_single_attempt_is_not_reset_by_output_path (test_bridge_recheck.Fixes.test_single_attempt_is_not_reset_by_output_path) ... ok
+test_stop_publication_failure_still_drains_and_reports (test_bridge_recheck.Fixes.test_stop_publication_failure_still_drains_and_reports) ... ok
+test_current_outside_safe_path_rejected (test_motion_clearance.Geometry.test_current_outside_safe_path_rejected) ... ok
+test_heading_turn_only_permitted_but_forward_rejected (test_motion_clearance.Geometry.test_heading_turn_only_permitted_but_forward_rejected) ... ok
+test_many_fractional_centres_match_exact_closed_cell_distance (test_motion_clearance.Geometry.test_many_fractional_centres_match_exact_closed_cell_distance) ... ok
+test_missing_measured_stop_bound_rejected (test_motion_clearance.Geometry.test_missing_measured_stop_bound_rejected) ... ok
+test_progress_backwards_rejected (test_motion_clearance.Geometry.test_progress_backwards_rejected) ... ok
+test_reviewer_fractional_cell_overlap (test_motion_clearance.Geometry.test_reviewer_fractional_cell_overlap) ... ok
+test_stopping_disk_independent_of_polyline (test_motion_clearance.Geometry.test_stopping_disk_independent_of_polyline) ... ok
+test_arm_movement_locks (test_live_gate.Gates.test_arm_movement_locks) ... ok
+test_duplicate_cannot_extend_zero (test_live_gate.Gates.test_duplicate_cannot_extend_zero) ... ok
+test_frame_change_locks (test_live_gate.Gates.test_frame_change_locks) ... ok
+test_gap_cannot_recover_from_one_sample (test_live_gate.Gates.test_gap_cannot_recover_from_one_sample) ... ok
+test_motion_resets_zero (test_live_gate.Gates.test_motion_resets_zero) ... ok
+test_path_blocks_outside (test_live_gate.Gates.test_path_blocks_outside) ... ok
+test_path_blocks_unknown (test_live_gate.Gates.test_path_blocks_unknown) ... ok
+test_path_clear (test_live_gate.Gates.test_path_clear) ... ok
+test_path_sweeps_between_endpoints (test_live_gate.Gates.test_path_sweeps_between_endpoints) ... ok
+test_zero_continuous (test_live_gate.Gates.test_zero_continuous) ... ok
+test_zero_expires (test_live_gate.Gates.test_zero_expires) ... ok
+test_zero_requires_source_after_stop (test_live_gate.Gates.test_zero_requires_source_after_stop) ... ok
+test_base_output_protocol_only (test_live_bridge.Bridge.test_base_output_protocol_only) ... ok
+test_path_not_associated_with_goal_ignored (test_live_bridge.Bridge.test_path_not_associated_with_goal_ignored) ... ok
+test_unapproved_file_cannot_construct_actual_adapter (test_live_bridge.Bridge.test_unapproved_file_cannot_construct_actual_adapter) ... ok
+test_unconfirmed_evidence_is_never_zero (test_live_bridge.Bridge.test_unconfirmed_evidence_is_never_zero) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 0.003s
+
+OK

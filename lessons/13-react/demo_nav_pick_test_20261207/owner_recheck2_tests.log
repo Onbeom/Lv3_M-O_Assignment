@@ -1,0 +1,30 @@
+test_after_pick_held_or_missed_no_auto_navigation_or_open (test_demo_owner_contract.OwnerTests.test_after_pick_held_or_missed_no_auto_navigation_or_open) ... ok
+test_arbitrary_mode_target_or_unregistered_plan_rejected (test_demo_owner_contract.OwnerTests.test_arbitrary_mode_target_or_unregistered_plan_rejected) ... ok
+test_boot_offset_or_owner_change_locks_without_retry (test_demo_owner_contract.OwnerTests.test_boot_offset_or_owner_change_locks_without_retry) ... ok
+test_capture_pose_not_drive_or_pick (test_demo_owner_contract.OwnerTests.test_capture_pose_not_drive_or_pick) ... ok
+test_completed_command_preserves_remaining_measurement_life (test_demo_owner_contract.OwnerTests.test_completed_command_preserves_remaining_measurement_life) ... ok
+test_exact_measurement_deadline_and_just_after (test_demo_owner_contract.OwnerTests.test_exact_measurement_deadline_and_just_after) ... ok
+test_expired_before_parser_is_rejected (test_demo_owner_contract.OwnerTests.test_expired_before_parser_is_rejected) ... ok
+test_fresh_idle_status_keeps_logical_lease_only (test_demo_owner_contract.OwnerTests.test_fresh_idle_status_keeps_logical_lease_only) ... ok
+test_human_notice_alone_never_opens_motion (test_demo_owner_contract.OwnerTests.test_human_notice_alone_never_opens_motion) ... ok
+test_idle_boot_loss_revokes_before_next_intent (test_demo_owner_contract.OwnerTests.test_idle_boot_loss_revokes_before_next_intent) ... ok
+test_idle_lease_stale_or_replay_cannot_refresh (test_demo_owner_contract.OwnerTests.test_idle_lease_stale_or_replay_cannot_refresh) ... ok
+test_malformed_payload_never_escapes_and_locks_active (test_demo_owner_contract.OwnerTests.test_malformed_payload_never_escapes_and_locks_active) ... ok
+test_missing_bool_numeric_sequence_and_nested_vectors_rejected (test_demo_owner_contract.OwnerTests.test_missing_bool_numeric_sequence_and_nested_vectors_rejected) ... ok
+test_owner_status_during_motion_does_not_fake_completion (test_demo_owner_contract.OwnerTests.test_owner_status_during_motion_does_not_fake_completion) ... ok
+test_precommand_stale_and_missing_hold_not_arrival (test_demo_owner_contract.OwnerTests.test_precommand_stale_and_missing_hold_not_arrival) ... ok
+test_replay_cannot_extend_measurement_deadline (test_demo_owner_contract.OwnerTests.test_replay_cannot_extend_measurement_deadline) ... ok
+test_returned_nested_mutation_cannot_rewrite_internal_plan (test_demo_owner_contract.OwnerTests.test_returned_nested_mutation_cannot_rewrite_internal_plan) ... ok
+test_simulated_ack_cannot_enter_measured_parser (test_demo_owner_contract.OwnerTests.test_simulated_ack_cannot_enter_measured_parser) ... ok
+test_source_and_gripper_age_continue_after_receive (test_demo_owner_contract.OwnerTests.test_source_and_gripper_age_continue_after_receive) ... ok
+test_terminal_arrived_and_stopped_require_no_active_command (test_demo_owner_contract.OwnerTests.test_terminal_arrived_and_stopped_require_no_active_command) ... ok
+test_third_command_waits_for_actual_stop_and_new_pose_review (test_demo_owner_contract.OwnerTests.test_third_command_waits_for_actual_stop_and_new_pose_review) ... ok
+test_timeout_never_steals_capture_owner (test_demo_owner_contract.OwnerTests.test_timeout_never_steals_capture_owner) ... ok
+test_transition_and_fresh_ack_only_update_logical_contract (test_demo_owner_contract.OwnerTests.test_transition_and_fresh_ack_only_update_logical_contract) ... ok
+test_wrong_command_and_replay_cannot_finish_current (test_demo_owner_contract.OwnerTests.test_wrong_command_and_replay_cannot_finish_current) ... ok
+test_wrong_raw_position_frame_or_velocity_cannot_finish (test_demo_owner_contract.OwnerTests.test_wrong_raw_position_frame_or_velocity_cannot_finish) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.005s
+
+OK

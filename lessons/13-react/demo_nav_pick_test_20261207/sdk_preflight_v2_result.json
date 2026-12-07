@@ -1,0 +1,16 @@
+{
+  "mode": "IMPORT_PREFLIGHT_ONLY_NO_SDK_OBJECTS_NO_PORT",
+  "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+  "boot_id": "7407dcf6-9325-43ff-85cd-0d0c07623af9",
+  "actual_sdk_sources": {
+    "/home/pa23/waffle-mpx-lyrical/vendor/dynamixel_sdk/src/dynamixel_sdk/__init__.py": "03dfd07d4a094745e2747d733ac1239f3205c8403bcea34ac4560852069be928",
+    "/home/pa23/waffle-mpx-lyrical/vendor/dynamixel_sdk/src/dynamixel_sdk/packet_handler.py": "8ba41cbd2f3c7e701ae86b0b26b7f676fa46e5256bce3944591e6e9e8b65a8e4",
+    "/home/pa23/waffle-mpx-lyrical/vendor/dynamixel_sdk/src/dynamixel_sdk/port_handler.py": "95f77b12cd88d7d3584dd593df30a14a68cf9781074edc741b776211eac324f7",
+    "/home/pa23/waffle-mpx-lyrical/vendor/dynamixel_sdk/src/dynamixel_sdk/protocol2_packet_handler.py": "b67d515ec5c89c73ac9096e463253e1fb4e95f47f7a67bb598c709921ef97f3d"
+  },
+  "source_path_explicitly_added": "/home/pa23/waffle-mpx-lyrical/vendor/dynamixel_sdk/src",
+  "original_snapshot_budget": {
+    "ef310ba9-86bc-4263-893c-674adc0bfbb9": 1,
+    "7407dcf6-9325-43ff-85cd-0d0c07623af9": 1
+  }
+}

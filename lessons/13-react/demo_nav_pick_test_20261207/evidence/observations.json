@@ -1,0 +1,28 @@
+{
+  "physical_orbit_complete": false,
+  "correct_item": "chocoemong190_choco",
+  "correct_orientation": "standing",
+  "wrong_command_label": "coke250",
+  "latest_run": "/home/pa23/orbit_runs/coke250_standing_20261207-141407",
+  "latest_final_reason": "sensor_stale(odom 0.55 s, scan 0.01 s, joint_states 0.54 s)",
+  "latest_saved": 116,
+  "latest_lap_deg": 0.0,
+  "controller_stall": {
+    "source": "/home/pa23/.ros/log/ros2_control_node_2696_1796620422533.log",
+    "timestamp": 1796620479.0761507,
+    "duration_ms": 930.255171,
+    "rt_fifo_enabled": false
+  },
+  "after_capture_independent_subscriber": {
+    "duration_s": 20,
+    "odom_count": 267,
+    "odom_max_gap_s": 0.16557972000009613,
+    "joints_count": 267,
+    "joints_max_gap_s": 0.16164572399998178,
+    "scan_count": 195,
+    "scan_max_gap_s": 0.10655640000004496,
+    "all_gaps_over_05s": 0
+  },
+  "zero_velocity_observed_after_exit": true,
+  "source_or_calibration_changed": false
+}

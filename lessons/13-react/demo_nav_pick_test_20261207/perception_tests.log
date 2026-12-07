@@ -1,0 +1,19 @@
+test_ambiguous_crop_matches_cannot_be_grasped (test_perception.PerceptionTests.test_ambiguous_crop_matches_cannot_be_grasped) ... ok
+test_box_schema_no_normalised_or_float_coordinates (test_perception.PerceptionTests.test_box_schema_no_normalised_or_float_coordinates) ... ok
+test_components_not_llm_coordinates_supply_crops (test_perception.PerceptionTests.test_components_not_llm_coordinates_supply_crops) ... ok
+test_crop_classifier_cannot_supply_xyz_or_arm_permission (test_perception.PerceptionTests.test_crop_classifier_cannot_supply_xyz_or_arm_permission) ... ok
+test_depth_yields_metric_candidate_but_never_arm_permission (test_perception.PerceptionTests.test_depth_yields_metric_candidate_but_never_arm_permission) ... ok
+test_inference_latency_requires_new_depth_stamp (test_perception.PerceptionTests.test_inference_latency_requires_new_depth_stamp) ... ok
+test_missing_depth_does_not_invent_xyz (test_perception.PerceptionTests.test_missing_depth_does_not_invent_xyz) ... ok
+test_moving_camera_or_robot_invalidates_old_classification (test_perception.PerceptionTests.test_moving_camera_or_robot_invalidates_old_classification) ... ok
+test_not_found_is_not_a_grasp_target (test_perception.PerceptionTests.test_not_found_is_not_a_grasp_target) ... ok
+test_robot_mask_excludes_target_instead_of_fabricating (test_perception.PerceptionTests.test_robot_mask_excludes_target_instead_of_fabricating) ... ok
+test_stale_depth_holds (test_perception.PerceptionTests.test_stale_depth_holds) ... ok
+test_two_fresh_matches_are_ambiguous (test_perception.PerceptionTests.test_two_fresh_matches_are_ambiguous) ... ok
+test_unknown_label_and_out_of_frame_box_rejected (test_perception.PerceptionTests.test_unknown_label_and_out_of_frame_box_rejected) ... ok
+test_unverified_calibration_holds (test_perception.PerceptionTests.test_unverified_calibration_holds) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.020s
+
+OK

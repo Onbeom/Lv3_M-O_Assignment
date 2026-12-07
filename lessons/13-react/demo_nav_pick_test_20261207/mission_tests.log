@@ -1,0 +1,20 @@
+test_aborted_nav_no_pick (test_mission.MissionTests.test_aborted_nav_no_pick) ... ok
+test_approach_is_nav_goal_not_open_loop_drive (test_mission.MissionTests.test_approach_is_nav_goal_not_open_loop_drive) ... ok
+test_cancel_before_nav (test_mission.MissionTests.test_cancel_before_nav) ... ok
+test_cancel_during_nav_does_not_grasp (test_mission.MissionTests.test_cancel_during_nav_does_not_grasp) ... ok
+test_fake_llm_coordinates_and_unknown_zones_rejected (test_mission.MissionTests.test_fake_llm_coordinates_and_unknown_zones_rejected) ... ok
+test_localization_failure_no_motion (test_mission.MissionTests.test_localization_failure_no_motion) ... ok
+test_long_navigation_and_missed_pick_is_reported (test_mission.MissionTests.test_long_navigation_and_missed_pick_is_reported) ... ok
+test_no_navigation_after_pick_even_if_success (test_mission.MissionTests.test_no_navigation_after_pick_even_if_success) ... ok
+test_no_object_no_pick (test_mission.MissionTests.test_no_object_no_pick) ... ok
+test_pick_ack_must_match (test_mission.MissionTests.test_pick_ack_must_match) ... ok
+test_real_robot_domain_and_remote_peers_rejected_before_ros (test_mission.MissionTests.test_real_robot_domain_and_remote_peers_rejected_before_ros) ... ok
+test_simulated_ack_cannot_claim_physical_success (test_mission.MissionTests.test_simulated_ack_cannot_claim_physical_success) ... ok
+test_stale_target_not_used (test_mission.MissionTests.test_stale_target_not_used) ... ok
+test_stop_failure_is_explicit (test_mission.MissionTests.test_stop_failure_is_explicit) ... ok
+test_target_moves_during_long_nav_rejected (test_mission.MissionTests.test_target_moves_during_long_nav_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.001s
+
+OK

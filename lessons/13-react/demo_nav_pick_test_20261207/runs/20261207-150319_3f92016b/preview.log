@@ -1,0 +1,3 @@
+[INFO] [launch]: All log files can be found below /home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/runs/20261207-150319_3f92016b/ros_logs/2026-12-07-15-03-19-840934-pa4-Legion-Pro-5-16IAX10-174920
+[INFO] [launch]: Default logging verbosity is set to INFO
+[ERROR] [launch]: Caught exception in launch (see debug for traceback): Preview domain is occupied; no nodes stopped: ['demo_isolated_preview_observer']

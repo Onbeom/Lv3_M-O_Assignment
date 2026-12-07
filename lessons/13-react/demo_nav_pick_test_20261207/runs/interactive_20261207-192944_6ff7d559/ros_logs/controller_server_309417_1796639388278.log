@@ -1,0 +1,57 @@
+[INFO] [1796639388.295601979] [controller_server]: 
+	controller_server lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1796639388.300756867] [controller_server]: Creating controller server
+[INFO] [1796639388.311517466] [local_costmap.local_costmap]: 
+	local_costmap lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1796639388.312269440] [local_costmap.local_costmap]: Creating Costmap
+[INFO] [1796639388.342566618] [controller_server]: Configuring controller interface
+[INFO] [1796639388.342597973] [local_costmap.local_costmap]: Configuring
+[INFO] [1796639388.348718226] [local_costmap.local_costmap]: Using plugin "obstacle_layer"
+[INFO] [1796639388.352210696] [local_costmap.local_costmap]: Subscribed to Topics: scan
+[INFO] [1796639388.353857103] [local_costmap.local_costmap]: Initialized plugin "obstacle_layer"
+[INFO] [1796639388.353879796] [local_costmap.local_costmap]: Using plugin "inflation_layer"
+[INFO] [1796639388.353984176] [local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+[INFO] [1796639388.370143946] [controller_server]: Controller frequency set to 10.0000Hz
+[INFO] [1796639388.370166862] [controller_server]: getting progress checker plugins..
+[INFO] [1796639388.370190900] [controller_server]: getting goal checker plugins..
+[INFO] [1796639388.370215814] [controller_server]: getting controller plugins..
+[INFO] [1796639388.370236305] [controller_server]: getting path handler plugins..
+[INFO] [1796639388.370750061] [controller_server]: Created progress_checker : progress_checker of type nav2_controller::SimpleProgressChecker
+[INFO] [1796639388.370764454] [controller_server]: Controller Server has progress_checker  progress checkers available.
+[INFO] [1796639388.371123959] [controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+[INFO] [1796639388.371131252] [controller_server]: Controller Server has general_goal_checker  goal checkers available.
+[INFO] [1796639388.371558331] [controller_server]: Created path handler : PathHandler of type nav2_controller::FeasiblePathHandler
+[INFO] [1796639388.371564604] [controller_server]: Controller Server has PathHandler  path handlers available.
+[INFO] [1796639388.373250364] [controller_server]: Created controller : FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[INFO] [1796639388.374135999] [controller_server]: Created internal controller for rotation shimming: FollowPath of type nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController
+[INFO] [1796639388.376628553] [controller_server]: Controller Server has FollowPath  controllers available.
+[INFO] [1796639388.637741119] [controller_server]: Activating
+[INFO] [1796639388.637777276] [local_costmap.local_costmap]: Activating
+[INFO] [1796639388.637785842] [local_costmap.local_costmap]: Checking transform
+[INFO] [1796639388.637913045] [local_costmap.local_costmap]: start
+[INFO] [1796639388.839259728] [controller_server]: Activating controller: FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[INFO] [1796639388.839298801] [controller_server]: Activating controller: FollowPath.primary_controller of type regulated_pure_pursuit_controller::RegulatedPurePursuitController
+[INFO] [1796639388.839556872] [controller_server]: Creating bond (controller_server) to lifecycle manager.
+[INFO] [1796639396.783754159] [controller_server]: Received a goal, begin computing control effort.
+[WARN] [1796639396.783797461] [controller_server]: No goal checker was specified in parameter 'current_goal_checker'. Server will use only plugin loaded general_goal_checker . This warning will appear once.
+[WARN] [1796639396.783805233] [controller_server]: No progress checker was specified in parameter 'current_progress_checker'. Server will use only plugin loaded progress_checker . This warning will appear once.
+[WARN] [1796639396.783811428] [controller_server]: No path handler was specified in parameter 'current_path_handler'. Server will use only plugin loaded PathHandler . This warning will appear once.
+[INFO] [1796639396.783889687] [controller_server]: Reached the goal!
+[INFO] [1796639397.236109418] [controller_server]: Received a goal, begin computing control effort.
+[INFO] [1796639440.036309464] [controller_server]: Reached the goal!
+[INFO] [1796639441.294112948] [rclcpp]: signal_handler(signum=2)
+[INFO] [1796639441.294151727] [controller_server]: Running Nav2 LifecycleNode rcl preshutdown (controller_server)
+[INFO] [1796639441.294185911] [controller_server]: Deactivating
+[INFO] [1796639441.294198487] [controller_server]: Deactivating controller: FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[INFO] [1796639441.294205773] [controller_server]: Deactivating controller: FollowPath.primary_controller of type regulated_pure_pursuit_controller::RegulatedPurePursuitController
+[INFO] [1796639441.294226240] [local_costmap.local_costmap]: Deactivating
+[INFO] [1796639441.438294425] [controller_server]: Destroying bond (controller_server) to lifecycle manager.
+[INFO] [1796639441.689857109] [controller_server]: Cleaning up
+[INFO] [1796639441.689884753] [controller_server]: Cleaning up controller: FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[INFO] [1796639441.689891826] [controller_server]: Cleaning up controller: FollowPath.primary_controller of type regulated_pure_pursuit_controller::RegulatedPurePursuitController
+[INFO] [1796639441.689973773] [local_costmap.local_costmap]: Cleaning up
+[INFO] [1796639441.721503301] [controller_server]: Destroying bond (controller_server) to lifecycle manager.

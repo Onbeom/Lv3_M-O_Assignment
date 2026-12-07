@@ -1,0 +1,38 @@
+[INFO] [1796624146.152001613] [controller_server]: 
+	controller_server lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1796624146.157356503] [controller_server]: Creating controller server
+[INFO] [1796624146.168444009] [local_costmap.local_costmap]: 
+	local_costmap lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1796624146.168840141] [local_costmap.local_costmap]: Creating Costmap
+[INFO] [1796624146.186211338] [controller_server]: Configuring controller interface
+[INFO] [1796624146.186266427] [local_costmap.local_costmap]: Configuring
+[INFO] [1796624146.190914582] [local_costmap.local_costmap]: Using plugin "obstacle_layer"
+[INFO] [1796624146.193895274] [local_costmap.local_costmap]: Subscribed to Topics: scan
+[INFO] [1796624146.195067968] [local_costmap.local_costmap]: Initialized plugin "obstacle_layer"
+[INFO] [1796624146.195078785] [local_costmap.local_costmap]: Using plugin "inflation_layer"
+[INFO] [1796624146.195148109] [local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+[INFO] [1796624146.209206724] [controller_server]: Controller frequency set to 10.0000Hz
+[INFO] [1796624146.209224495] [controller_server]: getting progress checker plugins..
+[INFO] [1796624146.209239508] [controller_server]: getting goal checker plugins..
+[INFO] [1796624146.209249567] [controller_server]: getting controller plugins..
+[INFO] [1796624146.209273255] [controller_server]: getting path handler plugins..
+[INFO] [1796624146.209721926] [controller_server]: Created progress_checker : progress_checker of type nav2_controller::SimpleProgressChecker
+[INFO] [1796624146.209733655] [controller_server]: Controller Server has progress_checker  progress checkers available.
+[INFO] [1796624146.210069587] [controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+[INFO] [1796624146.210077199] [controller_server]: Controller Server has general_goal_checker  goal checkers available.
+[INFO] [1796624146.210456197] [controller_server]: Created path handler : PathHandler of type nav2_controller::FeasiblePathHandler
+[INFO] [1796624146.210462559] [controller_server]: Controller Server has PathHandler  path handlers available.
+[INFO] [1796624146.211928807] [controller_server]: Created controller : FollowPath of type nav2_rotation_shim_controller::RotationShimController
+[INFO] [1796624146.212634587] [controller_server]: Created internal controller for rotation shimming: FollowPath of type nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController
+[INFO] [1796624146.214555691] [controller_server]: Controller Server has FollowPath  controllers available.
+[INFO] [1796624146.363171405] [controller_server]: Activating
+[INFO] [1796624146.363196673] [local_costmap.local_costmap]: Activating
+[INFO] [1796624146.363203118] [local_costmap.local_costmap]: Checking transform
+[INFO] [1796624146.363226967] [local_costmap.local_costmap]: Timed out waiting for transform from base_footprint to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[INFO] [1796624146.657436435] [rclcpp]: signal_handler(signum=2)
+[INFO] [1796624146.657485163] [controller_server]: Running Nav2 LifecycleNode rcl preshutdown (controller_server)
+[INFO] [1796624146.657505928] [controller_server]: Destroying bond (controller_server) to lifecycle manager.

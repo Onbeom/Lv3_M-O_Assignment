@@ -1,0 +1,69 @@
+{
+  "simulation_only": true,
+  "physical_navigation": false,
+  "physical_pick": false,
+  "synthetic_perception": true,
+  "synthetic_grasp": true,
+  "text": "먼 쪽 구역으로 가서 초코에몽 우유팩(pack)을 찾아 이동한 뒤 집기를 시도해",
+  "commands": [
+    [
+      "mock",
+      [
+        "/usr/bin/python3",
+        "-B",
+        "/home/pa4/waffle-mpx-lyrical/lessons/13-react/nav_cfg/compare_dwb_rpp/compare_mock.py",
+        "--truth",
+        "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/runs/interactive_20261207-194417_37e59117/truth.jsonl"
+      ]
+    ],
+    [
+      "pi_mock_executor",
+      [
+        "/usr/bin/python3",
+        "-B",
+        "/home/pa4/waffle-mpx-lyrical/lessons/13-react/pi_exec_cont.py"
+      ]
+    ],
+    [
+      "nav",
+      [
+        "ros2",
+        "launch",
+        "/home/pa4/waffle-mpx-lyrical/lessons/13-react/nav2_lab.launch.py",
+        "loc:=amcl",
+        "map:=/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/runs/interactive_20261207-194417_37e59117/map/rooms.yaml",
+        "params:=/home/pa4/waffle-mpx-lyrical/lessons/13-react/nav_cfg/compare_dwb_rpp/rpp_draft.yaml"
+      ]
+    ],
+    [
+      "mission",
+      [
+        "/usr/bin/python3",
+        "-B",
+        "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/mission_test.py",
+        "--mode",
+        "nav2-sim",
+        "--text",
+        "먼 쪽 구역으로 가서 초코에몽 우유팩(pack)을 찾아 이동한 뒤 집기를 시도해",
+        "--scene",
+        "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/scene_SIMULATION_ONLY.json",
+        "--out",
+        "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/runs/interactive_20261207-194417_37e59117/mission_result.json"
+      ]
+    ]
+  ],
+  "source_sha256": {
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/run_interactive_simulation_test.py": "00b7055de0240b522ac5a15b702a12913dcdde9f25ece5ef37a3a4fd167a188a",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/simulation_robot_view_test.py": "aa987440809901008ae6e24824582c1fa2e606b70538fb43b380ea985e1b56a9",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/simulation_view_test.rviz": "200e51d5dada830723062ec8d50bbbde998246a408ade43f57b387053aebffa5",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/mission_test.py": "ff34bb0369ecf2640a19e5eeef396fd13ef78cdeeacc64c8275503a1f5671ef4",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/nav2_sim_port.py": "7618c44970b28bb6a44540a128712d97af90cf7ee675ba5db72742e5d179d211",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/nav_goal_ledger.py": "6013eae1377ad47c1a361856303fe65e3b55a94021905ffe4cfb3fd268fe65c7",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/zero_observation.py": "11c859627d60e025e13b19cfc2149b6807de3527d4a03ca5e0763ea132eff009",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/nav2_lab.launch.py": "5b370ba9367f033db89e5902054d756d193018dc95d717efd9cfc76375ec6c2e",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/nav_bridge.py": "1f76f270a213bb0cb427a8d03212a738f6f663ec48fa502e461fc9d0386145e9",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/pi_exec_cont.py": "df5e4ec782aaa7b8a51bab4568076682f4644cbb24328d087f2889f2fdb7fc85",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/nav_cfg/compare_dwb_rpp/rpp_draft.yaml": "75f82eeb385c694ecb647091bac0d75d607980bbe086c56944f05685545732b8",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/nav_cfg/compare_dwb_rpp/compare_mock.py": "faf90783a1dd7805525d716ff299ef07497b02ea0871d3f1a7ce6843fbd1c822"
+  }
+}

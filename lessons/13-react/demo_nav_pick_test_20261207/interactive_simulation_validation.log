@@ -1,0 +1,3 @@
+SIMULATION ONLY | 실제 LLM / Nav2, 모의 물품 위치와 집기 ACK, 실물 미실행
+로그: /home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/runs/interactive_20261207-192944_6ff7d559
+{"error": null, "out": "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/runs/interactive_20261207-192944_6ff7d559"}

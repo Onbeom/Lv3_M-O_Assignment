@@ -1,0 +1,42 @@
+{
+  "simulation_only": true,
+  "physical_demonstration": false,
+  "domain": 78,
+  "perception": "synthetic_depth_fixture",
+  "grasp": "synthetic_ACK_no_arm_motion",
+  "commands": [
+    [
+      "preview",
+      [
+        "ros2",
+        "launch",
+        "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/demo_nav2_test.launch.py",
+        "map:=/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/runs/20261207-150319_3f92016b/map/rooms.yaml"
+      ]
+    ],
+    [
+      "mission",
+      [
+        "/usr/bin/python3",
+        "-B",
+        "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/preview_observer_test.py",
+        "--out",
+        "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/runs/20261207-150319_3f92016b/preview_result.json"
+      ]
+    ]
+  ],
+  "source_sha256": {
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/mission_test.py": "ff34bb0369ecf2640a19e5eeef396fd13ef78cdeeacc64c8275503a1f5671ef4",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/nav2_sim_port.py": "67a52163cf6868e80b3f824de56032e5cdd4d4550244734249b5ec178f21503e",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/run_nav2_sim_test.py": "7ae29663ef27530d111a0f042cd816f1ae2da5437b817be9c37e7712a3cd1f16",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/nav2_lab.launch.py": "5b370ba9367f033db89e5902054d756d193018dc95d717efd9cfc76375ec6c2e",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/nav_bridge.py": "1f76f270a213bb0cb427a8d03212a738f6f663ec48fa502e461fc9d0386145e9",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/pi_exec_cont.py": "df5e4ec782aaa7b8a51bab4568076682f4644cbb24328d087f2889f2fdb7fc85",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/nav_cfg/compare_dwb_rpp/rpp_draft.yaml": "75f82eeb385c694ecb647091bac0d75d607980bbe086c56944f05685545732b8",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/nav_cfg/compare_dwb_rpp/compare_mock.py": "faf90783a1dd7805525d716ff299ef07497b02ea0871d3f1a7ce6843fbd1c822",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/nav_goal_ledger.py": "6013eae1377ad47c1a361856303fe65e3b55a94021905ffe4cfb3fd268fe65c7",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/demo_nav2_test.launch.py": "c3c5dbe21a8b673b22bcf20c5b3febe34861e15d6b3ec7935a8ef40f4a623aa8",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/preview_isolation.py": "07719edee2a241707d27eb9d3ec3d45a205d7d4082a92f5795c5c81416bd383f",
+    "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/preview_observer_test.py": "4564b01b283ebffbbc3f8c9bf12d400fba21c47a4b9234552c734bb5e728c2f8"
+  }
+}

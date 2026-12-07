@@ -1,0 +1,88 @@
+[
+  {
+    "run": "20261207-151541_7b147b3e",
+    "domain": 77,
+    "mismatches": [],
+    "cleanup": {
+      "remaining": []
+    },
+    "run_result": {
+      "error": null,
+      "out": "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/runs/20261207-151541_7b147b3e"
+    },
+    "preview": {
+      "/nav_cmd_vel": 1,
+      "/cmd_vel": 0,
+      "/robot_task": 0,
+      "nav_output_subscribers": 0,
+      "simulation_only": true,
+      "domain": "77",
+      "nodes": [
+        "planner_server",
+        "global_costmap",
+        "transform_listener_impl_5c674ce0b260",
+        "map_server",
+        "lifecycle_manager_localization",
+        "velocity_smoother",
+        "lifecycle_manager_navigation",
+        "demo_isolated_preview_observer",
+        "amcl",
+        "controller_server",
+        "local_costmap",
+        "transform_listener_impl_796fdc025cc0",
+        "bt_navigator",
+        "bt_navigator_navigate_to_pose_rclcpp_node",
+        "bt_navigator_navigate_through_poses_rclcpp_node",
+        "waypoint_follower",
+        "behavior_server"
+      ],
+      "passed": true
+    }
+  },
+  {
+    "run": "20261207-151542_1703437a",
+    "domain": 78,
+    "mismatches": [],
+    "cleanup": {
+      "remaining": []
+    },
+    "run_result": {
+      "error": null,
+      "out": "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/runs/20261207-151542_1703437a"
+    },
+    "status": "missed",
+    "planner": {
+      "source": "fixture_plan_not_llm"
+    },
+    "nav_results": [
+      {
+        "t": 23291.483651427,
+        "stage": "nav_result",
+        "status": "succeeded",
+        "action_status": 4,
+        "xy_error_m": 0.005883780085073683,
+        "yaw_error_rad": 0.004106921956491816,
+        "observed_odom_distance_m": 0.0
+      },
+      {
+        "t": 23334.312726182,
+        "stage": "nav_result",
+        "status": "succeeded",
+        "action_status": 4,
+        "xy_error_m": 0.11955408523374411,
+        "yaw_error_rad": 0.19281728457699646,
+        "observed_odom_distance_m": 3.157541101351656
+      },
+      {
+        "t": 23342.413334269,
+        "stage": "nav_result",
+        "status": "succeeded",
+        "action_status": 4,
+        "xy_error_m": 0.11822275915564785,
+        "yaw_error_rad": 0.04239588511036392,
+        "observed_odom_distance_m": 0.41483429449710485
+      }
+    ],
+    "stop_errors": []
+  }
+]

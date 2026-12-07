@@ -1,0 +1,28 @@
+{
+  "reused_identical_observation": {
+    "decision": "fresh_component",
+    "id": 0,
+    "bbox": [
+      40,
+      30,
+      60,
+      50
+    ],
+    "stamp": 10.0,
+    "source": "new_measured_depth_not_old_semantic_stamp",
+    "actual_arm_command_allowed": false
+  },
+  "fresh_older_than_semantic_frame": {
+    "decision": "fresh_component",
+    "id": 0,
+    "bbox": [
+      40,
+      30,
+      60,
+      50
+    ],
+    "stamp": 10.95,
+    "source": "new_measured_depth_not_old_semantic_stamp",
+    "actual_arm_command_allowed": false
+  }
+}

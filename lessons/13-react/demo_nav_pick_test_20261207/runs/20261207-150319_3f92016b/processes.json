@@ -1,0 +1,26 @@
+{
+  "token": "5b2152a01647485c82dfde2cf609b486",
+  "domain": 78,
+  "processes": [
+    {
+      "pid": 174920,
+      "start": 2254197
+    },
+    {
+      "pid": 174921,
+      "start": 2254198
+    }
+  ],
+  "roots": [
+    {
+      "pid": 174920,
+      "name": "preview",
+      "returncode": 1
+    },
+    {
+      "pid": 174921,
+      "name": "mission",
+      "returncode": -2
+    }
+  ]
+}

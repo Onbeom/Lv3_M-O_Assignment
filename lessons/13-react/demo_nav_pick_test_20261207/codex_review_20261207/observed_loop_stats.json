@@ -1,0 +1,7 @@
+{
+  "count": 701,
+  "max_ms": 930.255171,
+  "over_300": 1,
+  "over_500": 1,
+  "note": "logged overrun events only; throttling possible, not all iterations"
+}

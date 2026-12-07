@@ -1,0 +1,28 @@
+[
+  {
+    "case": "intersecting_occupied_cell_omitted",
+    "safe_path": true,
+    "min_distance_to_obstacle_square": 0.2842569260369921,
+    "radius": 0.3
+  },
+  {
+    "case": "actual_pose_outside_map_but_unrelated_path_clear",
+    "current_pose": [
+      10.0,
+      10.0,
+      0.0
+    ],
+    "output": [
+      {
+        "action": "orbit_twist",
+        "vx": 0.04,
+        "wz": 0.0
+      }
+    ]
+  },
+  {
+    "case": "close_on_evidence_lock_does_not_spin",
+    "spin_calls": 0,
+    "stop_confirmed": false
+  }
+]

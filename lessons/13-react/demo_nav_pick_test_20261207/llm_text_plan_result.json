@@ -1,0 +1,19 @@
+{
+  "environment": "planning_only",
+  "physical_demonstration": false,
+  "plan": {
+    "target": "pack",
+    "zones": [
+      "entrance",
+      "far_side"
+    ],
+    "pick": true,
+    "reason": "입구를 확인한 뒤 먼 쪽까지 탐색해서 초코에몽을 찾아 Nav2로 이동하고 집기를 시도해"
+  },
+  "planner": {
+    "source": "ollama",
+    "model": "gemma4:e4b",
+    "seconds": 5.386425921002228,
+    "output_tokens": 74
+  }
+}

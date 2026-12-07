@@ -1,0 +1,18 @@
+[INFO] [1796623441.636859103] [amcl]: 
+	amcl lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1796623441.637218447] [amcl]: Creating
+[INFO] [1796623441.743716328] [amcl]: Configuring
+[INFO] [1796623441.743919128] [amcl]: initTransforms
+[INFO] [1796623441.747905164] [amcl]: initPubSub
+[INFO] [1796623441.751451553] [amcl]: Subscribed to map topic.
+[INFO] [1796623441.754231137] [amcl]: Received a 300 X 250 map @ 0.020 m/pix
+[INFO] [1796623442.008433544] [amcl]: Activating
+[INFO] [1796623442.008480643] [amcl]: Creating bond (amcl) to lifecycle manager.
+[INFO] [1796623442.234760866] [rclcpp]: signal_handler(signum=2)
+[INFO] [1796623442.234845456] [amcl]: Running Nav2 LifecycleNode rcl preshutdown (amcl)
+[INFO] [1796623442.234888764] [amcl]: Deactivating
+[INFO] [1796623442.234906384] [amcl]: Destroying bond (amcl) to lifecycle manager.
+[INFO] [1796623442.245101827] [amcl]: Cleaning up
+[INFO] [1796623442.247929253] [amcl]: Destroying bond (amcl) to lifecycle manager.

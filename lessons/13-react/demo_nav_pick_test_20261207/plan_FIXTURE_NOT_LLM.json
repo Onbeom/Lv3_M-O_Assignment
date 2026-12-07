@@ -1,0 +1,6 @@
+{
+  "target": "pack",
+  "zones": ["entrance", "far_side"],
+  "pick": true,
+  "reason": "합성 관측으로 연결·중단·실패 기록을 확인하는 시험 계획이며 LLM 출력이 아님"
+}

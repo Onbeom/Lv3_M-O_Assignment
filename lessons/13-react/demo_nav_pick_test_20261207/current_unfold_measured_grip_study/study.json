@@ -1,0 +1,1549 @@
+{
+  "gripper_m": -0.008329515678219032,
+  "gripper_tick": 2409,
+  "nominal_path_result": {
+    "order": [
+      [
+        3,
+        3365
+      ],
+      [
+        4,
+        1540
+      ],
+      [
+        3,
+        3178
+      ],
+      [
+        2,
+        1886
+      ],
+      [
+        1,
+        3410
+      ]
+    ],
+    "ok": true,
+    "n_samples": 241,
+    "first_joint1_sample": 223,
+    "lidar_cases": {
+      "75.0": {
+        "ok": true,
+        "start_contacts": [
+          "base_link~link3",
+          "base_scan~gripper_right_link",
+          "base_scan~link5",
+          "link2~link4",
+          "link2~link5",
+          "link3~link5"
+        ],
+        "start_engaged": [
+          "base_link~link3",
+          "base_scan~gripper_right_link",
+          "base_scan~link5",
+          "link2~link4",
+          "link2~link5",
+          "link3~link5"
+        ],
+        "n_problems": 0,
+        "problems": [],
+        "final_min_clearance_m": 0.0139562701415,
+        "lidar_min_after_release_m": 0.013691078557,
+        "min_floor_distance_m": 0.0977389767964,
+        "start_lidar_penetration_m": {
+          "base_scan~link5": 0.005744918483878848,
+          "base_scan~gripper_right_link": 0.0063723435486859464
+        }
+      },
+      "83.0": {
+        "ok": true,
+        "start_contacts": [
+          "base_link~link3",
+          "base_scan~gripper_right_link",
+          "base_scan~link5",
+          "link2~link4",
+          "link2~link5",
+          "link3~link5"
+        ],
+        "start_engaged": [
+          "base_link~link3",
+          "base_scan~gripper_right_link",
+          "base_scan~link5",
+          "link2~link4",
+          "link2~link5",
+          "link3~link5"
+        ],
+        "n_problems": 0,
+        "problems": [],
+        "final_min_clearance_m": 0.0179209904578,
+        "lidar_min_after_release_m": 0.0210911100826,
+        "min_floor_distance_m": 0.0977389767964,
+        "start_lidar_penetration_m": {
+          "base_scan~link5": 0.005744918483878848,
+          "base_scan~gripper_right_link": 0.0063723435486859464
+        }
+      },
+      "91.0": {
+        "ok": true,
+        "start_contacts": [
+          "base_link~link3",
+          "base_scan~gripper_right_link",
+          "base_scan~link5",
+          "link2~link4",
+          "link2~link5",
+          "link3~link5"
+        ],
+        "start_engaged": [
+          "base_link~link3",
+          "base_scan~gripper_right_link",
+          "base_scan~link5",
+          "link2~link4",
+          "link2~link5",
+          "link3~link5"
+        ],
+        "n_problems": 0,
+        "problems": [],
+        "final_min_clearance_m": 0.0179209904578,
+        "lidar_min_after_release_m": 0.0286381714845,
+        "min_floor_distance_m": 0.0977389767964,
+        "start_lidar_penetration_m": {
+          "base_scan~link5": 0.005744918483878848,
+          "base_scan~gripper_right_link": 0.0012793746148443488
+        }
+      }
+    },
+    "current_over_limit": false,
+    "load": {
+      "model": {
+        "kt_nm_per_a": 1.5,
+        "i0_ma": 100.0,
+        "mass_factor": 1.2,
+        "plan_limit_ma": 540.0,
+        "note": "static gravity only; support contact at the folded start ignored (full load assumed)"
+      },
+      "max_expected_current_ma": 500,
+      "peak": {
+        "sample": 0,
+        "segment": 0,
+        "commit": false,
+        "ticks": [
+          3212,
+          707,
+          3532,
+          2511
+        ],
+        "torque_nm": {
+          "joint2": -0.103,
+          "joint3": 0.599,
+          "joint4": 0.145
+        },
+        "current_ma": {
+          "joint2": 169,
+          "joint3": 500,
+          "joint4": 196
+        }
+      },
+      "per_commit": [
+        {
+          "sample": 5,
+          "segment": 1,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3476,
+            2511
+          ],
+          "torque_nm": {
+            "joint2": -0.128,
+            "joint3": 0.574,
+            "joint4": 0.139
+          },
+          "current_ma": {
+            "joint2": 185,
+            "joint3": 483,
+            "joint4": 193
+          }
+        },
+        {
+          "sample": 10,
+          "segment": 1,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3421,
+            2511
+          ],
+          "torque_nm": {
+            "joint2": -0.156,
+            "joint3": 0.546,
+            "joint4": 0.133
+          },
+          "current_ma": {
+            "joint2": 204,
+            "joint3": 464,
+            "joint4": 189
+          }
+        },
+        {
+          "sample": 15,
+          "segment": 1,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3365,
+            2511
+          ],
+          "torque_nm": {
+            "joint2": -0.189,
+            "joint3": 0.513,
+            "joint4": 0.126
+          },
+          "current_ma": {
+            "joint2": 226,
+            "joint3": 442,
+            "joint4": 184
+          }
+        },
+        {
+          "sample": 20,
+          "segment": 2,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3365,
+            2455
+          ],
+          "torque_nm": {
+            "joint2": -0.197,
+            "joint3": 0.505,
+            "joint4": 0.118
+          },
+          "current_ma": {
+            "joint2": 232,
+            "joint3": 437,
+            "joint4": 179
+          }
+        },
+        {
+          "sample": 25,
+          "segment": 2,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3365,
+            2398
+          ],
+          "torque_nm": {
+            "joint2": -0.206,
+            "joint3": 0.496,
+            "joint4": 0.109
+          },
+          "current_ma": {
+            "joint2": 238,
+            "joint3": 430,
+            "joint4": 172
+          }
+        },
+        {
+          "sample": 30,
+          "segment": 2,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3365,
+            2342
+          ],
+          "torque_nm": {
+            "joint2": -0.216,
+            "joint3": 0.486,
+            "joint4": 0.099
+          },
+          "current_ma": {
+            "joint2": 244,
+            "joint3": 424,
+            "joint4": 166
+          }
+        },
+        {
+          "sample": 35,
+          "segment": 2,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3365,
+            2285
+          ],
+          "torque_nm": {
+            "joint2": -0.227,
+            "joint3": 0.475,
+            "joint4": 0.088
+          },
+          "current_ma": {
+            "joint2": 251,
+            "joint3": 417,
+            "joint4": 159
+          }
+        },
+        {
+          "sample": 40,
+          "segment": 2,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3365,
+            2229
+          ],
+          "torque_nm": {
+            "joint2": -0.238,
+            "joint3": 0.464,
+            "joint4": 0.077
+          },
+          "current_ma": {
+            "joint2": 259,
+            "joint3": 409,
+            "joint4": 151
+          }
+        },
+        {
+          "sample": 45,
+          "segment": 2,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3365,
+            2172
+          ],
+          "torque_nm": {
+            "joint2": -0.25,
+            "joint3": 0.452,
+            "joint4": 0.065
+          },
+          "current_ma": {
+            "joint2": 267,
+            "joint3": 401,
+            "joint4": 143
+          }
+        },
+        {
+          "sample": 50,
+          "segment": 2,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3365,
+            2116
+          ],
+          "torque_nm": {
+            "joint2": -0.263,
+            "joint3": 0.44,
+            "joint4": 0.053
+          },
+          "current_ma": {
+            "joint2": 275,
+            "joint3": 393,
+            "joint4": 135
+          }
+        },
+        {
+          "sample": 55,
+          "segment": 2,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3365,
+            2059
+          ],
+          "torque_nm": {
+            "joint2": -0.275,
+            "joint3": 0.427,
+            "joint4": 0.04
+          },
+          "current_ma": {
+            "joint2": 284,
+            "joint3": 384,
+            "joint4": 126
+          }
+        },
+        {
+          "sample": 60,
+          "segment": 2,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3365,
+            2003
+          ],
+          "torque_nm": {
+            "joint2": -0.288,
+            "joint3": 0.414,
+            "joint4": 0.027
+          },
+          "current_ma": {
+            "joint2": 292,
+            "joint3": 376,
+            "joint4": 118
+          }
+        },
+        {
+          "sample": 65,
+          "segment": 2,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3365,
+            1946
+          ],
+          "torque_nm": {
+            "joint2": -0.302,
+            "joint3": 0.4,
+            "joint4": 0.013
+          },
+          "current_ma": {
+            "joint2": 301,
+            "joint3": 367,
+            "joint4": 109
+          }
+        },
+        {
+          "sample": 70,
+          "segment": 2,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3365,
+            1890
+          ],
+          "torque_nm": {
+            "joint2": -0.315,
+            "joint3": 0.387,
+            "joint4": 0.0
+          },
+          "current_ma": {
+            "joint2": 310,
+            "joint3": 358,
+            "joint4": 100
+          }
+        },
+        {
+          "sample": 75,
+          "segment": 2,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3365,
+            1834
+          ],
+          "torque_nm": {
+            "joint2": -0.328,
+            "joint3": 0.374,
+            "joint4": -0.013
+          },
+          "current_ma": {
+            "joint2": 319,
+            "joint3": 349,
+            "joint4": 109
+          }
+        },
+        {
+          "sample": 80,
+          "segment": 2,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3365,
+            1777
+          ],
+          "torque_nm": {
+            "joint2": -0.342,
+            "joint3": 0.36,
+            "joint4": -0.027
+          },
+          "current_ma": {
+            "joint2": 328,
+            "joint3": 340,
+            "joint4": 118
+          }
+        },
+        {
+          "sample": 85,
+          "segment": 2,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3365,
+            1721
+          ],
+          "torque_nm": {
+            "joint2": -0.355,
+            "joint3": 0.347,
+            "joint4": -0.04
+          },
+          "current_ma": {
+            "joint2": 336,
+            "joint3": 332,
+            "joint4": 126
+          }
+        },
+        {
+          "sample": 90,
+          "segment": 2,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3365,
+            1664
+          ],
+          "torque_nm": {
+            "joint2": -0.368,
+            "joint3": 0.335,
+            "joint4": -0.052
+          },
+          "current_ma": {
+            "joint2": 345,
+            "joint3": 323,
+            "joint4": 135
+          }
+        },
+        {
+          "sample": 95,
+          "segment": 2,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3365,
+            1608
+          ],
+          "torque_nm": {
+            "joint2": -0.38,
+            "joint3": 0.322,
+            "joint4": -0.065
+          },
+          "current_ma": {
+            "joint2": 353,
+            "joint3": 315,
+            "joint4": 143
+          }
+        },
+        {
+          "sample": 100,
+          "segment": 2,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3365,
+            1551
+          ],
+          "torque_nm": {
+            "joint2": -0.392,
+            "joint3": 0.31,
+            "joint4": -0.077
+          },
+          "current_ma": {
+            "joint2": 361,
+            "joint3": 307,
+            "joint4": 151
+          }
+        },
+        {
+          "sample": 101,
+          "segment": 2,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3365,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": -0.394,
+            "joint3": 0.308,
+            "joint4": -0.079
+          },
+          "current_ma": {
+            "joint2": 363,
+            "joint3": 305,
+            "joint4": 153
+          }
+        },
+        {
+          "sample": 106,
+          "segment": 3,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3310,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": -0.433,
+            "joint3": 0.269,
+            "joint4": -0.09
+          },
+          "current_ma": {
+            "joint2": 389,
+            "joint3": 279,
+            "joint4": 160
+          }
+        },
+        {
+          "sample": 111,
+          "segment": 3,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3255,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": -0.474,
+            "joint3": 0.228,
+            "joint4": -0.1
+          },
+          "current_ma": {
+            "joint2": 416,
+            "joint3": 252,
+            "joint4": 167
+          }
+        },
+        {
+          "sample": 116,
+          "segment": 3,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3200,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": -0.517,
+            "joint3": 0.186,
+            "joint4": -0.11
+          },
+          "current_ma": {
+            "joint2": 444,
+            "joint3": 224,
+            "joint4": 173
+          }
+        },
+        {
+          "sample": 118,
+          "segment": 3,
+          "commit": true,
+          "ticks": [
+            3212,
+            707,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": -0.534,
+            "joint3": 0.168,
+            "joint4": -0.113
+          },
+          "current_ma": {
+            "joint2": 456,
+            "joint3": 212,
+            "joint4": 176
+          }
+        },
+        {
+          "sample": 123,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            764,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": -0.509,
+            "joint3": 0.213,
+            "joint4": -0.104
+          },
+          "current_ma": {
+            "joint2": 439,
+            "joint3": 242,
+            "joint4": 169
+          }
+        },
+        {
+          "sample": 128,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            820,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": -0.48,
+            "joint3": 0.255,
+            "joint4": -0.094
+          },
+          "current_ma": {
+            "joint2": 420,
+            "joint3": 270,
+            "joint4": 162
+          }
+        },
+        {
+          "sample": 133,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            877,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": -0.447,
+            "joint3": 0.296,
+            "joint4": -0.082
+          },
+          "current_ma": {
+            "joint2": 398,
+            "joint3": 297,
+            "joint4": 155
+          }
+        },
+        {
+          "sample": 138,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            934,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": -0.411,
+            "joint3": 0.335,
+            "joint4": -0.071
+          },
+          "current_ma": {
+            "joint2": 374,
+            "joint3": 323,
+            "joint4": 147
+          }
+        },
+        {
+          "sample": 143,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            990,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": -0.372,
+            "joint3": 0.371,
+            "joint4": -0.059
+          },
+          "current_ma": {
+            "joint2": 348,
+            "joint3": 347,
+            "joint4": 139
+          }
+        },
+        {
+          "sample": 148,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            1047,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": -0.33,
+            "joint3": 0.404,
+            "joint4": -0.046
+          },
+          "current_ma": {
+            "joint2": 320,
+            "joint3": 369,
+            "joint4": 131
+          }
+        },
+        {
+          "sample": 153,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            1104,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": -0.285,
+            "joint3": 0.435,
+            "joint4": -0.033
+          },
+          "current_ma": {
+            "joint2": 290,
+            "joint3": 390,
+            "joint4": 122
+          }
+        },
+        {
+          "sample": 158,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            1160,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": -0.239,
+            "joint3": 0.461,
+            "joint4": -0.02
+          },
+          "current_ma": {
+            "joint2": 260,
+            "joint3": 407,
+            "joint4": 113
+          }
+        },
+        {
+          "sample": 163,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            1217,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": -0.191,
+            "joint3": 0.485,
+            "joint4": -0.006
+          },
+          "current_ma": {
+            "joint2": 227,
+            "joint3": 423,
+            "joint4": 104
+          }
+        },
+        {
+          "sample": 168,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            1274,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": -0.14,
+            "joint3": 0.505,
+            "joint4": 0.007
+          },
+          "current_ma": {
+            "joint2": 194,
+            "joint3": 437,
+            "joint4": 105
+          }
+        },
+        {
+          "sample": 173,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            1331,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": -0.089,
+            "joint3": 0.521,
+            "joint4": 0.021
+          },
+          "current_ma": {
+            "joint2": 160,
+            "joint3": 447,
+            "joint4": 114
+          }
+        },
+        {
+          "sample": 178,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            1387,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": -0.038,
+            "joint3": 0.533,
+            "joint4": 0.034
+          },
+          "current_ma": {
+            "joint2": 126,
+            "joint3": 455,
+            "joint4": 122
+          }
+        },
+        {
+          "sample": 183,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            1444,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": 0.014,
+            "joint3": 0.541,
+            "joint4": 0.047
+          },
+          "current_ma": {
+            "joint2": 109,
+            "joint3": 461,
+            "joint4": 131
+          }
+        },
+        {
+          "sample": 188,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            1501,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": 0.066,
+            "joint3": 0.545,
+            "joint4": 0.059
+          },
+          "current_ma": {
+            "joint2": 144,
+            "joint3": 463,
+            "joint4": 140
+          }
+        },
+        {
+          "sample": 193,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            1557,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": 0.117,
+            "joint3": 0.545,
+            "joint4": 0.071
+          },
+          "current_ma": {
+            "joint2": 178,
+            "joint3": 463,
+            "joint4": 148
+          }
+        },
+        {
+          "sample": 198,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            1614,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": 0.167,
+            "joint3": 0.54,
+            "joint4": 0.083
+          },
+          "current_ma": {
+            "joint2": 212,
+            "joint3": 460,
+            "joint4": 155
+          }
+        },
+        {
+          "sample": 203,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            1671,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": 0.217,
+            "joint3": 0.532,
+            "joint4": 0.094
+          },
+          "current_ma": {
+            "joint2": 244,
+            "joint3": 455,
+            "joint4": 163
+          }
+        },
+        {
+          "sample": 208,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            1727,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": 0.264,
+            "joint3": 0.52,
+            "joint4": 0.104
+          },
+          "current_ma": {
+            "joint2": 276,
+            "joint3": 446,
+            "joint4": 170
+          }
+        },
+        {
+          "sample": 213,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            1784,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": 0.309,
+            "joint3": 0.503,
+            "joint4": 0.114
+          },
+          "current_ma": {
+            "joint2": 306,
+            "joint3": 436,
+            "joint4": 176
+          }
+        },
+        {
+          "sample": 218,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            1841,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": 0.353,
+            "joint3": 0.483,
+            "joint4": 0.123
+          },
+          "current_ma": {
+            "joint2": 335,
+            "joint3": 422,
+            "joint4": 182
+          }
+        },
+        {
+          "sample": 222,
+          "segment": 4,
+          "commit": true,
+          "ticks": [
+            3212,
+            1886,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": 0.385,
+            "joint3": 0.464,
+            "joint4": 0.129
+          },
+          "current_ma": {
+            "joint2": 357,
+            "joint3": 410,
+            "joint4": 186
+          }
+        },
+        {
+          "sample": 227,
+          "segment": 5,
+          "commit": true,
+          "ticks": [
+            3267,
+            1886,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": 0.385,
+            "joint3": 0.464,
+            "joint4": 0.129
+          },
+          "current_ma": {
+            "joint2": 357,
+            "joint3": 410,
+            "joint4": 186
+          }
+        },
+        {
+          "sample": 232,
+          "segment": 5,
+          "commit": true,
+          "ticks": [
+            3322,
+            1886,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": 0.385,
+            "joint3": 0.464,
+            "joint4": 0.129
+          },
+          "current_ma": {
+            "joint2": 357,
+            "joint3": 410,
+            "joint4": 186
+          }
+        },
+        {
+          "sample": 237,
+          "segment": 5,
+          "commit": true,
+          "ticks": [
+            3377,
+            1886,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": 0.385,
+            "joint3": 0.464,
+            "joint4": 0.129
+          },
+          "current_ma": {
+            "joint2": 357,
+            "joint3": 410,
+            "joint4": 186
+          }
+        },
+        {
+          "sample": 240,
+          "segment": 5,
+          "commit": true,
+          "ticks": [
+            3410,
+            1886,
+            3178,
+            1540
+          ],
+          "torque_nm": {
+            "joint2": 0.385,
+            "joint3": 0.464,
+            "joint4": 0.129
+          },
+          "current_ma": {
+            "joint2": 357,
+            "joint3": 410,
+            "joint4": 186
+          }
+        }
+      ]
+    },
+    "segments": [
+      {
+        "joint": 3,
+        "from_tick": 3532,
+        "to_tick": 3365,
+        "n_samples": 15,
+        "commits": [
+          [
+            3212,
+            707,
+            3476,
+            2511
+          ],
+          [
+            3212,
+            707,
+            3421,
+            2511
+          ],
+          [
+            3212,
+            707,
+            3365,
+            2511
+          ]
+        ]
+      },
+      {
+        "joint": 4,
+        "from_tick": 2511,
+        "to_tick": 1540,
+        "n_samples": 86,
+        "commits": [
+          [
+            3212,
+            707,
+            3365,
+            2455
+          ],
+          [
+            3212,
+            707,
+            3365,
+            2398
+          ],
+          [
+            3212,
+            707,
+            3365,
+            2342
+          ],
+          [
+            3212,
+            707,
+            3365,
+            2285
+          ],
+          [
+            3212,
+            707,
+            3365,
+            2229
+          ],
+          [
+            3212,
+            707,
+            3365,
+            2172
+          ],
+          [
+            3212,
+            707,
+            3365,
+            2116
+          ],
+          [
+            3212,
+            707,
+            3365,
+            2059
+          ],
+          [
+            3212,
+            707,
+            3365,
+            2003
+          ],
+          [
+            3212,
+            707,
+            3365,
+            1946
+          ],
+          [
+            3212,
+            707,
+            3365,
+            1890
+          ],
+          [
+            3212,
+            707,
+            3365,
+            1834
+          ],
+          [
+            3212,
+            707,
+            3365,
+            1777
+          ],
+          [
+            3212,
+            707,
+            3365,
+            1721
+          ],
+          [
+            3212,
+            707,
+            3365,
+            1664
+          ],
+          [
+            3212,
+            707,
+            3365,
+            1608
+          ],
+          [
+            3212,
+            707,
+            3365,
+            1551
+          ],
+          [
+            3212,
+            707,
+            3365,
+            1540
+          ]
+        ]
+      },
+      {
+        "joint": 3,
+        "from_tick": 3365,
+        "to_tick": 3178,
+        "n_samples": 17,
+        "commits": [
+          [
+            3212,
+            707,
+            3310,
+            1540
+          ],
+          [
+            3212,
+            707,
+            3255,
+            1540
+          ],
+          [
+            3212,
+            707,
+            3200,
+            1540
+          ],
+          [
+            3212,
+            707,
+            3178,
+            1540
+          ]
+        ]
+      },
+      {
+        "joint": 2,
+        "from_tick": 707,
+        "to_tick": 1886,
+        "n_samples": 104,
+        "commits": [
+          [
+            3212,
+            764,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            820,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            877,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            934,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            990,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            1047,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            1104,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            1160,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            1217,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            1274,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            1331,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            1387,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            1444,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            1501,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            1557,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            1614,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            1671,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            1727,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            1784,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            1841,
+            3178,
+            1540
+          ],
+          [
+            3212,
+            1886,
+            3178,
+            1540
+          ]
+        ]
+      },
+      {
+        "joint": 1,
+        "from_tick": 3212,
+        "to_tick": 3410,
+        "n_samples": 18,
+        "commits": [
+          [
+            3267,
+            1886,
+            3178,
+            1540
+          ],
+          [
+            3322,
+            1886,
+            3178,
+            1540
+          ],
+          [
+            3377,
+            1886,
+            3178,
+            1540
+          ],
+          [
+            3410,
+            1886,
+            3178,
+            1540
+          ]
+        ]
+      }
+    ]
+  },
+  "execution_allowed": false,
+  "limitations": [
+    "nominal driver conversion, current actual driver source equivalence not certified here",
+    "gripper fixed at one measured nominal value; tolerance/compensation/cable/start Goal/Drive Mode not certified"
+  ],
+  "elapsed_s": 118.53272118399764
+}

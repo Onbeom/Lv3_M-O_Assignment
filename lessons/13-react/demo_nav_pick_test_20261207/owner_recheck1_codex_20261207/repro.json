@@ -1,0 +1,28 @@
+[
+  {
+    "case": "foreign_active_command_in_completion",
+    "completion": {
+      "decision": "candidate",
+      "reason": "measurement_claim_checked_no_physical_permission",
+      "state": "idle",
+      "actual_publish_allowed": false
+    },
+    "state": "idle",
+    "next_intent": "candidate"
+  },
+  {
+    "case": "source_age_expires_before_receive_lease",
+    "validated_at": 10.1,
+    "source_age_when_validated": 0.49,
+    "begin_at": 10.3,
+    "effective_source_age": 0.69,
+    "receive_age": 0.2,
+    "observed": {
+      "decision": "candidate",
+      "reason": "fresh_owner_status_claim_only",
+      "state": "idle",
+      "actual_publish_allowed": false
+    },
+    "intent": "candidate"
+  }
+]

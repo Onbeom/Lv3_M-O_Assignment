@@ -1,0 +1,14 @@
+{
+  "foreign_terminal_ack": {
+    "decision": "not_ready",
+    "reason": "terminal_ack_still_has_active_command",
+    "state": "locked_unconfirmed",
+    "actual_publish_allowed": false
+  },
+  "source_gripper_expired_before_begin": {
+    "decision": "not_ready",
+    "reason": "source_or_gripper_measurement_expired",
+    "state": "locked_unconfirmed",
+    "actual_publish_allowed": false
+  }
+}

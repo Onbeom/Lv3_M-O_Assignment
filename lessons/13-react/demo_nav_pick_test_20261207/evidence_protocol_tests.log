@@ -1,0 +1,12 @@
+test_boot_change_locks (test_evidence_protocol.Causal.test_boot_change_locks) ... ok
+test_late_response_locks (test_evidence_protocol.Causal.test_late_response_locks) ... ok
+test_missing_sensor_locks (test_evidence_protocol.Causal.test_missing_sensor_locks) ... ok
+test_nonfinite_rejected (test_evidence_protocol.Causal.test_nonfinite_rejected) ... ok
+test_replay_no_refresh (test_evidence_protocol.Causal.test_replay_no_refresh) ... ok
+test_roundtrip_included_in_expiry (test_evidence_protocol.Causal.test_roundtrip_included_in_expiry) ... ok
+test_source_stale_even_fast_network (test_evidence_protocol.Causal.test_source_stale_even_fast_network) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.000s
+
+OK

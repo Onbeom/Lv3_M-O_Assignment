@@ -1,0 +1,12 @@
+{
+  "zero_observation_times": [
+    10.0,
+    11.0
+  ],
+  "gap_s": 1.0,
+  "odom_zero_since": 10.0,
+  "command_zero_since": 10.0,
+  "current_observations_fresh": true,
+  "measured_zero": true,
+  "ledger_stopped": true
+}

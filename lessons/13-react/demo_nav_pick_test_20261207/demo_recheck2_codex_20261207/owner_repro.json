@@ -1,0 +1,68 @@
+[
+  {
+    "case": "returned_intent_alias_changes_accepted_target",
+    "original_target": [
+      0.8,
+      -0.5,
+      0.3,
+      -0.4
+    ],
+    "mutated_target": [
+      1.7,
+      -0.5,
+      0.3,
+      -0.4
+    ],
+    "out": {
+      "decision": "candidate",
+      "reason": "measurement_claim_checked_no_physical_permission",
+      "state": "idle",
+      "actual_publish_allowed": false
+    },
+    "mode": "drive_v2"
+  },
+  {
+    "case": "malformed_measured_ack",
+    "payload_type": "NoneType",
+    "error": "AttributeError",
+    "state": "waiting_for_command_ack",
+    "active_retained": true
+  },
+  {
+    "case": "malformed_measured_ack",
+    "payload_type": "list",
+    "error": "AttributeError",
+    "state": "waiting_for_command_ack",
+    "active_retained": true
+  },
+  {
+    "case": "malformed_measured_ack",
+    "payload_type": "int",
+    "error": "AttributeError",
+    "state": "waiting_for_command_ack",
+    "active_retained": true
+  },
+  {
+    "case": "mode_is_caller_label_not_pose_proof",
+    "mode": "drive_v2",
+    "raw": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "next_nav": "candidate",
+    "actual_publish_allowed": false
+  },
+  {
+    "case": "idle_owner_change_has_no_observe_api",
+    "notice": {
+      "decision": "reject",
+      "reason": "not_acquiring_owner",
+      "state": "idle",
+      "actual_publish_allowed": false
+    },
+    "state": "idle",
+    "next_nav": "candidate"
+  }
+]

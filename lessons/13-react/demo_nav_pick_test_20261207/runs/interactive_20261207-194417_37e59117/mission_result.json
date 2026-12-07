@@ -1,0 +1,72 @@
+{
+  "run_id": "6017a9cad01f47f7b59801d07c02c925",
+  "status": "target_not_found",
+  "environment": "ros_nav2_simulation_synthetic_perception_and_pick",
+  "physical_demonstration": false,
+  "events": [
+    {
+      "t": 39406.860294656,
+      "stage": "text",
+      "text": "먼 쪽 구역으로 가서 초코에몽 우유팩(pack)을 찾아 이동한 뒤 집기를 시도해"
+    },
+    {
+      "t": 39406.860296632,
+      "stage": "plan",
+      "plan": {
+        "target": "pack",
+        "zones": [
+          "far_side"
+        ],
+        "pick": true,
+        "reason": "먼 쪽 구역으로 가서 초코에몽 우유팩(pack)을 찾아 이동한 뒤 집기를 시도해"
+      }
+    },
+    {
+      "t": 39406.860327032,
+      "stage": "localized",
+      "pose": [
+        1.0018365549646548,
+        1.0034908745191409,
+        0.29961330270657927
+      ],
+      "source": "AMCL_map_to_base_footprint_SIMULATION"
+    },
+    {
+      "t": 39406.860672713,
+      "stage": "nav_goal",
+      "pose": [
+        4.0,
+        2.0,
+        0.0
+      ],
+      "purpose": "search:far_side",
+      "transport": "NavigateToPose_REAL_NAV2_SIMULATION_ONLY"
+    },
+    {
+      "t": 39449.88387477,
+      "stage": "nav_result",
+      "status": "succeeded",
+      "action_status": 4,
+      "xy_error_m": 0.11454617780277686,
+      "yaw_error_rad": 0.18837817108319843,
+      "observed_odom_distance_m": 3.122519768317793
+    },
+    {
+      "t": 39449.883881627,
+      "stage": "not_found",
+      "zone": "far_side"
+    },
+    {
+      "t": 39449.883885208,
+      "stage": "halt",
+      "reason": "target_not_found"
+    }
+  ],
+  "note": "Simulation results are never physical grasp/motion evidence.",
+  "planner": {
+    "source": "ollama",
+    "model": "gemma4:e4b",
+    "seconds": 3.52987176500028,
+    "output_tokens": 51
+  }
+}

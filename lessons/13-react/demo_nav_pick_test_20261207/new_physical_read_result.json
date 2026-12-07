@@ -1,0 +1,170 @@
+{
+  "samples": [
+    {
+      "host_time": 1796638991.2061985,
+      "firmware_millis": 1234212,
+      "connect_manipulator": 1,
+      "battery_v": 12.08,
+      "connect_wheels": 1,
+      "torque_wheels": 1,
+      "torque_joints": 1,
+      "present_ticks": [
+        3212,
+        707,
+        3532,
+        2512
+      ],
+      "gripper_tick": 2409,
+      "current_units": [
+        -1,
+        0,
+        0,
+        0
+      ],
+      "current_ma": [
+        -2.7,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "host_time": 1796638992.183736,
+      "firmware_millis": 1235200,
+      "connect_manipulator": 1,
+      "battery_v": 12.08,
+      "connect_wheels": 1,
+      "torque_wheels": 1,
+      "torque_joints": 1,
+      "present_ticks": [
+        3212,
+        707,
+        3532,
+        2512
+      ],
+      "gripper_tick": 2409,
+      "current_units": [
+        -1,
+        0,
+        0,
+        0
+      ],
+      "current_ma": [
+        -2.7,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "host_time": 1796638993.171843,
+      "firmware_millis": 1236188,
+      "connect_manipulator": 1,
+      "battery_v": 12.08,
+      "connect_wheels": 1,
+      "torque_wheels": 1,
+      "torque_joints": 1,
+      "present_ticks": [
+        3212,
+        707,
+        3532,
+        2512
+      ],
+      "gripper_tick": 2409,
+      "current_units": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "current_ma": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "host_time": 1796638994.160013,
+      "firmware_millis": 1237176,
+      "connect_manipulator": 1,
+      "battery_v": 12.09,
+      "connect_wheels": 1,
+      "torque_wheels": 1,
+      "torque_joints": 1,
+      "present_ticks": [
+        3212,
+        707,
+        3532,
+        2511
+      ],
+      "gripper_tick": 2409,
+      "current_units": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "current_ma": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "host_time": 1796638995.1481466,
+      "firmware_millis": 1238164,
+      "connect_manipulator": 1,
+      "battery_v": 12.09,
+      "connect_wheels": 1,
+      "torque_wheels": 1,
+      "torque_joints": 1,
+      "present_ticks": [
+        3212,
+        707,
+        3532,
+        2511
+      ],
+      "gripper_tick": 2409,
+      "current_units": [
+        -1,
+        0,
+        0,
+        0
+      ],
+      "current_ma": [
+        -2.7,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "read_calls": 75,
+  "write_calls": 0,
+  "cleanup_errors": [],
+  "verdict": "mailbox_alive",
+  "firmware_advancing": true,
+  "positions_identical": false,
+  "currents_identical": false,
+  "current_nonzero": true,
+  "peak_abs_current_ma": [
+    2.7,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "j2_j3_over_400ma": false,
+  "boot_id": "7407dcf6-9325-43ff-85cd-0d0c07623af9",
+  "actual_sdk_sources": {
+    "/home/pa23/waffle-mpx-lyrical/vendor/dynamixel_sdk/src/dynamixel_sdk/__init__.py": "03dfd07d4a094745e2747d733ac1239f3205c8403bcea34ac4560852069be928",
+    "/home/pa23/waffle-mpx-lyrical/vendor/dynamixel_sdk/src/dynamixel_sdk/packet_handler.py": "8ba41cbd2f3c7e701ae86b0b26b7f676fa46e5256bce3944591e6e9e8b65a8e4",
+    "/home/pa23/waffle-mpx-lyrical/vendor/dynamixel_sdk/src/dynamixel_sdk/port_handler.py": "95f77b12cd88d7d3584dd593df30a14a68cf9781074edc741b776211eac324f7",
+    "/home/pa23/waffle-mpx-lyrical/vendor/dynamixel_sdk/src/dynamixel_sdk/protocol2_packet_handler.py": "b67d515ec5c89c73ac9096e463253e1fb4e95f47f7a67bb598c709921ef97f3d"
+  },
+  "original_failed_call_preserved": true,
+  "original_budget_unchanged": true,
+  "operation": "separate_explicitly_reviewed_READ_after_import_failure",
+  "budget_claim": "/home/pa23/p3_demo_test_20261207/read_after_import_failure_7407dcf6-9325-43ff-85cd-0d0c07623af9.once"
+}

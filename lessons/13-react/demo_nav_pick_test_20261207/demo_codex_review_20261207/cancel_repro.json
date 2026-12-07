@@ -1,0 +1,15 @@
+[
+  {
+    "case": "late_accept_after_send_timeout",
+    "server_accepted_later": true,
+    "goal_handle": null,
+    "stop_packets": 5,
+    "claimed_stopped": true,
+    "cancel_requested": false
+  },
+  {
+    "case": "cancel_denied_no_result_future",
+    "claimed_stopped": true,
+    "goal_handle_cleared": true
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "simulation_only": true,
+  "map": "rooms simulation, NOT physical p3_A/B/C",
+  "zones": {
+    "entrance": [1.0, 1.0, 0.3],
+    "far_side": [4.0, 2.0, 0.0]
+  }
+}

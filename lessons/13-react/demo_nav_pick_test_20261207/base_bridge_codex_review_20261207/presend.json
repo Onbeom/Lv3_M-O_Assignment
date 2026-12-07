@@ -1,0 +1,7 @@
+{
+  "freshness_checks": 1,
+  "checked_before_expiry": true,
+  "request_sent_after_expiry": true,
+  "output_vx": 0.04,
+  "delay_after_expiry_ms": 20.09180599998217
+}

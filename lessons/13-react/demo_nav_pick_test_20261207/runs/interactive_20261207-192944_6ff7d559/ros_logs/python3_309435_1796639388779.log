@@ -1,0 +1,8 @@
+[INFO] [1796639388.842277911] [nav_bridge]: /nav_cmd_vel → /robot_task (dry=False) vx≤0.08 wz≤0.2
+[INFO] [1796639398.831337415] [nav_bridge]: 지표 {"cmds": 15, "sent": 14, "stops": 0, "stale_cmd": 0, "no_scan": 0, "tf_frozen": 0, "clamped": 0, "max_cmd_gap_ms": 100.2, "scan_age_ms_med": 1, "scan_age_ms_min": 0}
+[INFO] [1796639408.929216426] [nav_bridge]: 지표 {"cmds": 116, "sent": 115, "stops": 0, "stale_cmd": 0, "no_scan": 0, "tf_frozen": 0, "clamped": 0, "max_cmd_gap_ms": 104.5, "scan_age_ms_med": 1, "scan_age_ms_min": 0}
+[INFO] [1796639418.930535628] [nav_bridge]: 지표 {"cmds": 216, "sent": 215, "stops": 0, "stale_cmd": 0, "no_scan": 0, "tf_frozen": 0, "clamped": 0, "max_cmd_gap_ms": 104.5, "scan_age_ms_med": 1, "scan_age_ms_min": 0}
+[INFO] [1796639429.029262867] [nav_bridge]: 지표 {"cmds": 317, "sent": 316, "stops": 0, "stale_cmd": 0, "no_scan": 0, "tf_frozen": 0, "clamped": 0, "max_cmd_gap_ms": 104.5, "scan_age_ms_med": 1, "scan_age_ms_min": 0}
+[INFO] [1796639439.030692922] [nav_bridge]: 지표 {"cmds": 417, "sent": 416, "stops": 0, "stale_cmd": 0, "no_scan": 0, "tf_frozen": 0, "clamped": 0, "max_cmd_gap_ms": 104.5, "scan_age_ms_med": 1, "scan_age_ms_min": 0}
+[INFO] [1796639440.229325106] [nav_bridge]: 정지: Nav2 0 속도
+[INFO] [1796639441.329342407] [nav_bridge]: 종료 — stop 보냄. 지표 {"cmds": 432, "sent": 428, "stops": 1, "stale_cmd": 0, "no_scan": 0, "tf_frozen": 0, "clamped": 0, "max_cmd_gap_ms": 104.5}

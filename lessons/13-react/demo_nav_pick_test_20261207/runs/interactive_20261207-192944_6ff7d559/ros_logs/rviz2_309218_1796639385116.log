@@ -1,0 +1,14 @@
+[INFO] [1796639385.940866140] [rviz2]: Stereo is NOT SUPPORTED
+[INFO] [1796639385.940986393] [rviz2]: OpenGl version: 4.6 (GLSL 4.6)
+[INFO] [1796639386.028071075] [rviz2]: Stereo is NOT SUPPORTED
+[INFO] [1796639386.784058888] [rviz]: Message Filter dropping message: frame 'odom' at time 1796639386.180 for reason 'discarding message because the queue is full'
+[INFO] [1796639387.188578435] [rviz]: Message Filter dropping message: frame 'base_scan' at time 1796639386.183 for reason 'discarding message because the queue is full'
+[INFO] [1796639388.386929797] [rviz2]: Trying to create a map of size 300 x 250 using 1 swatches
+[INFO] [1796639389.297218325] [rviz]: Message Filter dropping message: frame 'odom' at time 1796639388.680 for reason 'discarding message because the queue is full'
+[INFO] [1796639389.835766420] [rviz]: Message Filter dropping message: frame 'base_scan' at time 1796639388.783 for reason 'discarding message because the queue is full'
+[INFO] [1796639391.835419109] [rviz]: Message Filter dropping message: frame 'odom' at time 1796639391.230 for reason 'discarding message because the queue is full'
+[INFO] [1796639392.385208675] [rviz]: Message Filter dropping message: frame 'base_scan' at time 1796639391.384 for reason 'discarding message because the queue is full'
+[INFO] [1796639394.386506449] [rviz]: Message Filter dropping message: frame 'odom' at time 1796639393.780 for reason 'discarding message because the queue is full'
+[INFO] [1796639403.231732773] [rviz]: Message Filter dropping message: frame 'odom' at time 1796639394.180 for reason 'the timestamp on the message is earlier than all the data in the transform cache'
+[INFO] [1796639403.731426465] [rviz]: Message Filter dropping message: frame 'base_scan' at time 1796639393.682 for reason 'the timestamp on the message is earlier than all the data in the transform cache'
+[INFO] [1796639441.290232145] [rclcpp]: signal_handler(signum=2)

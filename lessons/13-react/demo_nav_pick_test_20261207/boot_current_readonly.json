@@ -1,0 +1,57 @@
+{
+  "read_only": true,
+  "query_unix_s": 1796637853.1267521,
+  "boot_id": "7407dcf6-9325-43ff-85cd-0d0c07623af9",
+  "uptime": "80.19 238.01",
+  "device_links": {
+    "/dev/opencr": "/dev/ttyACM0",
+    "/dev/lidar": "/dev/ttyUSB0"
+  },
+  "files": {
+    "arm_poses.json": {
+      "size": 72,
+      "sha256": "380a1fafa7fc2efc9981e9f7aef84f82e5b76767da9c0fd8ab2ae36cb6999405",
+      "content": {
+        "_j1_front": 0.7563,
+        "_offsets": [
+          0.0245,
+          0.6243,
+          0.0276
+        ]
+      }
+    },
+    "p3_capture_runtime_v13l/start_capture_v2t.sh": {
+      "size": 754,
+      "sha256": "c5551dff9b37fa69b41303590d314d3a38b4a4db1451b6b6b0efb38d3d30e39b"
+    },
+    "p3_capture_runtime_v13l/capture_env_v2t.bash": {
+      "size": 588,
+      "sha256": "390b5c43f61aa305f49f48df2f86829d0f23248ee3c7d1c50130398e0112abd0"
+    },
+    "p3_capture_runtime_v13l/pi_capture.launch.py": {
+      "size": 3955,
+      "sha256": "6366a5ed16ecfac839ab0e573e2bf29a0f28e56d15d68fbf57575c032550ad38"
+    },
+    "p3_capture_runtime_v13l/pi_exec_cont.py": {
+      "size": 12836,
+      "sha256": "df5e4ec782aaa7b8a51bab4568076682f4644cbb24328d087f2889f2fdb7fc85"
+    },
+    "p3_capture_runtime_v13l/pi_arm_exec.py": {
+      "size": 19750,
+      "sha256": "6b3809ac94a543734e2685c9176bb194f61ad2b9590a36678760a72e2c16af5d"
+    },
+    "p3_capture_runtime_v13l/capture_profile.json": {
+      "size": 3700,
+      "sha256": "c7586c8fd0a3d176315638193fe6b45bc759f6d35deb3d41acbaf18a4c9539f2"
+    },
+    "p3_capture_overlay_v2t/install/p3_capture_hardware/lib/libp3_capture_hardware.so": {
+      "size": 765664,
+      "sha256": "ef05cb62c4161f8164d7a2f4e5d54d20e1c65fa124206cdc5804af5f8751cc51"
+    }
+  },
+  "processes": [],
+  "system_relevant_services": [],
+  "system_service_query_returncode": 0,
+  "user_relevant_services": [],
+  "user_service_query_returncode": 0
+}

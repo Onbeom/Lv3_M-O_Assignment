@@ -1,0 +1,9 @@
+[INFO] [launch]: All log files can be found below /home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/runs/20261207-150250_3bc11d1f/ros_logs/2026-12-07-15-02-51-175935-pa4-Legion-Pro-5-16IAX10-174755
+[INFO] [launch]: Default logging verbosity is set to INFO
+[ERROR] [launch]: Caught exception in launch (see debug for traceback): Context must be initialized a GuardCondition can be created
+Exception ignored in: <function Executor.__del__ at 0x74e32403e5c0>
+Traceback (most recent call last):
+  File "/opt/ros/lyrical/lib/python3.12/site-packages/rclpy/executors.py", line 344, in __del__
+    if self._sigint_gc is not None:
+       ^^^^^^^^^^^^^^^
+AttributeError: 'SingleThreadedExecutor' object has no attribute '_sigint_gc'

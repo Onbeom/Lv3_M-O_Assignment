@@ -1,0 +1,54 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Global Options:
+    Background Color: 35; 40; 48
+    Fixed Frame: map
+    Frame Rate: 20
+  Displays:
+    - Class: rviz_default_plugins/Map
+      Name: SIMULATION Map
+      Enabled: true
+      Topic:
+        Value: /map
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+      Alpha: 1
+      Color Scheme: map
+    - Class: rviz_default_plugins/Path
+      Name: REAL NAV2 computed path - SIMULATION
+      Enabled: true
+      Topic:
+        Value: /plan
+      Color: 45; 180; 250
+      Line Style: Lines
+      Line Width: 0.04
+    - Class: rviz_default_plugins/Marker
+      Name: SIMULATION robot only
+      Enabled: true
+      Topic:
+        Value: /demo_visual/robot
+    - Class: rviz_default_plugins/LaserScan
+      Name: SIMULATION LiDAR
+      Enabled: true
+      Topic:
+        Value: /scan
+        Reliability Policy: Best Effort
+      Size (m): 0.02
+      Color Transformer: FlatColor
+      Color: 255; 130; 50
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Angle: 0
+      Scale: 105
+      X: 3
+      Y: 2.5
+      Target Frame: map
+Window Geometry:
+  Width: 1100
+  Height: 800

@@ -1,0 +1,9 @@
+{
+  "one_second_gap_ready": false,
+  "new_point_three_second_window_ready": true,
+  "same_name_other_namespace_new_node_all_blocked": [
+    true,
+    true,
+    true
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "status": "visual_box_result",
+  "bbox": [
+    217,
+    356,
+    503,
+    456
+  ],
+  "details": {
+    "source": "ollama_visual_box",
+    "raw": {
+      "found": true,
+      "label": "pack",
+      "bbox": [
+        217,
+        356,
+        503,
+        456
+      ]
+    },
+    "semantic_accuracy_validated": false,
+    "confidence_calibrated": false
+  },
+  "seconds": 4.026968116999342,
+  "image": "observed_choco_last.png",
+  "depth_used": false,
+  "robot_commands_sent": 0
+}

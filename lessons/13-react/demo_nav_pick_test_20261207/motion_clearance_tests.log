@@ -1,0 +1,44 @@
+test_current_outside_safe_path_rejected (test_motion_clearance.Geometry.test_current_outside_safe_path_rejected) ... ok
+test_heading_turn_only_permitted_but_forward_rejected (test_motion_clearance.Geometry.test_heading_turn_only_permitted_but_forward_rejected) ... ok
+test_many_fractional_centres_match_exact_closed_cell_distance (test_motion_clearance.Geometry.test_many_fractional_centres_match_exact_closed_cell_distance) ... ok
+test_missing_measured_stop_bound_rejected (test_motion_clearance.Geometry.test_missing_measured_stop_bound_rejected) ... ok
+test_progress_backwards_rejected (test_motion_clearance.Geometry.test_progress_backwards_rejected) ... ok
+test_reviewer_fractional_cell_overlap (test_motion_clearance.Geometry.test_reviewer_fractional_cell_overlap) ... ok
+test_stopping_disk_independent_of_polyline (test_motion_clearance.Geometry.test_stopping_disk_independent_of_polyline) ... ok
+test_arm_movement_locks (test_live_gate.Gates.test_arm_movement_locks) ... ok
+test_duplicate_cannot_extend_zero (test_live_gate.Gates.test_duplicate_cannot_extend_zero) ... ok
+test_frame_change_locks (test_live_gate.Gates.test_frame_change_locks) ... ok
+test_gap_cannot_recover_from_one_sample (test_live_gate.Gates.test_gap_cannot_recover_from_one_sample) ... ERROR
+test_motion_resets_zero (test_live_gate.Gates.test_motion_resets_zero) ... ok
+test_path_blocks_outside (test_live_gate.Gates.test_path_blocks_outside) ... ok
+test_path_blocks_unknown (test_live_gate.Gates.test_path_blocks_unknown) ... ok
+test_path_clear (test_live_gate.Gates.test_path_clear) ... ok
+test_path_sweeps_between_endpoints (test_live_gate.Gates.test_path_sweeps_between_endpoints) ... ok
+test_zero_continuous (test_live_gate.Gates.test_zero_continuous) ... ok
+test_zero_expires (test_live_gate.Gates.test_zero_expires) ... ok
+test_zero_requires_source_after_stop (test_live_gate.Gates.test_zero_requires_source_after_stop) ... ok
+
+======================================================================
+ERROR: test_gap_cannot_recover_from_one_sample (test_live_gate.Gates.test_gap_cannot_recover_from_one_sample)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/live_gate_test.py", line 101, in inspect
+    if not 0<dt<=.35:raise ValueError('odom_generation_gap_or_reset')
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: odom_generation_gap_or_reset
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/test_live_gate.py", line 25, in test_gap_cannot_recover_from_one_sample
+    g.inspect(self.state(9),12.,12.02);self.assertFalse(g.zero_confirmed())
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/live_gate_test.py", line 112, in inspect
+    self.locked=True;self.zero=[];raise ValueError('motion_gate_unconfirmed_locked')
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: motion_gate_unconfirmed_locked
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.002s
+
+FAILED (errors=1)

@@ -1,0 +1,40 @@
+{
+  "resolution": 0.02,
+  "shape": [
+    250,
+    300
+  ],
+  "extent_m": [
+    6.0,
+    5.0
+  ],
+  "origin": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "start": [
+    1.0,
+    1.0,
+    0.3
+  ],
+  "goals": [
+    [
+      4.0,
+      2.05,
+      0.0
+    ],
+    [
+      4.0,
+      3.0,
+      1.57
+    ],
+    [
+      2.5,
+      4.2,
+      1.57
+    ]
+  ],
+  "connectivity": "conservative circumscribed disk, 4-neighbor",
+  "world_source_sha256": "e09dacf346a6540b31887b591c8e32f40a55c285bb66273a35c57c498b8d0bcc"
+}

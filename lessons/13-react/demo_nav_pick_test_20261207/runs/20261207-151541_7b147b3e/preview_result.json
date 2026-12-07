@@ -1,0 +1,28 @@
+{
+  "/nav_cmd_vel": 1,
+  "/cmd_vel": 0,
+  "/robot_task": 0,
+  "nav_output_subscribers": 0,
+  "simulation_only": true,
+  "domain": "77",
+  "nodes": [
+    "planner_server",
+    "global_costmap",
+    "transform_listener_impl_5c674ce0b260",
+    "map_server",
+    "lifecycle_manager_localization",
+    "velocity_smoother",
+    "lifecycle_manager_navigation",
+    "demo_isolated_preview_observer",
+    "amcl",
+    "controller_server",
+    "local_costmap",
+    "transform_listener_impl_796fdc025cc0",
+    "bt_navigator",
+    "bt_navigator_navigate_to_pose_rclcpp_node",
+    "bt_navigator_navigate_through_poses_rclcpp_node",
+    "waypoint_follower",
+    "behavior_server"
+  ],
+  "passed": true
+}

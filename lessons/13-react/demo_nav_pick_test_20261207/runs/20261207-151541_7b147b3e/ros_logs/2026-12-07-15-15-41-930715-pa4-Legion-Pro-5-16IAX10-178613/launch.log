@@ -1,0 +1,32 @@
+1796624141.9312251 [INFO] [launch]: All log files can be found below /home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/runs/20261207-151541_7b147b3e/ros_logs/2026-12-07-15-15-41-930715-pa4-Legion-Pro-5-16IAX10-178613
+1796624141.9312940 [INFO] [launch]: Default logging verbosity is set to INFO
+1796624146.1308589 [INFO] [map_server-1]: process started with pid [178887]
+1796624146.1309674 [INFO] [amcl-2]: process started with pid [178888]
+1796624146.1310065 [INFO] [lifecycle_manager-3]: process started with pid [178889]
+1796624146.1310377 [INFO] [controller_server-4]: process started with pid [178890]
+1796624146.1310635 [INFO] [planner_server-5]: process started with pid [178891]
+1796624146.1310878 [INFO] [behavior_server-6]: process started with pid [178892]
+1796624146.1311107 [INFO] [bt_navigator-7]: process started with pid [178899]
+1796624146.1311319 [INFO] [waypoint_follower-8]: process started with pid [178900]
+1796624146.1311526 [INFO] [velocity_smoother-9]: process started with pid [178905]
+1796624146.1311736 [INFO] [lifecycle_manager-10]: process started with pid [178906]
+1796624146.6572964 [WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+1796624146.6601524 [INFO] [lifecycle_manager-10]: sending signal 'SIGINT' to process[lifecycle_manager-10]
+1796624146.6605392 [INFO] [velocity_smoother-9]: sending signal 'SIGINT' to process[velocity_smoother-9]
+1796624146.6608527 [INFO] [waypoint_follower-8]: sending signal 'SIGINT' to process[waypoint_follower-8]
+1796624146.6611450 [INFO] [bt_navigator-7]: sending signal 'SIGINT' to process[bt_navigator-7]
+1796624146.6614351 [INFO] [behavior_server-6]: sending signal 'SIGINT' to process[behavior_server-6]
+1796624146.6618001 [INFO] [planner_server-5]: sending signal 'SIGINT' to process[planner_server-5]
+1796624146.6620784 [INFO] [controller_server-4]: sending signal 'SIGINT' to process[controller_server-4]
+1796624146.6623526 [INFO] [lifecycle_manager-3]: sending signal 'SIGINT' to process[lifecycle_manager-3]
+1796624146.6626325 [INFO] [amcl-2]: sending signal 'SIGINT' to process[amcl-2]
+1796624146.6630185 [INFO] [map_server-1]: sending signal 'SIGINT' to process[map_server-1]
+1796624146.6630909 [ERROR] [velocity_smoother-9]: process has died [pid 178905, exit code -2, cmd '/opt/ros/lyrical/lib/nav2_velocity_smoother/velocity_smoother --ros-args -r __node:=velocity_smoother -p use_sim_time:=False --params-file /tmp/launch_params_a4ph7lch -r cmd_vel:=cmd_vel_nav -r cmd_vel_smoothed:=/nav_cmd_vel'].
+1796624146.6647022 [ERROR] [controller_server-4]: process has died [pid 178890, exit code -2, cmd '/opt/ros/lyrical/lib/nav2_controller/controller_server --ros-args -p use_sim_time:=False --params-file /tmp/launch_params_a4ph7lch -r cmd_vel:=cmd_vel_nav'].
+1796624147.6924012 [INFO] [behavior_server-6]: process has finished cleanly [pid 178892]
+1796624147.6936665 [INFO] [amcl-2]: process has finished cleanly [pid 178888]
+1796624147.7020137 [INFO] [lifecycle_manager-3]: process has finished cleanly [pid 178889]
+1796624147.7038541 [INFO] [waypoint_follower-8]: process has finished cleanly [pid 178900]
+1796624147.7260613 [INFO] [planner_server-5]: process has finished cleanly [pid 178891]
+1796624147.7318828 [INFO] [bt_navigator-7]: process has finished cleanly [pid 178899]
+1796624147.7840223 [INFO] [map_server-1]: process has finished cleanly [pid 178887]

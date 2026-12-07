@@ -1,0 +1,39 @@
+[INFO] [1796622007.420537653] [bt_navigator]: 
+	bt_navigator lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1796622007.422764903] [bt_navigator]: Creating
+[INFO] [1796622007.623537488] [bt_navigator]: Configuring
+[INFO] [1796622007.628257728] [bt_navigator]: Creating navigator id navigate_to_pose of type nav2_bt_navigator::NavigateToPoseNavigator
+[INFO] [1796622007.631647890] [bt_navigator]: Error_code parameters were set to: backup compute_path follow_path nav_thru_poses nav_to_pose smoother spin wait
+[INFO] [1796622007.640221740] [bt_navigator_navigate_to_pose_rclcpp_node]: 
+	bt_navigator_navigate_to_pose_rclcpp_node lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1796622007.695497202] [bt_navigator]: Creating navigator id navigate_through_poses of type nav2_bt_navigator::NavigateThroughPosesNavigator
+[INFO] [1796622007.702102053] [bt_navigator]: Error_code parameters were set to: backup compute_path follow_path nav_thru_poses nav_to_pose smoother spin wait
+[INFO] [1796622007.714808115] [bt_navigator_navigate_through_poses_rclcpp_node]: 
+	bt_navigator_navigate_through_poses_rclcpp_node lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1796622012.793614874] [bt_navigator]: Activating
+[INFO] [1796622012.822870170] [bt_navigator]: Created BT from ID: NavigateToPoseWReplanningAndRecovery
+[INFO] [1796622012.844002287] [bt_navigator]: Created BT from ID: NavigateThroughPosesWReplanningAndRecovery
+[INFO] [1796622012.844478264] [bt_navigator]: Creating bond (bt_navigator) to lifecycle manager.
+[INFO] [1796622012.855506700] [bt_navigator]: Begin navigating from current location (1.00, 1.00) to (1.00, 1.00)
+[INFO] [1796622012.876899843] [bt_navigator]: Goal succeeded
+[INFO] [1796622012.905256755] [bt_navigator]: Begin navigating from current location (1.00, 1.00) to (4.00, 2.00)
+[INFO] [1796622054.945891101] [bt_navigator]: Goal succeeded
+[INFO] [1796622054.955206222] [bt_navigator]: Begin navigating from current location (3.89, 2.03) to (4.40, 2.01)
+[INFO] [1796622063.195860680] [bt_navigator]: Goal succeeded
+[INFO] [1796622063.690007565] [rclcpp]: signal_handler(signum=2)
+[INFO] [1796622063.690040854] [bt_navigator]: Running Nav2 LifecycleNode rcl preshutdown (bt_navigator)
+[INFO] [1796622063.690074952] [bt_navigator]: Deactivating
+[INFO] [1796622063.690086568] [bt_navigator]: Destroying bond (bt_navigator) to lifecycle manager.
+[INFO] [1796622063.940873175] [bt_navigator]: Cleaning up
+[INFO] [1796622063.971984328] [bt_navigator_navigate_to_pose_rclcpp_node]: Destroying
+[WARN] [1796622063.972013371] [rclcpp_lifecycle]: LifecycleNode is not shut down: Node still in state(1) in destructor
+[INFO] [1796622064.037325631] [bt_navigator_navigate_through_poses_rclcpp_node]: Destroying
+[WARN] [1796622064.037353178] [rclcpp_lifecycle]: LifecycleNode is not shut down: Node still in state(1) in destructor
+[INFO] [1796622064.058309960] [bt_navigator]: Completed Cleaning up
+[INFO] [1796622064.058331796] [bt_navigator]: Destroying bond (bt_navigator) to lifecycle manager.
