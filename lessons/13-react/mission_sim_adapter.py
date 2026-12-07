@@ -376,7 +376,7 @@ class MissionSimExecutor:
             self.last_scan = self.w.t; beams = self.w.lidar(); self.ev.lidar_beams(self.w.t, beams, True)
             self.s.last_beams = beams; self.s.lidar_free = {C._cell(c) for c in C.check_beams(beams)[2]}   # 마스크 밖 유효 빔의 free 칸
         if p is not None:
-            self.ev.traversed(G.cell_of(*p[:2]), self.w.t)
+            for c in sorted(BG.body_cells(p, BG.body_shrink(POSE_UNC, YAW_UNC))): self.ev.traversed(c, self.w.t)   # L3-49 K2-b (ii): trace = 줄여 칠한 차체 상자 칸
             if self.m and self.m.state in ('approaching', 'pick_planning', 'picking', 'place_planning', 'placing'): self.event('pose_observation', xy=list(p[:2]), actual_observation=True, stamp=self.w.t)
             else: self.led.stamp = self.w.t
         if mission and self.m: self.need(self.m.handle({'kind': 'tick'}))
@@ -467,7 +467,7 @@ class MissionSimExecutor:
         L = self.s.last_look; p = self.led.last_pose; now = self.w.t
         if L is None or not L.valid(p, 0):
             self.raw.mark('base_gate_f3', action='wait', reason='look_void'); return False
-        ok, Lb = self.s.bg.reverse_path_valid(p, now, POSE_UNC); free = set(self.s.lidar_free)
+        ok, Lb = self.s.bg.reverse_path_valid(p, now, POSE_UNC, YAW_UNC); free = set(self.s.lidar_free)
         d = L.decide(now, p, 0, POSE_UNC, lambda c: c in free, ok)
         self.raw.mark('base_gate_f3', action=d['action'], reason=d['reason'], distance_m=d['distance_m'], path_m=round(Lb, 4), path_valid=ok)
         if d['action'] != 'reverse': return False
@@ -492,7 +492,7 @@ class MissionSimExecutor:
         if not self.s.fixture.get('diag_start_operator_observed') or self.s.seeded: return
         self.s.seeded = True; p = self.led.last_pose; c, s_ = math.cos(p[2]), math.sin(p[2])
         area = {G.cell_of(p[0] + c * x - s_ * y, p[1] + s_ * x + c * y) for x, y in D2.front_rect_cells()} | G.outline_cells(self.led.gate.poly, p, DIAG_START_PAD_M)
-        miss = sorted(area - set(self.ev.seen) - BG.body_cells(p))
+        miss = sorted(area - set(self.ev.seen) - BG.body_cells(p, BG.body_shrink(POSE_UNC, YAW_UNC)))     # K2-a: 게이트와 같은 줄인 차체 칸
         self.ev.set_heading_unc(self.w.t, YAW_UNC)
         self.ev.camera_floor([(m, .3) for m in miss], self.w.t, REVISION, True, True, CONTRACT, POSE_UNC)
         self.raw.mark('diag_start_seed', cells=len(miss), note='diagnostic only: operator-observed start area, not camera evidence')

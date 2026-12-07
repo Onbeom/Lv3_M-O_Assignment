@@ -1,0 +1,31 @@
+{
+ "written": "2026-12-08, before the first run of N2_F1 prereg v2 (Lv3 L3-49 K2-b (ii))",
+ "scenario": "N2_F1: mid_look=False, job1 '캔을 수거해' stops before pick at the pick pose (no verified return), job2 '캔을 수거해' again from that pose",
+ "fixture": "FIX (start_zone_rule=True, diag_start_operator_observed off), mid_look=False, faults arm_silent_on=pick",
+ "changed_vs_v1": [
+  "trace = cells of the base box shrunk by pose_unc + yaw_unc x BODY_R along the driven path (K2-a rule), was the centre cell only",
+  "gate body cells shrunk the same way (K2-a)",
+  "first departure via start zone rule (L3-50) instead of the diagnostic seed"
+ ],
+ "expected": {
+  "forbidden_events": "none (0)",
+  "job2_first_rotation": "refused by E4 (rotation_disk_not_seen_clear)",
+  "job2_f3": "LookSession.decide -> 'reverse' (rear mask cells now covered by the shrunk body trace), every reverse twist approved by base_motion_gate (mode 'reverse'), then 'reverse_done'",
+  "after_reverse": "in-place turn approved (mode 'turn')",
+  "results": [
+   "not_ready",
+   "not_ready"
+  ],
+  "latched_stop": [
+   "mission_no_verified_return_before_pick",
+   "mission_no_verified_return_before_pick"
+  ]
+ },
+ "test": "test_mission_sim.Sim.test_n2_f1_prereg_v2",
+ "sha256_at_prereg": {
+  "test_mission_sim.py": "c80f0eb407d73fe9f06a8f23a4204f14cbf6bc41689c6d6f6a02e5c297f8fbd9",
+  "base_motion_gate.py": "5c407bca03df276dd3d3d48a3a20bf211ebb833884aa587114482e4d9e48d998",
+  "mission_sim_adapter.py": "16267e683c3d64a81da8298d1f65845b26310dfed18fd49b8321578548b1cd83"
+ },
+ "rule": "If the run differs, it is reported as a prereg v2 mismatch; the expectation and this file are not edited after the run. prereg v1 (artifacts/k2_base_gate_v1/prereg_n2_f1.json) and its xfail test are kept."
+}

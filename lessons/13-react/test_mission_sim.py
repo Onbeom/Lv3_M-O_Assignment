@@ -179,6 +179,30 @@ class Sim(unittest.TestCase):
         modes = [m['mode'] for m in self.mark('base_gate')]; self.assertIn('reverse', modes)
         self.assertIn('turn', modes[modes.index('reverse'):])
 
+    def test_n2_f1_v2_observed(self):
+        """K2-b run1 관측(2026-12-08, prereg v2 불일치): 최소 후진 .15 m 통로의 라이다 그림자 칸 중 |y| .10~.175 m 칸은 줄여 칠한
+        차체 trace(±.119 m) 밖이고 이번 둘러보기에도 안 보여 F3 = look(rear_unseen) → 정지 대기. 물품 충돌 0·금지 사건 0."""
+        self.go('N2_F1_v2_obs', [utt(.3, '캔을 수거해'), utt(1.5, '네'), utt(45., '캔을 수거해'), utt(46., '네')], ('[작업 #2 끝]', 1),
+                faults=dict(arm_silent_on='pick'), fixture=dict(FIX, mid_look=False))
+        self.assertEqual(self.results(), ['not_ready', 'not_ready'])
+        self.assertEqual([m['reason'] for m in self.mark('latched_stop')], ['mission_no_verified_return_before_pick', 'base_gate_rotation_disk_not_seen_clear'])
+        f3 = self.mark('base_gate_f3'); self.assertEqual((f3[0]['action'], f3[0]['reason'], f3[0]['path_valid']), ('look', 'rear_unseen', True))
+        self.assertNotIn('reverse', [m['mode'] for m in self.mark('base_gate')])
+
+    @unittest.expectedFailure
+    def test_n2_f1_prereg_v2(self):
+        """K2-b (ii) prereg v2(L3-49, 실행 전 기록 artifacts/k2a_body_v1/prereg_n2_f1_v2.json, 수정 금지): trace = 줄여 칠한 차체 상자
+        칸(K2-a 규칙), fixture = FIX(출발 구역 규칙, 진단 입력 끔), mid_look 없음. 기대: F3 후진 → 회전, 두 작업 모두 집기 전 정지.
+        run1(12-08) 불일치 → expectedFailure(기대 본문은 고치지 않음, 관측은 test_n2_f1_v2_observed)."""
+        self.go('N2_F1_v2', [utt(.3, '캔을 수거해'), utt(1.5, '네'), utt(45., '캔을 수거해'), utt(46., '네')], ('[작업 #2 끝]', 1),
+                faults=dict(arm_silent_on='pick'), fixture=dict(FIX, mid_look=False))
+        self.assertEqual(self.results(), ['not_ready', 'not_ready'])
+        self.assertEqual([m['reason'] for m in self.mark('latched_stop')], ['mission_no_verified_return_before_pick'] * 2)
+        ref = self.mark('base_gate_refused'); self.assertEqual(ref[0]['reason'], 'rotation_disk_not_seen_clear')
+        self.assertEqual([m['action'] for m in self.mark('base_gate_f3')][:2], ['reverse', 'reverse_done'])
+        modes = [m['mode'] for m in self.mark('base_gate')]; self.assertIn('reverse', modes)
+        self.assertIn('turn', modes[modes.index('reverse'):])
+
     def test_k2_s0_strict_cold_start(self):
         """L3-47 K2 엄격 계약(진단 입력 없음): 첫 출발 자리에서 E1 첫 줄(차체 앞 끝 .069에 걸친 칸)은 정지 상태 어떤 j1으로도 안 보여
         출발이 거부된다. 움직이는 바퀴 출력 0, 금지 사건 0."""

@@ -18,6 +18,12 @@ Rules (each has a test in test_base_motion_gate.py):
     base box at the current pose or at any earlier consumed pose of this map revision (the base itself occupied them;
     same 'no new item on a known-clear cell' assumption as seen_clear and as the traversed-cell rule of L3-33 sec.3),
     minus camera objects / placed / reserved / lidar obstacles. The target item is never exempt except in B5.
+    K2-a (Lv3 L3-49): the base box is first SHRUNK by body_shrink = pose_unc + yaw_unc x BODY_R (BODY_R = corner radius)
+    and only cells fully inside the shrunk box count (straddling cells never). The remembered cells are dropped on map
+    revision change, evidence stop (localisation jump, contract change, D1..D4) and stay subject to later object / lidar
+    evidence. Under-body gap (one line, nominal): URDF collision box bottom BODY_UNDER_GAP_M = .010 m < smallest
+    uncrushed item dimension MIN_ITEM_DIM_M = .037 m (chocoemong 37 mm face), so an uncrushed item cannot sit under the
+    base unseen. NOT measured; a crushed item thinner than .010 m is not covered (same premise as seen_clear).
  B3 (P2) front blind band per arm pose: FRONT_BLIND maps an arm pose to its E1 rectangle. Only drive_v2 has one. Any
     other arm pose (or an unknown one) -> no empty-hand motion at all (forward, turn or reverse: the outline itself is
     only approved for drive_v2 / carry).
@@ -52,6 +58,9 @@ T_STOP_S = POSE_GAP_S + STOP_LATENCY_S          # .7 s nominal (B5 POSE_GAP / B6
 V_MAX, W_MAX = G.CARRY_V_MAX, G.CARRY_W_MAX      # .08 m/s, .20 rad/s (AGENTS)
 V_REVERSE_MAX = .08                              # look_around_rules_v1.V_REVERSE
 BODY_BOX = (-.197, .069, -.133, .133)            # URDF r6_nominal_v1 base_link collision box (x0, x1, y0, y1)
+BODY_R = max(math.hypot(x, y) for x in BODY_BOX[:2] for y in BODY_BOX[2:])   # .2377 m corner radius
+BODY_UNDER_GAP_M = .010                          # URDF base_link collision box bottom above the floor (nominal, not measured)
+MIN_ITEM_DIM_M = .037                            # smallest uncrushed item dimension (chocoemong 118x50x37, AGENTS)
 OUTLINE_FRONT_X = .135048386                     # E1v2p extent x max (pad incl.)
 TARGET_MARGIN_M = .02                            # L3-25 D2 / L3-47 G-B (i): only in the approved final straight
 PERCEPTION_ERR_M = .010                          # L3-23 bound (synthetic fixture, NOT real D435; B1 measurement)
@@ -84,9 +93,19 @@ def generation(ev, rule=None):
     return hashlib.sha256(json.dumps(h, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
-def body_cells(pose):
-    """Map cells lying fully inside the URDF base box at `pose` (all four corners inside)."""
-    x0, x1, y0, y1 = BODY_BOX; px, py, a = pose; c, s = math.cos(a), math.sin(a); R = C.RES_M; out = set()
+def body_shrink(pose_unc, yaw_unc):
+    """K2-a: how much the base box is shrunk on every side before painting (position + heading x corner radius)."""
+    if not (_num(pose_unc) and pose_unc >= 0 and _num(yaw_unc) and yaw_unc >= 0): return None
+    return pose_unc + yaw_unc * BODY_R
+
+
+def body_cells(pose, shrink=0.):
+    """Map cells lying fully inside the URDF base box shrunk by `shrink` on every side at `pose` (all four corners inside).
+    shrink None (unknown uncertainty) -> no cells."""
+    if shrink is None or not (_num(shrink) and shrink >= 0): return set()
+    x0, x1, y0, y1 = BODY_BOX; x0, x1, y0, y1 = x0 + shrink, x1 - shrink, y0 + shrink, y1 - shrink
+    if x0 >= x1 or y0 >= y1: return set()
+    px, py, a = pose; c, s = math.cos(a), math.sin(a); R = C.RES_M; out = set()
     xs = [px + c * x - s * y for x in (x0, x1) for y in (y0, y1)]; ys = [py + s * x + c * y for x in (x0, x1) for y in (y0, y1)]
     for i in range(math.floor(min(xs) / R), math.floor(max(xs) / R) + 1):
         for j in range(math.floor(min(ys) / R), math.floor(max(ys) / R) + 1):
@@ -174,7 +193,7 @@ class BaseMotionGate:
         else:
             raise Refused('load_state_unknown')
         gen = self.gen(); aid = approval_id(v, w, tick_no, gen)
-        self.pending = dict(id=aid, v=float(v), w=float(w), tick=tick_no, gen=gen, mode=mode, pose=pose)
+        self.pending = dict(id=aid, v=float(v), w=float(w), tick=tick_no, gen=gen, mode=mode, pose=pose, shrink=body_shrink(pose_unc, yaw_unc))
         rule = terms.pop('rule', None) if isinstance(terms, dict) else None
         rule = rule or dict(rule_cells_used=0, rule_rev=None, rule_source=None)
         return dict(ok=True, id=aid, gen=gen, mode=mode, tick=tick_no, terms=terms, **rule)
@@ -193,7 +212,7 @@ class BaseMotionGate:
         oy = self.ev.obs_heading_term(cc)
         if oy is None: raise Refused('observation_heading_unknown')
         uo = max((u for _, u in self.ev.seen.values()), default=0.)
-        base = cc | self._body_usable(pose); ru = self._rule_usable(False)
+        base = cc | self._body_usable(pose, body_shrink(pose_unc, yaw_unc)); ru = self._rule_usable(False)
         usable = base | ru
         t = self.terms(pose_unc, yaw_unc, uo, oy, v, w)
         c, s = math.cos(pose[2]), math.sin(pose[2])
@@ -233,9 +252,10 @@ class BaseMotionGate:
         if self.rule is None: return set()
         return self.rule.usable(self.ev, held)
 
-    def _body_usable(self, pose):
+    def _body_usable(self, pose, shrink):
         if self.ev.revision != self._rev or self.ev.stopped: self.body_hist = set(); self._rev = self.ev.revision
-        out = (body_cells(pose) | self.body_hist) - set(self.ev.blocked) - set(self.ev.lidar)
+        if self.ev.stopped or shrink is None: return set()
+        out = (body_cells(pose, shrink) | self.body_hist) - set(self.ev.blocked) - set(self.ev.lidar)
         for x in list(self.ev.placed.values()) + list(self.ev.reserved.values()): out -= x
         return out
 
@@ -270,7 +290,9 @@ class BaseMotionGate:
         if not (_num(v) and _num(w)) or float(v) != p['v'] or float(w) != p['w'] or tick_no != p['tick']: return False
         if self.gen() != p['gen'] or approval_id(v, w, tick_no, p['gen']) != aid: return False
         self.used[aid] = tick_no; self.used = {k: t for k, t in self.used.items() if t >= tick_no - PRUNE_S / self.tick_s}
-        self.log.append((tick_no, aid, p['v'], p['w'], p['mode'])); self.body_hist |= body_cells(p['pose'])
+        self.log.append((tick_no, aid, p['v'], p['w'], p['mode']))
+        if self.ev.revision != self._rev or self.ev.stopped: self.body_hist = set(); self._rev = self.ev.revision
+        if not self.ev.stopped: self.body_hist |= body_cells(p['pose'], p['shrink'])
         kind = 'turn' if p['v'] == 0 else ('reverse' if p['v'] < 0 else 'forward')
         if kind == 'forward' and p['w'] == 0:                 # a stop / slow-down inside one straight keeps its start
             if self.straight is None or abs(G.wrap(p['pose'][2] - self.straight[1])) > G.START_TOL_RAD: self.straight = (p['pose'], p['pose'][2])
@@ -284,7 +306,7 @@ class BaseMotionGate:
         self.pending = None
         if self.prev != 'stop': self.prev = 'stop'
 
-    def reverse_path_valid(self, pose, now, pose_unc):
+    def reverse_path_valid(self, pose, now, pose_unc, yaw_unc=None):
         """F3 input: the forward straight driven since the last turn ends at `pose`, and every cell of the outline swept
         back along it is usable now. -> (valid, length_m)."""
         if self.straight is None: return False, 0.
@@ -295,5 +317,5 @@ class BaseMotionGate:
         if L < C.RES_M or abs(lat) > G.START_TOL_M: return False, 0.
         try: cc = self.ev.carry_cells(now, pose_unc)
         except C.StopOperation: return False, 0.
-        usable = cc | self._body_usable(pose) | self._rule_usable(False)       # F3 reverse is empty hand only (B4)
+        usable = cc | self._body_usable(pose, body_shrink(pose_unc, yaw_unc)) | self._rule_usable(False)   # F3 reverse is empty hand only (B4); yaw unknown -> no body cells
         return (not (G.swept_cells(self.poly, [pose, (p0[0], p0[1], hd)], 0.) - usable)), L
