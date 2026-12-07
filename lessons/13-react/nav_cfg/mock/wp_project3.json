@@ -1,0 +1,6 @@
+{"map": "project3 (받침대·수거함 포함)", "waypoints": [
+ {"name": "space3", "x": 3.35, "y": 0.75, "yaw_deg": 0},
+ {"name": "bin_can", "x": 0.65, "y": 2.90, "yaw_deg": 180},
+ {"name": "space1", "x": 1.10, "y": 5.65, "yaw_deg": 180},
+ {"name": "space2", "x": 3.73, "y": 5.10, "yaw_deg": 90},
+ {"name": "start", "x": 0.55, "y": 0.55, "yaw_deg": 0}]}

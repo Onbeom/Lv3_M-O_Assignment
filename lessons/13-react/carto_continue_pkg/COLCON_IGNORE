@@ -1,0 +1,1 @@
+# 저장소 루트 colcon build에서 제외(이어 그리기용 노드는 ~/carto_continue_ws에서 따로 빌드 — carto_continue.launch.py 설명 참고)

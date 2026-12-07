@@ -1,0 +1,380 @@
+# 실험본(2026-12-01, 채택 안 함): MPPI + Smac 2D + inf_is_valid. 공통 맵 모의에서도 1/5, 두 방 세계에선 기본판보다 나빠짐(느림·복구 잦음·시한 초과). 기본판은 nav2_lab_params.yaml
+# Nav2 설정 — 실습실 지도(~/lab_map2) 위 경유점 이동 (PC, nav2_lab.launch.py가 사용)
+#
+# 지켜야 할 것(STATUS.md 사용자 결정):
+#  - PC는 /cmd_vel을 내지 않음 → Nav2 최종 속도는 /nav_cmd_vel(launch에서 remap) → nav_bridge.py가
+#    /robot_task {"action":"twist"}로 Pi pi_exec_cont.py에 전달(Pi가 자기 시계로 /cmd_vel 발행, 전·후방 라이다 정지).
+#  - 속도: 전진 0.08 m/s(Pi 상한 0.10), 회전 0.20 rad/s(라이다 한 스캔 사이 약 1.1°, 사용자 확정 2026-11-30).
+#  - 몸 필터: 라이다 0.23 m 안(차체·팔)은 장애물로 안 찍음(Pi self_filter 0.22와 같은 뜻).
+#  - 몸: footprint 다각형(앞 0.125·뒤 0.205·폭 0.32 m, 원 아님).
+#  - 프레임: base_footprint(모의 세계에는 base_link가 없음). Pi·PC 시계 차이·Wi-Fi 지연 → TF 허용 0.5~1.0 s.
+
+amcl:
+  ros__parameters:
+    base_frame_id: "base_footprint"
+    global_frame_id: "map"
+    odom_frame_id: "odom"
+    scan_topic: scan
+    robot_model_type: "nav2_amcl::DifferentialMotionModel"
+    # Pi odom은 약 3 Hz·Wi-Fi 지연 → 오도메트리 잡음을 기본보다 크게
+    alpha1: 0.3
+    alpha2: 0.3
+    alpha3: 0.3
+    alpha4: 0.3
+    alpha5: 0.2
+    laser_model_type: "likelihood_field"
+    laser_min_range: 0.23
+    laser_max_range: 3.5
+    laser_likelihood_max_dist: 2.0
+    max_beams: 90
+    min_particles: 300
+    max_particles: 2000
+    pf_err: 0.05
+    pf_z: 0.99
+    resample_interval: 1
+    recovery_alpha_fast: 0.0
+    recovery_alpha_slow: 0.0
+    sigma_hit: 0.2
+    z_hit: 0.5
+    z_max: 0.05
+    z_rand: 0.5
+    z_short: 0.05
+    lambda_short: 0.1
+    do_beamskip: false
+    beam_skip_distance: 0.5
+    beam_skip_error_threshold: 0.9
+    beam_skip_threshold: 0.3
+    update_min_d: 0.10
+    update_min_a: 0.10
+    save_pose_rate: 0.5
+    tf_broadcast: true
+    transform_tolerance: 1.0
+    random_seed: -1
+    introspection_mode: "disabled"
+
+map_server:
+  ros__parameters:
+    introspection_mode: "disabled"
+
+bt_navigator:
+  ros__parameters:
+    global_frame: map
+    robot_base_frame: base_footprint
+    odom_topic: odom
+    transform_tolerance: 1.0
+    bt_loop_duration: 10
+    filter_duration: 0.3
+    default_server_timeout: 20
+    default_cancel_timeout: 50
+    wait_for_service_timeout: 1000
+    introspection_mode: "disabled"
+    navigators: ["navigate_to_pose", "navigate_through_poses"]
+    navigate_to_pose:
+      plugin: "nav2_bt_navigator::NavigateToPoseNavigator"
+      enable_groot_monitoring: false
+      groot_server_port: 1667
+      search_window: 2.0
+    navigate_through_poses:
+      plugin: "nav2_bt_navigator::NavigateThroughPosesNavigator"
+      enable_groot_monitoring: false
+      groot_server_port: 1669
+      search_window: 2.0
+    bt_search_directories:
+      - $(find-pkg-share nav2_bt_navigator)/behavior_trees
+    error_code_name_prefixes:
+      - backup
+      - compute_path
+      - follow_path
+      - nav_thru_poses
+      - nav_to_pose
+      - smoother
+      - spin
+      - wait
+
+controller_server:
+  ros__parameters:
+    controller_frequency: 10.0          # Pi odom 약 3 Hz·명령→움직임 약 0.28 s라 20 Hz는 의미 없음
+    costmap_update_timeout: 0.30
+    min_x_velocity_threshold: 0.001
+    min_y_velocity_threshold: 0.5
+    min_theta_velocity_threshold: 0.001
+    failure_tolerance: 0.5
+    progress_checker_plugins: ["progress_checker"]
+    goal_checker_plugins: ["general_goal_checker"]
+    controller_plugins: ["FollowPath"]
+    path_handler_plugins: ["PathHandler"]
+    use_realtime_priority: false
+    speed_limit_topic: "speed_limit"
+    progress_checker:
+      plugin: "nav2_controller::SimpleProgressChecker"
+      # 0.20 rad/s로 180° 제자리 회전 = 약 16 s → 기본(0.5 m/10 s)이면 회전 중 '진행 없음' 실패
+      required_movement_radius: 0.20
+      movement_time_allowance: 25.0
+    general_goal_checker:
+      stateful: true
+      plugin: "nav2_controller::SimpleGoalChecker"
+      xy_goal_tolerance: 0.12
+      yaw_goal_tolerance: 0.20            # 약 11°
+      path_length_tolerance: 1.0
+    PathHandler:
+      plugin: "nav2_controller::FeasiblePathHandler"
+      prune_distance: 1.5
+      enforce_path_inversion: false
+      enforce_path_rotation: false
+      inversion_xy_tolerance: 0.2
+      inversion_yaw_tolerance: 0.4
+      minimum_rotation_angle: 0.785
+      reject_unit_path: false
+    # 컨트롤러: MPPI(Nav2 기본). 처음엔 RotationShim+RPP였는데 공통 맵 모의(좁은 통로 0.63~0.75 m)에서 RPP가
+    # 모퉁이마다 '충돌 예상'으로 멈춰 포기 반복(12-01) → 차체 다각형으로 비용을 매겨 비켜 가는 MPPI로.
+    # 속도 상한은 사용자 결정(전진 0.08, 회전 0.20), 후진은 0.05까지만(Pi 후방 정지 0.30 있음).
+    FollowPath:
+      plugin: "nav2_mppi_controller::MPPIController"
+      time_steps: 60
+      model_dt: 0.1                     # controller_frequency 10 Hz와 같게
+      batch_size: 2000
+      iteration_count: 1
+      temperature: 0.3
+      gamma: 0.015
+      vx_max: 0.08
+      vx_min: -0.05
+      vy_max: 0.0
+      wz_max: 0.20
+      ax_max: 0.5
+      ax_min: -0.5
+      ay_max: 0.0
+      ay_min: 0.0
+      az_max: 1.0
+      vx_std: 0.04
+      vy_std: 0.0
+      wz_std: 0.12
+      model_delay_vx: 0.0
+      model_delay_vy: 0.0
+      model_delay_wz: 0.0
+      open_loop: false
+      visualize: true
+      publish_optimal_trajectory: true
+      regenerate_noises: true
+      motion_model: "diff_drive"
+      diff_drive:
+        plugin: "mppi::DiffDriveMotionModel"
+      TrajectoryVisualizer:
+        trajectory_step: 5
+        time_step: 3
+      TrajectoryValidator:
+        plugin: "mppi::DefaultOptimalTrajectoryValidator"
+        collision_lookahead_time: 2.0
+        consider_footprint: true
+      critics: ["ConstraintCritic", "CostCritic", "GoalCritic", "GoalAngleCritic", "PathAlignCritic",
+                "PathFollowCritic", "PathAngleCritic", "PreferForwardCritic"]
+      ConstraintCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 4.0
+      GoalCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        threshold_to_consider: 1.0
+      GoalAngleCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 3.0
+        threshold_to_consider: 0.4
+      PreferForwardCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        threshold_to_consider: 0.4
+      CostCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 3.81
+        near_collision_cost: 253
+        critical_cost: 300.0
+        consider_footprint: true          # 다각형 차체로 비용 계산(뒤 모서리 포함)
+        collision_cost: 1000000.0
+        near_goal_distance: 0.5
+        trajectory_point_step: 2
+      PathAlignCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 14.0
+        max_path_occupancy_ratio: 0.05
+        trajectory_point_step: 4
+        threshold_to_consider: 0.4
+        offset_from_furthest: 20
+        use_path_orientations: false
+      PathFollowCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        offset_from_furthest: 5
+        threshold_to_consider: 1.0
+      PathAngleCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 2.0
+        offset_from_furthest: 4
+        threshold_to_consider: 0.4
+        max_angle_to_furthest: 1.0
+        mode: 0
+
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      update_frequency: 5.0
+      publish_frequency: 2.0
+      global_frame: odom
+      robot_base_frame: base_footprint
+      transform_tolerance: 1.0
+      rolling_window: true
+      width: 3
+      height: 3
+      resolution: 0.05
+      # 차체 다각형(공식 turtlebot3_manipulation_bringup/config/nav2.yaml과 같음; base_footprint = base_link xy).
+      # 원(0.21)이면 뒤 모서리(0.26 m)가 밖으로 나가 제자리 회전·Spin·BackUp 때 벽을 긁을 수 있음(검토 필수 12-01)
+      footprint: "[[-0.205,-0.16],[0.125,-0.16],[0.125,0.16],[-0.205,0.16]]"
+      plugins: ["obstacle_layer", "inflation_layer"]
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: true
+        observation_sources: scan
+        scan:
+          topic: /scan
+          data_type: "LaserScan"
+          clearing: true
+          marking: true
+          inf_is_valid: true             # 최대 거리까지 빈 빔으로도 지움(유령 장애물 방지)
+          max_obstacle_height: 2.0
+          raytrace_max_range: 3.4
+          raytrace_min_range: 0.0
+          obstacle_max_range: 2.5
+          obstacle_min_range: 0.23       # 차체·팔(라이다 0.22 m 안) 안 찍음
+          expected_update_rate: 0.0
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        # 공통 맵 모의(12-01): 0.45/5.0이면 경로가 좁은 통로(0.63~0.72 m) 모서리에 붙어 RPP '충돌 예상' → 포기.
+        # 비용을 넓고 완만하게 → 경로가 통로 가운데로
+        cost_scaling_factor: 3.0
+        inflation_radius: 0.55
+      always_send_full_costmap: true
+      introspection_mode: "disabled"
+
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      update_frequency: 1.0
+      publish_frequency: 1.0
+      global_frame: map
+      robot_base_frame: base_footprint
+      transform_tolerance: 1.0
+      # 차체 다각형(지역과 같음). 외접원(0.26)으로 해 봤더니 로봇이 장애물에 0.26보다 붙으면 출발점이 '충돌'이라
+      # 전역 계획이 아예 실패(모의 12-01) → 다각형 유지, 좁은 틈은 계획기 비용(Smac 2D cost_travel_multiplier)으로 피함
+      footprint: "[[-0.205,-0.16],[0.125,-0.16],[0.125,0.16],[-0.205,0.16]]"
+      resolution: 0.05
+      track_unknown_space: true
+      plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
+      static_layer:
+        plugin: "nav2_costmap_2d::StaticLayer"
+        map_subscribe_transient_local: true
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: true
+        observation_sources: scan
+        scan:
+          topic: /scan
+          data_type: "LaserScan"
+          clearing: true
+          marking: true
+          max_obstacle_height: 2.0
+          raytrace_max_range: 3.4
+          raytrace_min_range: 0.0
+          obstacle_max_range: 2.5
+          obstacle_min_range: 0.23
+          inf_is_valid: true
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        # 공통 맵 모의(12-01): 0.45/5.0이면 경로가 좁은 통로(0.63~0.72 m) 모서리에 붙어 RPP '충돌 예상' → 포기.
+        # 비용을 넓고 완만하게 → 경로가 통로 가운데로
+        cost_scaling_factor: 3.0
+        inflation_radius: 0.55
+      always_send_full_costmap: true
+      introspection_mode: "disabled"
+
+planner_server:
+  ros__parameters:
+    allow_partial_planning: false
+    expected_planner_frequency: 5.0
+    planner_plugins: ["GridBased"]
+    costmap_update_timeout: 1.0
+    introspection_mode: "disabled"
+    # NavFn은 비용 높은 좁은 틈(공통 맵 우회 장애물 위 0.49 m)도 지름길이면 골라 RPP가 '충돌 예상'으로 멈춤(모의 12-01)
+    # → Smac 2D: cost_travel_multiplier로 비용 높은 칸을 강하게 피해 통로 가운데·넓은 길로
+    GridBased:
+      plugin: "nav2_smac_planner::SmacPlanner2D"
+      tolerance: 0.3
+      downsample_costmap: false
+      downsampling_factor: 1
+      allow_unknown: false              # 지도 밖·미탐색으로 경로 안 냄
+      max_iterations: 1000000
+      max_on_approach_iterations: 1000
+      max_planning_time: 2.0
+      cost_travel_multiplier: 3.0
+      use_final_approach_orientation: false
+      smoother:
+        max_iterations: 1000
+        w_smooth: 0.3
+        w_data: 0.2
+        tolerance: 1.0e-10
+
+behavior_server:
+  ros__parameters:
+    local_costmap_topic: local_costmap/costmap_raw
+    global_costmap_topic: global_costmap/costmap_raw
+    local_footprint_topic: local_costmap/published_footprint
+    global_footprint_topic: global_costmap/published_footprint
+    cycle_frequency: 10.0
+    behavior_plugins: ["spin", "backup", "wait"]
+    spin:
+      plugin: "nav2_behaviors::Spin"
+    backup:
+      plugin: "nav2_behaviors::BackUp"
+      acceleration_limit: 0.5
+      deceleration_limit: -0.5
+      minimum_speed: 0.05
+    wait:
+      plugin: "nav2_behaviors::Wait"
+    local_frame: odom
+    global_frame: map
+    robot_base_frame: base_footprint
+    transform_tolerance: 1.0
+    simulate_ahead_time: 2.0
+    max_rotational_vel: 0.20
+    min_rotational_vel: 0.10
+    rotational_acc_lim: 1.0
+
+waypoint_follower:
+  ros__parameters:
+    loop_rate: 10
+    stop_on_failure: false
+    introspection_mode: "disabled"
+    waypoint_task_executor_plugin: "wait_at_waypoint"
+    wait_at_waypoint:
+      plugin: "nav2_waypoint_follower::WaitAtWaypoint"
+      enabled: true
+      waypoint_pause_duration: 0
+
+velocity_smoother:
+  ros__parameters:
+    smoothing_frequency: 10.0
+    scale_velocities: true              # 상한에 걸려도 vx:wz 비율(곡률) 유지
+    feedback: "OPEN_LOOP"
+    max_velocity: [0.08, 0.0, 0.20]
+    min_velocity: [-0.05, 0.0, -0.20]
+    max_accel: [0.5, 0.0, 1.0]
+    max_decel: [-0.5, 0.0, -1.0]
+    odom_topic: "odom"
+    odom_duration: 0.1
+    deadband_velocity: [0.0, 0.0, 0.0]
+    velocity_timeout: 0.5

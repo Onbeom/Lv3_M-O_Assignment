@@ -1,0 +1,62 @@
+{
+  "schema": "p3_layout_nominal_v1",
+  "units": "m, rad unless noted; layout frame origin = outer tape bottom-left (ref/project3_closed_layout.png)",
+  "sources": {
+    "layout_png": "ref/project3_closed_layout.png",
+    "zones_bins_start": ".claude/STATUS.md 12-02 '진짜 맵 자료' (수거 1~3, 수거함 캔/페트/팩, 출발 (550,550) +X)",
+    "zone_size": ".claude/STATUS.md 12-02 R6 zip: 물품은 바닥 205x205 mm 테이프 구역, 세움/누움",
+    "bin_measured": ".claude/STATUS.md (트랙 실측 줄): 회수통 24.5 x 16 x 19.5 cm (턱 2.5, 벽 0.31)",
+    "fits": ".claude/STATUS.md 0-C (p3_maps_vs_layout.png): approximate map->layout fit, wall residual median .9~2.0 cm, 90% 4.5~5.4 cm",
+    "items": "lessons/13-react/TRACK_ITEMS_MEASURED.md / AGENTS.md (user measured, not manufacturer CAD)"
+  },
+  "walls_note": "Wall centre lines read off the layout drawing (pixel scale, +/-5 mm). Used only for the nominal gap table; collision uses the SLAM raster.",
+  "walls": {
+    "W": [[0.075, 0.045], [0.075, 1.955]],
+    "E": [[2.325, 0.045], [2.325, 1.955]],
+    "S": [[0.075, 0.045], [2.325, 0.045]],
+    "N": [[0.075, 1.955], [2.325, 1.955]],
+    "I1": [[1.575, 0.045], [1.575, 0.455]],
+    "I2": [[0.825, 1.545], [0.825, 1.955]]
+  },
+  "zones": {
+    "T1": {"centre": [0.80, 0.95], "half": [0.1025, 0.1025]},
+    "T2": {"centre": [1.15, 1.43], "half": [0.1025, 0.1025]},
+    "T3": {"centre": [1.35, 0.79], "half": [0.1025, 0.1025]}
+  },
+  "zone_keepout_pad_m": 0.02,
+  "bins": {
+    "can":  {"centre": [2.2, 0.5], "tag_id": 30},
+    "pet":  {"centre": [2.2, 1.0], "tag_id": 31},
+    "pack": {"centre": [2.2, 1.5], "tag_id": 32}
+  },
+  "bin_size": {
+    "layout_xy": [0.196, 0.246],
+    "measured_body_xy": [0.160, 0.245],
+    "measured_lip_m": 0.025,
+    "used_xy": [0.196, 0.246],
+    "rule": "per axis max(layout, measured body + lip along x); layout is larger on both axes",
+    "height_m": 0.195,
+    "entrance_direction_layout": [-1.0, 0.0],
+    "lip_below_lidar_plane": true,
+    "lidar_plane_z_m": 0.132,
+    "lip_note": "front lip (25 mm) is below the lidar scan plane and is invisible to /scan; the 19.5 cm body is visible"
+  },
+  "start": [0.55, 0.55, 0.0],
+  "fits": {
+    "A": {"deg": 4.0, "dx": 0.44, "dy": 0.32},
+    "B": {"deg": -0.5, "dx": 0.40, "dy": 0.38},
+    "C": {"deg": 0.5, "dx": 0.38, "dy": 0.36}
+  },
+  "fit_convention": "layout_xy = R(deg) @ map_xy + [dx, dy]",
+  "fit_perturbations": {
+    "robust_03": {"dxy_m": 0.03, "ddeg": 1.0},
+    "robust_05": {"dxy_m": 0.05, "ddeg": 1.0}
+  },
+  "items": {
+    "coke250": {"standing": {"shape": "circle", "d": 0.0525}, "lying": {"shape": "rect", "xy": [0.133, 0.0525]}, "bin": "can"},
+    "pokeball_soda220": {"standing": {"shape": "circle", "d": 0.0652, "note": "pentagonal prism width 52.8 mm -> circumscribed circle d = .0528 / cos(36 deg)"}, "lying": {"shape": "rect", "xy": [0.170, 0.0652]}, "bin": "pet"},
+    "chocoemong190": {"standing": {"shape": "rect", "xy": [0.050, 0.037]}, "lying": {"shape": "rect", "xy": [0.118, 0.050]}, "bin": "pack"}
+  },
+  "centre_assignment": {"T1": "coke250", "T2": "pokeball_soda220", "T3": "chocoemong190"},
+  "object_footprint_source": "nominal_dims"
+}

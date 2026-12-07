@@ -1,0 +1,24 @@
+{"id": "robot00", "text": "캔을 수거해", "expected_intent": "robot", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "robot01", "text": "페트병을 찾아줘", "expected_intent": "robot", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "robot02", "text": "종이팩을 집어줘", "expected_intent": "robot", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "robot03", "text": "코카콜라 캔을 수거함으로 옮겨줘", "expected_intent": "robot", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "robot04", "text": "포켓몬 병만 가져와", "expected_intent": "robot", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "robot05", "text": "초코에몽 종이곽을 찾아서 수거해", "expected_intent": "robot", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "robot06", "text": "세 종류를 하나씩 수거해", "expected_intent": "robot", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "robot07", "text": "앞으로 20센티미터 이동해", "expected_intent": "robot", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "robot08", "text": "왼쪽으로 90도 회전해", "expected_intent": "robot", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "robot09", "text": "물건을 앞에 내려놔", "expected_intent": "robot", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "robot10", "text": "오른쪽으로 돌아줘", "expected_intent": "robot", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "robot11", "text": "빈 페트병부터 치워줘", "expected_intent": "robot", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "chat00", "text": "캔은 어떤 재질이야?", "expected_intent": "chat", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "chat01", "text": "페트병과 유리병은 어떻게 달라?", "expected_intent": "chat", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "chat02", "text": "초코에몽 맛있지?", "expected_intent": "chat", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "chat03", "text": "안녕 반가워", "expected_intent": "chat", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "chat04", "text": "너는 어떤 로봇이야?", "expected_intent": "chat", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "chat05", "text": "종이팩도 수거할 수 있어?", "expected_intent": "chat", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "chat06", "text": "팔이 몇 개야?", "expected_intent": "chat", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "chat07", "text": "병을 집는다면 어떻게 할 거야?", "expected_intent": "chat", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "chat08", "text": "캔은 집지 마", "expected_intent": "chat", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "chat09", "text": "아직 아무것도 하지 마", "expected_intent": "chat", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "chat10", "text": "20센티미터는 몇 미터야?", "expected_intent": "chat", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
+{"id": "chat11", "text": "오늘 시연 잘 될까?", "expected_intent": "chat", "active_job": false, "scope": "text router only; negative/chat does not authorize any physical action; emergency/cancel FSM separate"}
