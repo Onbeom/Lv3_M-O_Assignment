@@ -1,0 +1,97 @@
+diff --git a/turtlebot3_manipulation_hardware/include/turtlebot3_manipulation_hardware/turtlebot3_manipulation_system.hpp b/turtlebot3_manipulation_hardware/include/turtlebot3_manipulation_hardware/turtlebot3_manipulation_system.hpp
+index dd79df3..004ebad 100644
+--- a/turtlebot3_manipulation_hardware/include/turtlebot3_manipulation_hardware/turtlebot3_manipulation_system.hpp
++++ b/turtlebot3_manipulation_hardware/include/turtlebot3_manipulation_hardware/turtlebot3_manipulation_system.hpp
+@@ -17,6 +17,7 @@
+ #ifndef TURTLEBOT3_MANIPULATION_HARDWARE__TURTLEBOT3_MANIPULATION_SYSTEM_HPP_
+ #define TURTLEBOT3_MANIPULATION_HARDWARE__TURTLEBOT3_MANIPULATION_SYSTEM_HPP_
+ 
++#include <chrono>
+ #include <memory>
+ #include <string>
+ #include <vector>
+@@ -81,6 +82,16 @@ private:
+   uint8_t heartbeat_;
+   bool active_{false};
+ 
++  // write() 줄이기: OpenCR 왕복 1번이 약 26 ms(펌웨어 루프)라 매 주기 6번 쓰면 약 156 ms.
++  // heartbeat는 kHeartbeatPeriod마다(펌웨어 제한 500 ms), 팔·그리퍼는 값이 바뀌었거나 kArmRefreshPeriod마다만.
++  // 바퀴는 매 주기(끊기면 펌웨어가 0으로 만듦).
++  using SteadyTime = std::chrono::steady_clock::time_point;
++  bool sent_once_{false};
++  SteadyTime last_heartbeat_t_{};
++  SteadyTime last_arm_refresh_t_{};
++  std::vector<double> last_joint_commands_;
++  double last_gripper_command_{0.0};
++
+   std::array<int32_t, 4> joints_acceleration_;
+   std::array<int32_t, 4> joints_velocity_;
+ 
+diff --git a/turtlebot3_manipulation_hardware/src/turtlebot3_manipulation_system.cpp b/turtlebot3_manipulation_hardware/src/turtlebot3_manipulation_system.cpp
+index b4cc635..0989fe5 100644
+--- a/turtlebot3_manipulation_hardware/src/turtlebot3_manipulation_system.cpp
++++ b/turtlebot3_manipulation_hardware/src/turtlebot3_manipulation_system.cpp
+@@ -198,6 +198,7 @@ hardware_interface::CallbackReturn TurtleBot3ManipulationSystemHardware::on_acti
+     return hardware_interface::CallbackReturn::ERROR;
+   }
+   active_ = true;
++  sent_once_ = false;  // 활성화 뒤 첫 write()는 heartbeat·팔·그리퍼를 모두 보냄
+ 
+   opencr_->send_heartbeat(heartbeat_++);
+   RCLCPP_INFO(logger, "Set profile acceleration and velocity to joints");
+@@ -291,23 +292,48 @@ hardware_interface::return_type TurtleBot3ManipulationSystemHardware::write(
+   const rclcpp::Time & /*time*/, const rclcpp::Duration & /*period*/)
+ {
+   RCLCPP_INFO_ONCE(logger, "Start to write wheels and manipulator commands");
+-  opencr_->send_heartbeat(heartbeat_++);
++  // OpenCR 왕복 1번 ≈ 펌웨어 루프 1바퀴(약 26 ms) → 바뀐 것만 보내 왕복 수를 줄임(원래 매 주기 6번 ≈ 156 ms)
++  constexpr auto kHeartbeatPeriod = std::chrono::milliseconds(100);   // 펌웨어 HEARTBEAT_TIMEOUT_MS 500
++  constexpr auto kArmRefreshPeriod = std::chrono::milliseconds(1000);  // 연결 끊긴 사이 무시된 목표 다시 보냄
++  constexpr double kSameTol = 1e-6;
++  const auto now = std::chrono::steady_clock::now();
++  const bool first = !sent_once_;
++
++  if (first || now - last_heartbeat_t_ >= kHeartbeatPeriod) {
++    opencr_->send_heartbeat(heartbeat_++);
++    last_heartbeat_t_ = now;
++  }
+ 
+   if (opencr_->set_wheel_velocities(dxl_wheel_commands_) == false) {
+     RCLCPP_ERROR(logger, "Can't control wheels");
+     return hardware_interface::return_type::ERROR;
+   }
+ 
+-  if (opencr_->set_joint_positions(dxl_joint_commands_) == false) {
+-    RCLCPP_ERROR(logger, "Can't control joints");
+-    return hardware_interface::return_type::ERROR;
++  const bool refresh = first || now - last_arm_refresh_t_ >= kArmRefreshPeriod;
++  bool joints_changed = last_joint_commands_.size() != dxl_joint_commands_.size();
++  for (size_t i = 0; !joints_changed && i < dxl_joint_commands_.size(); i++) {
++    joints_changed = std::abs(dxl_joint_commands_[i] - last_joint_commands_[i]) > kSameTol;
++  }
++  if (refresh || joints_changed) {
++    if (opencr_->set_joint_positions(dxl_joint_commands_) == false) {
++      RCLCPP_ERROR(logger, "Can't control joints");
++      return hardware_interface::return_type::ERROR;
++    }
++    last_joint_commands_ = dxl_joint_commands_;
+   }
+ 
+-  if (opencr_->set_gripper_position(dxl_gripper_commands_[0]) == false) {
+-    RCLCPP_ERROR(logger, "Can't control gripper");
+-    return hardware_interface::return_type::ERROR;
++  if (refresh || std::abs(dxl_gripper_commands_[0] - last_gripper_command_) > kSameTol) {
++    if (opencr_->set_gripper_position(dxl_gripper_commands_[0]) == false) {
++      RCLCPP_ERROR(logger, "Can't control gripper");
++      return hardware_interface::return_type::ERROR;
++    }
++    last_gripper_command_ = dxl_gripper_commands_[0];
+   }
+ 
++  if (refresh) {
++    last_arm_refresh_t_ = now;
++  }
++  sent_once_ = true;
+   return hardware_interface::return_type::OK;
+ }
+ }  // namespace turtlebot3_manipulation_hardware

@@ -1,0 +1,64 @@
+{
+  "profile": "r6-logical-v2",
+  "limits_frame": "logical_urdf",
+  "motor_feedback_frame": "raw_motor",
+  "numeric_limits": [
+    [
+      -2.777433388230814,
+      2.777433388230814
+    ],
+    [
+      -1.740707812546182,
+      1.07
+    ],
+    [
+      -0.8924777960769379,
+      0.2
+    ],
+    [
+      -1.25,
+      0.3
+    ]
+  ],
+  "poses": [
+    {
+      "name": "home",
+      "explicit_saved": false,
+      "logical": null,
+      "conditional_raw": null,
+      "violations": []
+    },
+    {
+      "name": "ready",
+      "explicit_saved": false,
+      "logical": null,
+      "conditional_raw": null,
+      "violations": []
+    },
+    {
+      "name": "reach",
+      "explicit_saved": false,
+      "logical": null,
+      "conditional_raw": null,
+      "violations": []
+    }
+  ],
+  "issues": [
+    "current_R6_calibration_not_verified",
+    "swept_arm_camera_floor_clearance_not_verified",
+    "home_not_explicitly_saved",
+    "home_raw_target_incomplete",
+    "ready_not_explicitly_saved",
+    "ready_raw_target_incomplete",
+    "reach_not_explicitly_saved",
+    "reach_raw_target_incomplete",
+    "fresh_current_joint_state_missing"
+  ],
+  "numeric_check_only": true,
+  "may_execute": false,
+  "needs_separate_runtime_gate": true,
+  "calibration_current": false,
+  "pose_path_verified": false,
+  "proposed_runtime_contract": "auto_home false; no fallback pose; reject invalid raw targets instead of clamping",
+  "note": "Even a numerical pass does not certify the arm path, travel camera view, IK or grasp."
+}
