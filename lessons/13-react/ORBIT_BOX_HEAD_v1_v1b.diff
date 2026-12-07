@@ -1,0 +1,33 @@
+--- /tmp/claude-1000/s/799513482319/scratchpad/orbit_box_head_v1.orig.py	2026-12-07 20:05:33.966959679 +0900
++++ lessons/13-react/orbit_box_head_v1.py	2026-12-07 20:05:57.337818945 +0900
+@@ -242,6 +242,11 @@
+     R = rows()
+     X = np.load(OUT / 'patch_feats.npy', mmap_mode='r')
+     ex = json.loads((OUT / 'extract.json').read_text())
++    res_dir = Path(os.environ.get('ORBIT_BOX_RESULTS_DIR', OUT))      # v1b: new folder, features read from OUT only
++    if res_dir != OUT:
++        res_dir.mkdir(parents=True, exist_ok=False)
++        assert sha(OUT / 'patch_feats.npy') == ex['feats_sha256'], 'features changed since extraction'
++    (res_dir / 'train.pid').write_text(str(os.getpid()))
+     assert ex['index_sha256'] == sha(INDEX) and X.shape[0] == len(R)
+     Xg = np.load(OUT / 'grey_feats.npy', mmap_mode='r')
+     t0 = time.monotonic()
+@@ -264,7 +269,17 @@
+                                      centre_err_to_unpainted_prediction_px=dict(median=round(float(np.median(gs)), 1),
+                                      p90=round(float(np.percentile(gs, 90)), 1)))
+     res['seconds'] = round(time.monotonic() - t0)
+-    json.dump(res, open(OUT / 'box_results.json', 'w'), indent=1, ensure_ascii=False)
++    ed = [k for k, r in enumerate(R) if r['box_edited']]               # only rows where truth != auto box
++    res['edited_leave_one_lap_out'] = table([R[k] for k in ed], [pred_l[k] for k in ed])
++    res['edited_leave_one_item_out'] = table([R[k] for k in ed], [pred_i[k] for k in ed])
++    fl = lambda b: None if b is None else [round(float(x), 2) for x in b]
++    with open(res_dir / 'box_preds.jsonl', 'w') as f:
++        for k, r in enumerate(R):
++            f.write(json.dumps(dict(lap=r['lap'], i=r['i'], item=r['item'], box_rev=r['box_rev'], box_auto=r['box_auto'],
++                                    box_edited=r['box_edited'], lap_fold=pred_l[k][0], head_lap=fl(pred_l[k][1]),
++                                    prior_a_lap=fl(pred_l[k][2]), item_fold=pred_i[k][0], head_item=fl(pred_i[k][1]),
++                                    head_lap_grey=fl(grey.get(k)))) + '\n')
++    json.dump(res, open(res_dir / 'box_results.json', 'w'), indent=1, ensure_ascii=False)
+     print(json.dumps({k: res[k] for k in ('leave_one_lap_out', 'leave_one_item_out', 'grey_box_diagnosis')}, indent=1))
+ 
+ 

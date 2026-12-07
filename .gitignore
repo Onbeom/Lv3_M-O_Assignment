@@ -64,3 +64,4 @@ artifacts/orbit_real_v1/**/depth/
 artifacts/orbit_share_v1/images/
 artifacts/orbit_multi_v1/
 .claude/
+*.npy

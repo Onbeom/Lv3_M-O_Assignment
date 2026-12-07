@@ -1,0 +1,47 @@
+--- /tmp/claude-1000/s/799513482319/scratchpad/orbit_view_ridge_v1.orig.py	2026-12-07 20:06:38.145585745 +0900
++++ lessons/13-react/orbit_view_ridge_v1.py	2026-12-07 20:06:38.155585690 +0900
+@@ -19,7 +19,7 @@
+ laps and uniform-guess angle error (median p/4).
+ Odom angle truth has a few degrees of error; same day, same floor, no crushed items: NOT real performance.
+ """
+-import hashlib, json, math, sys
++import hashlib, json, math, os, sys
+ from pathlib import Path
+ import numpy as np
+ 
+@@ -35,6 +35,12 @@
+                    note='reference: 2 laps, trains on 1 lap'),
+     'bottle360': dict(p=360, sel=lambda r: r['item'].startswith('pokeball') and r['orientation'] == 'lying', mode='lap',
+                       note='reference: 2 laps, trains on 1 lap'),
++    # Lv3 ORBIT-BOXVIEW-01 follow-up 2 (12-07): common rule "cap-right side view = 0 deg". The user face-on frames of the
++    # two lying bottle laps point opposite ends (photo box_view_v1/ref_check_bottle_lying.png: label cap right,
++    # nolabel cap left) -> nolabel lying reference + 180 deg. lap_ref.json is not changed. bottle360 only.
++    'bottle360_capright': dict(p=360, sel=lambda r: r['item'].startswith('pokeball') and r['orientation'] == 'lying',
++                               mode='lap', ref_fix={'pokeball_soda220_nolabel_lying_20261207-165306': 180.0},
++                               note='reference: 2 laps, trains on 1 lap; reference unified to cap-right = 0'),
+     'can180': dict(p=180, sel=lambda r: r['item'] == 'coke250' and r['orientation'] == 'lying', mode='within',
+                    note='reference: 1 lap, within-lap train->val only'),
+ }
+@@ -150,15 +156,19 @@
+     for name, g in GROUPS.items():
+         idx = [k for k, r in enumerate(R) if g['sel'](r)]
+         rows = [R[k] for k in idx]
+-        gr = dict(p=g['p'], note=g['note'], laps={l: sum(r['lap'] == l for r in rows) for l in sorted({r['lap'] for r in rows})})
++        if g.get('ref_fix'):
++            rows = [dict(r, rel=float(np.mod(r['rel'] - g['ref_fix'].get(r['lap'], 0.), 360.))) for r in rows]
++        gr = dict(p=g['p'], note=g['note'], ref_fix=g.get('ref_fix'), laps={l: sum(r['lap'] == l for r in rows) for l in sorted({r['lap'] for r in rows})})
+         for cond in ('rev_main', 'auto_main', 'rev_box_only', 'auto_box_only'):
+             gr[cond] = run_group(Z[cond][idx], rows, g)
+             if g.get('ref_p'):                                  # reference: a separate fit at the old period
+                 gr[cond + f"_p{g['ref_p']}"] = run_group(Z[cond][idx], rows, dict(g, p=g['ref_p']))
+         res['groups'][name] = gr
+         print(name, {c: gr[c].get('pooled', gr[c].get('within_lap')) for c in ('rev_main', 'auto_main')}, flush=True)
+-    OUT.mkdir(exist_ok=True)
+-    json.dump(res, open(OUT / 'view_results.json', 'w'), indent=1, ensure_ascii=False)
++    out = Path(os.environ.get('ORBIT_VIEW_RESULTS_DIR', OUT))
++    out.mkdir(exist_ok=True)
++    assert not (out / 'view_results.json').exists(), 'new run -> new folder'
++    json.dump(res, open(out / 'view_results.json', 'w'), indent=1, ensure_ascii=False)
+ 
+ 
+ if __name__ == '__main__':

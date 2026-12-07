@@ -1,0 +1,905 @@
+{
+ "note": "same day, same floor, no crushed items, one lap per label, odom-angle truth: NOT real performance",
+ "features_sha256": "7237142b4fed4a8ca2d5f64f98dd89d454e823852d80c320422b72ad7b57acbc",
+ "groups": {
+  "box180": {
+   "p": 180,
+   "note": "main",
+   "laps": {
+    "chocoemong190_choco_lying_20261207-160712": 322,
+    "chocoemong190_choco_lying_wide_20261207-161315": 317,
+    "chocoemong190_choco_standing_20261207-155702": 320,
+    "chocoemong190_matcha_lying_narrow_20261207-175219": 309,
+    "chocoemong190_matcha_lying_wide_20261207-174601": 262,
+    "chocoemong190_matcha_standing_20261207-173954": 306
+   },
+   "rev_main": {
+    "chocoemong190_choco_lying_20261207-160712": {
+     "alpha": 1,
+     "n": 322,
+     "err_median": 18.4,
+     "err_p90": 35.0,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.404,
+     "chance_majority": 0.32,
+     "majority_class": "face"
+    },
+    "chocoemong190_choco_lying_wide_20261207-161315": {
+     "alpha": 10,
+     "n": 317,
+     "err_median": 11.7,
+     "err_p90": 38.3,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.574,
+     "chance_majority": 0.319,
+     "majority_class": "face"
+    },
+    "chocoemong190_choco_standing_20261207-155702": {
+     "alpha": 1,
+     "n": 320,
+     "err_median": 22.5,
+     "err_p90": 63.2,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.319,
+     "chance_majority": 0.338,
+     "majority_class": "face"
+    },
+    "chocoemong190_matcha_lying_narrow_20261207-175219": {
+     "alpha": 10,
+     "n": 309,
+     "err_median": 15.6,
+     "err_p90": 55.8,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.46,
+     "chance_majority": 0.327,
+     "majority_class": "oblique"
+    },
+    "chocoemong190_matcha_lying_wide_20261207-174601": {
+     "alpha": 100,
+     "n": 262,
+     "err_median": 30.3,
+     "err_p90": 72.6,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.393,
+     "chance_majority": 0.351,
+     "majority_class": "face"
+    },
+    "chocoemong190_matcha_standing_20261207-173954": {
+     "alpha": 1,
+     "n": 306,
+     "err_median": 19.0,
+     "err_p90": 59.3,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.435,
+     "chance_majority": 0.314,
+     "majority_class": "oblique"
+    },
+    "pooled": {
+     "n": 1836,
+     "err_median": 18.5,
+     "err_p90": 58.0,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.431,
+     "chance_majority": 0.338,
+     "majority_class": "face"
+    }
+   },
+   "rev_main_p90": {
+    "chocoemong190_choco_lying_20261207-160712": {
+     "alpha": 100,
+     "n": 322,
+     "err_median": 14.0,
+     "err_p90": 34.3,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.413,
+     "chance_majority": 0.32,
+     "majority_class": "face"
+    },
+    "chocoemong190_choco_lying_wide_20261207-161315": {
+     "alpha": 10000.0,
+     "n": 317,
+     "err_median": 12.1,
+     "err_p90": 35.0,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.498,
+     "chance_majority": 0.319,
+     "majority_class": "face"
+    },
+    "chocoemong190_choco_standing_20261207-155702": {
+     "alpha": 1000.0,
+     "n": 320,
+     "err_median": 19.3,
+     "err_p90": 38.3,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.269,
+     "chance_majority": 0.338,
+     "majority_class": "face"
+    },
+    "chocoemong190_matcha_lying_narrow_20261207-175219": {
+     "alpha": 100,
+     "n": 309,
+     "err_median": 15.5,
+     "err_p90": 36.7,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.456,
+     "chance_majority": 0.327,
+     "majority_class": "oblique"
+    },
+    "chocoemong190_matcha_lying_wide_20261207-174601": {
+     "alpha": 100,
+     "n": 262,
+     "err_median": 13.1,
+     "err_p90": 34.8,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.489,
+     "chance_majority": 0.351,
+     "majority_class": "face"
+    },
+    "chocoemong190_matcha_standing_20261207-173954": {
+     "alpha": 100,
+     "n": 306,
+     "err_median": 17.5,
+     "err_p90": 38.8,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.408,
+     "chance_majority": 0.314,
+     "majority_class": "oblique"
+    },
+    "pooled": {
+     "n": 1836,
+     "err_median": 14.9,
+     "err_p90": 36.4,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.42,
+     "chance_majority": 0.338,
+     "majority_class": "face"
+    }
+   },
+   "auto_main": {
+    "chocoemong190_choco_lying_20261207-160712": {
+     "alpha": 1,
+     "n": 322,
+     "err_median": 18.3,
+     "err_p90": 34.9,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.413,
+     "chance_majority": 0.32,
+     "majority_class": "face"
+    },
+    "chocoemong190_choco_lying_wide_20261207-161315": {
+     "alpha": 10,
+     "n": 317,
+     "err_median": 11.8,
+     "err_p90": 40.3,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.618,
+     "chance_majority": 0.319,
+     "majority_class": "face"
+    },
+    "chocoemong190_choco_standing_20261207-155702": {
+     "alpha": 10,
+     "n": 320,
+     "err_median": 21.4,
+     "err_p90": 52.0,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.375,
+     "chance_majority": 0.338,
+     "majority_class": "face"
+    },
+    "chocoemong190_matcha_lying_narrow_20261207-175219": {
+     "alpha": 10,
+     "n": 309,
+     "err_median": 17.7,
+     "err_p90": 50.2,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.479,
+     "chance_majority": 0.327,
+     "majority_class": "oblique"
+    },
+    "chocoemong190_matcha_lying_wide_20261207-174601": {
+     "alpha": 100,
+     "n": 262,
+     "err_median": 29.9,
+     "err_p90": 72.0,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.397,
+     "chance_majority": 0.351,
+     "majority_class": "face"
+    },
+    "chocoemong190_matcha_standing_20261207-173954": {
+     "alpha": 1,
+     "n": 306,
+     "err_median": 22.6,
+     "err_p90": 60.3,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.405,
+     "chance_majority": 0.314,
+     "majority_class": "oblique"
+    },
+    "pooled": {
+     "n": 1836,
+     "err_median": 18.9,
+     "err_p90": 54.4,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.449,
+     "chance_majority": 0.338,
+     "majority_class": "face"
+    }
+   },
+   "auto_main_p90": {
+    "chocoemong190_choco_lying_20261207-160712": {
+     "alpha": 100,
+     "n": 322,
+     "err_median": 13.8,
+     "err_p90": 34.3,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.425,
+     "chance_majority": 0.32,
+     "majority_class": "face"
+    },
+    "chocoemong190_choco_lying_wide_20261207-161315": {
+     "alpha": 10000.0,
+     "n": 317,
+     "err_median": 11.8,
+     "err_p90": 35.6,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.498,
+     "chance_majority": 0.319,
+     "majority_class": "face"
+    },
+    "chocoemong190_choco_standing_20261207-155702": {
+     "alpha": 1000.0,
+     "n": 320,
+     "err_median": 19.4,
+     "err_p90": 38.2,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.263,
+     "chance_majority": 0.338,
+     "majority_class": "face"
+    },
+    "chocoemong190_matcha_lying_narrow_20261207-175219": {
+     "alpha": 100,
+     "n": 309,
+     "err_median": 14.9,
+     "err_p90": 37.5,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.447,
+     "chance_majority": 0.327,
+     "majority_class": "oblique"
+    },
+    "chocoemong190_matcha_lying_wide_20261207-174601": {
+     "alpha": 10000.0,
+     "n": 262,
+     "err_median": 11.9,
+     "err_p90": 33.2,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.473,
+     "chance_majority": 0.351,
+     "majority_class": "face"
+    },
+    "chocoemong190_matcha_standing_20261207-173954": {
+     "alpha": 100,
+     "n": 306,
+     "err_median": 18.5,
+     "err_p90": 38.5,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.412,
+     "chance_majority": 0.314,
+     "majority_class": "oblique"
+    },
+    "pooled": {
+     "n": 1836,
+     "err_median": 14.7,
+     "err_p90": 36.6,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.418,
+     "chance_majority": 0.338,
+     "majority_class": "face"
+    }
+   },
+   "rev_box_only": {
+    "chocoemong190_choco_lying_20261207-160712": {
+     "alpha": 1,
+     "n": 322,
+     "err_median": 14.8,
+     "err_p90": 32.2,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.432,
+     "chance_majority": 0.32,
+     "majority_class": "face"
+    },
+    "chocoemong190_choco_lying_wide_20261207-161315": {
+     "alpha": 1000.0,
+     "n": 317,
+     "err_median": 20.4,
+     "err_p90": 67.7,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.423,
+     "chance_majority": 0.319,
+     "majority_class": "face"
+    },
+    "chocoemong190_choco_standing_20261207-155702": {
+     "alpha": 1,
+     "n": 320,
+     "err_median": 22.6,
+     "err_p90": 66.6,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.369,
+     "chance_majority": 0.338,
+     "majority_class": "face"
+    },
+    "chocoemong190_matcha_lying_narrow_20261207-175219": {
+     "alpha": 10,
+     "n": 309,
+     "err_median": 14.1,
+     "err_p90": 33.1,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.489,
+     "chance_majority": 0.327,
+     "majority_class": "oblique"
+    },
+    "chocoemong190_matcha_lying_wide_20261207-174601": {
+     "alpha": 10,
+     "n": 262,
+     "err_median": 20.6,
+     "err_p90": 71.2,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.42,
+     "chance_majority": 0.351,
+     "majority_class": "face"
+    },
+    "chocoemong190_matcha_standing_20261207-173954": {
+     "alpha": 1,
+     "n": 306,
+     "err_median": 23.3,
+     "err_p90": 54.9,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.314,
+     "chance_majority": 0.314,
+     "majority_class": "oblique"
+    },
+    "pooled": {
+     "n": 1836,
+     "err_median": 18.1,
+     "err_p90": 57.2,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.407,
+     "chance_majority": 0.338,
+     "majority_class": "face"
+    }
+   },
+   "rev_box_only_p90": {
+    "chocoemong190_choco_lying_20261207-160712": {
+     "alpha": 100,
+     "n": 322,
+     "err_median": 15.3,
+     "err_p90": 31.9,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.413,
+     "chance_majority": 0.32,
+     "majority_class": "face"
+    },
+    "chocoemong190_choco_lying_wide_20261207-161315": {
+     "alpha": 10,
+     "n": 317,
+     "err_median": 12.7,
+     "err_p90": 31.8,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.394,
+     "chance_majority": 0.319,
+     "majority_class": "face"
+    },
+    "chocoemong190_choco_standing_20261207-155702": {
+     "alpha": 100,
+     "n": 320,
+     "err_median": 17.4,
+     "err_p90": 38.7,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.369,
+     "chance_majority": 0.338,
+     "majority_class": "face"
+    },
+    "chocoemong190_matcha_lying_narrow_20261207-175219": {
+     "alpha": 1000.0,
+     "n": 309,
+     "err_median": 14.6,
+     "err_p90": 31.7,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.33,
+     "chance_majority": 0.327,
+     "majority_class": "oblique"
+    },
+    "chocoemong190_matcha_lying_wide_20261207-174601": {
+     "alpha": 10,
+     "n": 262,
+     "err_median": 11.6,
+     "err_p90": 31.6,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.473,
+     "chance_majority": 0.351,
+     "majority_class": "face"
+    },
+    "chocoemong190_matcha_standing_20261207-173954": {
+     "alpha": 10,
+     "n": 306,
+     "err_median": 16.2,
+     "err_p90": 34.2,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.412,
+     "chance_majority": 0.314,
+     "majority_class": "oblique"
+    },
+    "pooled": {
+     "n": 1836,
+     "err_median": 14.6,
+     "err_p90": 34.0,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.397,
+     "chance_majority": 0.338,
+     "majority_class": "face"
+    }
+   },
+   "auto_box_only": {
+    "chocoemong190_choco_lying_20261207-160712": {
+     "alpha": 1,
+     "n": 322,
+     "err_median": 14.3,
+     "err_p90": 33.2,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.469,
+     "chance_majority": 0.32,
+     "majority_class": "face"
+    },
+    "chocoemong190_choco_lying_wide_20261207-161315": {
+     "alpha": 100,
+     "n": 317,
+     "err_median": 18.4,
+     "err_p90": 64.9,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.416,
+     "chance_majority": 0.319,
+     "majority_class": "face"
+    },
+    "chocoemong190_choco_standing_20261207-155702": {
+     "alpha": 10,
+     "n": 320,
+     "err_median": 21.6,
+     "err_p90": 66.4,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.344,
+     "chance_majority": 0.338,
+     "majority_class": "face"
+    },
+    "chocoemong190_matcha_lying_narrow_20261207-175219": {
+     "alpha": 10,
+     "n": 309,
+     "err_median": 13.5,
+     "err_p90": 34.6,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.479,
+     "chance_majority": 0.327,
+     "majority_class": "oblique"
+    },
+    "chocoemong190_matcha_lying_wide_20261207-174601": {
+     "alpha": 10,
+     "n": 262,
+     "err_median": 21.4,
+     "err_p90": 71.2,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.447,
+     "chance_majority": 0.351,
+     "majority_class": "face"
+    },
+    "chocoemong190_matcha_standing_20261207-173954": {
+     "alpha": 1,
+     "n": 306,
+     "err_median": 22.3,
+     "err_p90": 57.0,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.314,
+     "chance_majority": 0.314,
+     "majority_class": "oblique"
+    },
+    "pooled": {
+     "n": 1836,
+     "err_median": 17.7,
+     "err_p90": 58.1,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.411,
+     "chance_majority": 0.338,
+     "majority_class": "face"
+    }
+   },
+   "auto_box_only_p90": {
+    "chocoemong190_choco_lying_20261207-160712": {
+     "alpha": 100,
+     "n": 322,
+     "err_median": 15.3,
+     "err_p90": 32.3,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.413,
+     "chance_majority": 0.32,
+     "majority_class": "face"
+    },
+    "chocoemong190_choco_lying_wide_20261207-161315": {
+     "alpha": 1,
+     "n": 317,
+     "err_median": 13.0,
+     "err_p90": 31.2,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.397,
+     "chance_majority": 0.319,
+     "majority_class": "face"
+    },
+    "chocoemong190_choco_standing_20261207-155702": {
+     "alpha": 100,
+     "n": 320,
+     "err_median": 17.1,
+     "err_p90": 38.7,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.356,
+     "chance_majority": 0.338,
+     "majority_class": "face"
+    },
+    "chocoemong190_matcha_lying_narrow_20261207-175219": {
+     "alpha": 1000.0,
+     "n": 309,
+     "err_median": 14.4,
+     "err_p90": 31.5,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.333,
+     "chance_majority": 0.327,
+     "majority_class": "oblique"
+    },
+    "chocoemong190_matcha_lying_wide_20261207-174601": {
+     "alpha": 10,
+     "n": 262,
+     "err_median": 10.3,
+     "err_p90": 30.1,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.527,
+     "chance_majority": 0.351,
+     "majority_class": "face"
+    },
+    "chocoemong190_matcha_standing_20261207-173954": {
+     "alpha": 1,
+     "n": 306,
+     "err_median": 16.0,
+     "err_p90": 32.9,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.418,
+     "chance_majority": 0.314,
+     "majority_class": "oblique"
+    },
+    "pooled": {
+     "n": 1836,
+     "err_median": 14.3,
+     "err_p90": 33.3,
+     "uniform_guess_median": 22.5,
+     "acc3": 0.404,
+     "chance_majority": 0.338,
+     "majority_class": "face"
+    }
+   }
+  },
+  "pent72": {
+   "p": 72,
+   "note": "reference: 2 laps, trains on 1 lap",
+   "laps": {
+    "pokeball_soda220_label_standing_20261207-163231": 318,
+    "pokeball_soda220_nolabel_standing_20261207-170531": 228
+   },
+   "rev_main": {
+    "pokeball_soda220_label_standing_20261207-163231": {
+     "alpha": 1000.0,
+     "n": 318,
+     "err_median": 20.0,
+     "err_p90": 33.1,
+     "uniform_guess_median": 18.0,
+     "acc3": 0.321,
+     "chance_majority": 0.428,
+     "majority_class": "face"
+    },
+    "pokeball_soda220_nolabel_standing_20261207-170531": {
+     "alpha": 100,
+     "n": 228,
+     "err_median": 18.9,
+     "err_p90": 32.1,
+     "uniform_guess_median": 18.0,
+     "acc3": 0.417,
+     "chance_majority": 0.43,
+     "majority_class": "face"
+    },
+    "pooled": {
+     "n": 546,
+     "err_median": 19.6,
+     "err_p90": 32.7,
+     "uniform_guess_median": 18.0,
+     "acc3": 0.361,
+     "chance_majority": 0.429,
+     "majority_class": "face"
+    }
+   },
+   "auto_main": {
+    "pokeball_soda220_label_standing_20261207-163231": {
+     "alpha": 100,
+     "n": 318,
+     "err_median": 16.8,
+     "err_p90": 32.7,
+     "uniform_guess_median": 18.0,
+     "acc3": 0.33,
+     "chance_majority": 0.428,
+     "majority_class": "face"
+    },
+    "pokeball_soda220_nolabel_standing_20261207-170531": {
+     "alpha": 100,
+     "n": 228,
+     "err_median": 18.4,
+     "err_p90": 32.1,
+     "uniform_guess_median": 18.0,
+     "acc3": 0.412,
+     "chance_majority": 0.43,
+     "majority_class": "face"
+    },
+    "pooled": {
+     "n": 546,
+     "err_median": 17.3,
+     "err_p90": 32.5,
+     "uniform_guess_median": 18.0,
+     "acc3": 0.364,
+     "chance_majority": 0.429,
+     "majority_class": "face"
+    }
+   },
+   "rev_box_only": {
+    "pokeball_soda220_label_standing_20261207-163231": {
+     "alpha": 0.1,
+     "n": 318,
+     "err_median": 19.6,
+     "err_p90": 32.9,
+     "uniform_guess_median": 18.0,
+     "acc3": 0.371,
+     "chance_majority": 0.428,
+     "majority_class": "face"
+    },
+    "pokeball_soda220_nolabel_standing_20261207-170531": {
+     "alpha": 100,
+     "n": 228,
+     "err_median": 19.2,
+     "err_p90": 33.1,
+     "uniform_guess_median": 18.0,
+     "acc3": 0.276,
+     "chance_majority": 0.43,
+     "majority_class": "face"
+    },
+    "pooled": {
+     "n": 546,
+     "err_median": 19.6,
+     "err_p90": 33.0,
+     "uniform_guess_median": 18.0,
+     "acc3": 0.332,
+     "chance_majority": 0.429,
+     "majority_class": "face"
+    }
+   },
+   "auto_box_only": {
+    "pokeball_soda220_label_standing_20261207-163231": {
+     "alpha": 100,
+     "n": 318,
+     "err_median": 20.3,
+     "err_p90": 32.6,
+     "uniform_guess_median": 18.0,
+     "acc3": 0.358,
+     "chance_majority": 0.428,
+     "majority_class": "face"
+    },
+    "pokeball_soda220_nolabel_standing_20261207-170531": {
+     "alpha": 100,
+     "n": 228,
+     "err_median": 19.3,
+     "err_p90": 32.8,
+     "uniform_guess_median": 18.0,
+     "acc3": 0.311,
+     "chance_majority": 0.43,
+     "majority_class": "face"
+    },
+    "pooled": {
+     "n": 546,
+     "err_median": 20.2,
+     "err_p90": 32.8,
+     "uniform_guess_median": 18.0,
+     "acc3": 0.339,
+     "chance_majority": 0.429,
+     "majority_class": "face"
+    }
+   }
+  },
+  "bottle360": {
+   "p": 360,
+   "note": "reference: 2 laps, trains on 1 lap",
+   "laps": {
+    "pokeball_soda220_label_lying_20261207-164522": 269,
+    "pokeball_soda220_nolabel_lying_20261207-165306": 251
+   },
+   "rev_main": {
+    "pokeball_soda220_label_lying_20261207-164522": {
+     "alpha": 0.1,
+     "n": 269,
+     "err_median": 135.3,
+     "err_p90": 167.9,
+     "uniform_guess_median": 90.0,
+     "acc3": 0.323,
+     "chance_majority": 0.558,
+     "majority_class": "oblique"
+    },
+    "pokeball_soda220_nolabel_lying_20261207-165306": {
+     "alpha": 1,
+     "n": 251,
+     "err_median": 139.9,
+     "err_p90": 174.2,
+     "uniform_guess_median": 90.0,
+     "acc3": 0.438,
+     "chance_majority": 0.554,
+     "majority_class": "oblique"
+    },
+    "pooled": {
+     "n": 520,
+     "err_median": 137.1,
+     "err_p90": 172.2,
+     "uniform_guess_median": 90.0,
+     "acc3": 0.379,
+     "chance_majority": 0.556,
+     "majority_class": "oblique"
+    }
+   },
+   "auto_main": {
+    "pokeball_soda220_label_lying_20261207-164522": {
+     "alpha": 10,
+     "n": 269,
+     "err_median": 141.1,
+     "err_p90": 171.4,
+     "uniform_guess_median": 90.0,
+     "acc3": 0.442,
+     "chance_majority": 0.558,
+     "majority_class": "oblique"
+    },
+    "pokeball_soda220_nolabel_lying_20261207-165306": {
+     "alpha": 10,
+     "n": 251,
+     "err_median": 131.2,
+     "err_p90": 173.9,
+     "uniform_guess_median": 90.0,
+     "acc3": 0.406,
+     "chance_majority": 0.554,
+     "majority_class": "oblique"
+    },
+    "pooled": {
+     "n": 520,
+     "err_median": 135.8,
+     "err_p90": 172.6,
+     "uniform_guess_median": 90.0,
+     "acc3": 0.425,
+     "chance_majority": 0.556,
+     "majority_class": "oblique"
+    }
+   },
+   "rev_box_only": {
+    "pokeball_soda220_label_lying_20261207-164522": {
+     "alpha": 10,
+     "n": 269,
+     "err_median": 120.3,
+     "err_p90": 169.5,
+     "uniform_guess_median": 90.0,
+     "acc3": 0.349,
+     "chance_majority": 0.558,
+     "majority_class": "oblique"
+    },
+    "pokeball_soda220_nolabel_lying_20261207-165306": {
+     "alpha": 0.1,
+     "n": 251,
+     "err_median": 150.1,
+     "err_p90": 175.6,
+     "uniform_guess_median": 90.0,
+     "acc3": 0.422,
+     "chance_majority": 0.554,
+     "majority_class": "oblique"
+    },
+    "pooled": {
+     "n": 520,
+     "err_median": 134.7,
+     "err_p90": 172.9,
+     "uniform_guess_median": 90.0,
+     "acc3": 0.385,
+     "chance_majority": 0.556,
+     "majority_class": "oblique"
+    }
+   },
+   "auto_box_only": {
+    "pokeball_soda220_label_lying_20261207-164522": {
+     "alpha": 0.1,
+     "n": 269,
+     "err_median": 104.4,
+     "err_p90": 161.0,
+     "uniform_guess_median": 90.0,
+     "acc3": 0.375,
+     "chance_majority": 0.558,
+     "majority_class": "oblique"
+    },
+    "pokeball_soda220_nolabel_lying_20261207-165306": {
+     "alpha": 0.1,
+     "n": 251,
+     "err_median": 133.3,
+     "err_p90": 174.3,
+     "uniform_guess_median": 90.0,
+     "acc3": 0.45,
+     "chance_majority": 0.554,
+     "majority_class": "oblique"
+    },
+    "pooled": {
+     "n": 520,
+     "err_median": 121.6,
+     "err_p90": 170.4,
+     "uniform_guess_median": 90.0,
+     "acc3": 0.412,
+     "chance_majority": 0.556,
+     "majority_class": "oblique"
+    }
+   }
+  },
+  "can180": {
+   "p": 180,
+   "note": "reference: 1 lap, within-lap train->val only",
+   "laps": {
+    "coke250_lying_20261207-173430": 280
+   },
+   "rev_main": {
+    "within_lap": {
+     "alpha": 10,
+     "n": 28,
+     "err_median": 5.7,
+     "err_p90": 12.7,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.714,
+     "chance_majority": 0.429,
+     "majority_class": "oblique"
+    }
+   },
+   "auto_main": {
+    "within_lap": {
+     "alpha": 10,
+     "n": 28,
+     "err_median": 5.1,
+     "err_p90": 13.1,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.679,
+     "chance_majority": 0.429,
+     "majority_class": "oblique"
+    }
+   },
+   "rev_box_only": {
+    "within_lap": {
+     "alpha": 10,
+     "n": 28,
+     "err_median": 7.1,
+     "err_p90": 11.8,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.821,
+     "chance_majority": 0.429,
+     "majority_class": "oblique"
+    }
+   },
+   "auto_box_only": {
+    "within_lap": {
+     "alpha": 10,
+     "n": 28,
+     "err_median": 5.3,
+     "err_p90": 10.2,
+     "uniform_guess_median": 45.0,
+     "acc3": 0.857,
+     "chance_majority": 0.429,
+     "majority_class": "oblique"
+    }
+   }
+  }
+ }
+}

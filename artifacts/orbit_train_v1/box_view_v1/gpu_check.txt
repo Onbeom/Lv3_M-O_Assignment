@@ -1,0 +1,3 @@
+7 %, 5213 MiB, 8151 MiB
+pmon 12-07: llama-server sm idle, desktop graphics only (Claude app 13%, gnome-shell 20%), no bench process
+0 %, 5192 MiB
