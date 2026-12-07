@@ -1,0 +1,146 @@
+2c2,10
+< """원주 촬영 v2 (Pi에서 실행) — orbit_simple.py(743caa58)에서 12-07 실물 결함 4개를 고친 판. 원본은 그대로 둔다.
+---
+> """여러 시점 촬영 v1 (Pi에서 실행) — orbit_simple_v2.py(7b324940)를 그대로 복사해 원주 목표만 바꾼 판. v2는 그대로 둔다.
+> 
+> 물품은 바닥에 둔 채 차체만 움직여 시점을 바꾼다(팔 명령 0 — 카메라는 팔에 고정, 팔 자세 변경은 별도 승인 대상).
+>   - 거리: 시작 반경 r0에서 바깥으로만 --r-step만큼 나선으로 넓힘(가까울수록 위에서 내려다봄, 멀수록 옆에서 봄).
+>   - 화면 위치: 방위를 phi0 ± --sweep-deg로 사인파처럼 흔듦(바퀴당 --sweep-cycles번) → 물품이 화면 왼쪽·가운데·오른쪽에 옴.
+>   - 바퀴 수 --laps(기본 2). 저장 폴더 이름에 _multi_가 붙어 원주 v2 자료와 구분됨.
+>   - 시작 전 검사 추가: 끝 반경 ≤ --r-max, 반경·방위 끝값 4조합에서 물품 바닥·윗면 예상 화면 위치가 여백 안이고 바닥이 그리퍼 영역 밖,
+>     시작 띠 검사는 시작 반경 안쪽 ~ 끝 반경 바깥쪽 전체.
+> v2에서 온 설명:
+100a109,140
+> WZ_MAX = 0.15                      # Lv3: 회전 상한(원주 .15와 같음; align_cmd 기본 상한도 .15)
+> GRIP_BOX = (270, 245, 480, 480)   # 화면 오른쪽 아래 그리퍼(orbit_auto_roi와 같은 영역): 물품 바닥이 여기 오면 가림
+> 
+> 
+> def spiral_ref(progress, r0, r_step, laps, phi0, sweep, cycles):
+>     """진행 각(rad, 양수) → (목표 반경, 목표 방위). 반경은 끝까지 선형으로 넓힘, 방위는 phi0 ± sweep 사인파."""
+>     frac = min(1.0, progress / max(1e-6, laps * 2 * math.pi))
+>     return r0 + r_step * frac, phi0 + sweep * math.sin(cycles * progress)
+> 
+> 
+> def view_extremes(T_cam, T_base, K, r_lo, r_hi, phi0, sweep, top_z, W, H, m, offset=(0.0, 0.0)):
+>     """반경·방위 끝값 4조합에서 물품 바닥(z=0)·윗면(z=top_z) 예상 화면 위치 검사 → 문제 목록(비면 통과).
+>     offset = 시작 때 실제로 본 화면 위치 − 같은 자세 계산값(px). 12-07 실물은 TF 기울기 등으로 계산이 약 75 px 위로 나옴.
+>     팔이 고정이라 멀어지면 세운 물품 윗면이 화면 위로 나간다. 보정 뒤 12-07 실물 상자와 오차: 윗면 ≤32 px, 바닥 ≤37 px(투명 59)."""
+>     bad = []
+>     for d in (r_lo, r_hi):
+>         for ph in (phi0 - sweep, phi0 + sweep):
+>             lo = predict_after_align(T_cam, T_base, K, d, ph, 0.0)
+>             hi = predict_after_align(T_cam, T_base, K, d, ph, top_z)
+>             lo = None if lo is None else (lo[0] + offset[0], lo[1] + offset[1])
+>             hi = None if hi is None else (hi[0] + offset[0], hi[1] + offset[1])
+>             tag = f'반경 {d:.2f} 방위 {math.degrees(ph):.0f}°'
+>             if lo is None or hi is None:
+>                 bad.append(tag + ' 카메라 뒤')
+>                 continue
+>             if not (m <= lo[0] <= W - m and m <= lo[1] <= H - m and m <= hi[0] <= W - m and 30 <= hi[1]):   # 윗면은 화면 안 30 px(보정 뒤 실물 오차 최대 32 px)
+>                 bad.append(f'{tag} 바닥 ({lo[0]:.0f},{lo[1]:.0f}) 윗면 ({hi[0]:.0f},{hi[1]:.0f}) 여백 밖')
+>             elif GRIP_BOX[0] <= lo[0] <= GRIP_BOX[2] and GRIP_BOX[1] <= lo[1] <= GRIP_BOX[3]:
+>                 bad.append(f'{tag} 바닥 ({lo[0]:.0f},{lo[1]:.0f}) 그리퍼 영역')
+>     return bad
+> 
+> 
+195,196c235,239
+<     ap.add_argument('--v', type=float, default=0.04, help='전진 m/s (상한 0.08)')
+<     ap.add_argument('--laps', type=float, default=1.0)
+---
+>     ap.add_argument('--v', type=float, default=0.04, help='전진 m/s (상한 0.04)')
+>     ap.add_argument('--laps', type=float, default=2.0)
+>     ap.add_argument('--r-step', type=float, default=0.10, help='끝 반경 = 시작 반경 + 이 값(m, 0~0.30, 바깥으로만)')
+>     ap.add_argument('--sweep-deg', type=float, default=8.0, help='방위 흔들기 진폭(°, 0~12)')
+>     ap.add_argument('--sweep-cycles', type=float, default=3.0, help='바퀴당 흔들기 횟수')
+207d249
+<     ap.add_argument('--no-ring-check', action='store_true', help='시작 전 띠 비움 검사 끔(현장에서 직접 비웠을 때만)')
+216c258,260
+<     a.v = min(abs(a.v), 0.08)
+---
+>     a.v = min(abs(a.v), 0.04)          # Lv3: 원주와 같은 상한 .04 m/s, 회전 .15 rad/s
+>     a.r_step = min(max(a.r_step, 0.0), 0.30)
+>     a.sweep_deg = min(max(a.sweep_deg, 0.0), 12.0)
+233c277
+<     node = Node('orbit_simple_v2')
+---
+>     node = Node('orbit_multi_v1')
+428c472,473
+<     lap_s = 2 * math.pi * d0 / a.v * a.laps
+---
+>     r_end = d0 + a.r_step
+>     lap_s = 2 * math.pi * (d0 + r_end) / 2 / a.v * a.laps
+433a479,482
+>     if r_end > a.r_max:
+>         print(f'끝 반경 {r_end:.2f} m가 --r-max {a.r_max} 넘음 — 대상을 더 가까이 두거나 --r-step 줄이기')
+>         return 2
+>     print(f'나선: 반경 {d0:.3f} → {r_end:.3f} m ({a.laps} 바퀴), 방위 {"+" if phi0 > 0 else ""}{math.degrees(phi0):.0f}° ± {a.sweep_deg:.0f}° (바퀴당 {a.sweep_cycles:g}번)')
+448a498,513
+>     T_now, B_now = lookup(cam_frame), pose_mat(*pose())
+>     uv_calc = predict_after_align(T_now, B_now, info0.k, d0, phi_now, tz)      # 지금 자세에서 계산한 물품 화면 위치
+>     if uv_calc is None:
+>         print('지금 자세에서 물품이 카메라 뒤로 계산됨 — TF 확인')
+>         return 2
+>     offset = (float(np.median(P[:, 3])) - uv_calc[0], float(np.median(P[:, 4])) - uv_calc[1])   # 실제로 본 위치 − 계산
+>     top_z = float(np.median([c['top'] for c in g])) if auto else float(np.max(P[:, 2])) * 2
+>     print(f'화면 계산 보정 ({offset[0]:+.0f},{offset[1]:+.0f}) px, 물품 윗면 높이 {top_z * 100:.1f} cm로 끝값 검사')
+>     if math.hypot(*offset) > 150:
+>         print('계산과 실제 화면 위치 차이가 150 px 넘음 — TF·카메라 확인 전에는 시작 안 함')
+>         return 2
+>     bad = view_extremes(T_now, B_now, info0.k, d0, r_end, phi0, math.radians(a.sweep_deg), top_z, W, H, m, offset)
+>     if bad:
+>         print('나선 끝값에서 물품이 화면 밖·그리퍼 뒤로 예상됨:', '; '.join(bad))
+>         print('--r-step·--sweep-deg를 줄이거나 시작 거리를 바꾸기')
+>         return 2
+450c515
+<     b_in, b_out = ring_band(d0, a.ring_pad)
+---
+>     b_in, b_out = ring_band(d0, a.ring_pad)[0], ring_band(r_end, a.ring_pad)[1]   # 시작 안쪽 ~ 끝 바깥쪽 전체
+471,473c536,537
+<         if not a.no_ring_check:
+<             print('시작 거부: 띠 안 물체를 치우거나 대상을 옮기기(현장에서 확인했으면 --no-ring-check)')
+<             return 2
+---
+>         print('시작 거부: 띠 안 물체를 치우거나 대상을 옮기기(이 스크립트에는 띠 검사 끄기가 없음)')
+>         return 2
+476c540
+<     print(f'작업자 확인: 대상 둘레 {d0 + 0.35:.2f} m 안에 라이다(높이 약 13 cm)보다 낮은 물체가 없는지 눈으로 보고, 원주 내내 Ctrl+C 준비')
+---
+>     print(f'작업자 확인: 대상 둘레 {r_end + 0.35:.2f} m 안에 라이다(높이 약 13 cm)보다 낮은 물체가 없는지 눈으로 보고, 원주 내내 Ctrl+C 준비')
+492c556
+<     out = out_root / f'{a.item}_{a.orientation}_{time.strftime("%Y%m%d-%H%M%S")}'
+---
+>     out = out_root / f'{a.item}_{a.orientation}_multi_{time.strftime("%Y%m%d-%H%M%S")}'
+499c563
+<                    ring_check='lidar+operator' if not a.no_ring_check else 'operator_only(--no-ring-check)',
+---
+>                    ring_check='lidar+operator',
+501c565,566
+<                    v=a.v, laps=a.laps, hz=a.hz, arm_start=j_start, started=time.strftime('%Y-%m-%d %H:%M:%S'))
+---
+>                    v=a.v, laps=a.laps, hz=a.hz, arm_start=j_start, mode='multi_v1', r_end=r_end, r_step=a.r_step,
+>                    sweep_deg=a.sweep_deg, sweep_cycles=a.sweep_cycles, started=time.strftime('%Y-%m-%d %H:%M:%S'))
+507a573
+>     r_ref, phi_ref = d0, phi0
+588c654,655
+<                 rerr = d - r0
+---
+>                 r_ref, phi_ref = spiral_ref(abs(total), r0, a.r_step, a.laps, phi0, math.radians(a.sweep_deg), a.sweep_cycles)
+>                 rerr = d - r_ref
+590c657
+<                 max_phierr = max(max_phierr, abs(wrap(phi - phi0)))
+---
+>                 max_phierr = max(max_phierr, abs(wrap(phi - phi_ref)))
+620c687
+<                     vx, wz = orbit_cmd(d, phi, r0, phi0, a.v * f)   # 실제 전진이 v·f가 되니 원 회전도 v·f/r0
+---
+>                     vx, wz = orbit_cmd(d, phi, r_ref, phi_ref, a.v * f, wz_max=WZ_MAX)   # 나선 목표(반경·방위가 천천히 바뀜)
+638a706
+>                                 r_ref=round(r_ref, 4), phi_ref=round(phi_ref, 4),
+648c716
+<                 print(f'  {math.degrees(lap.total):6.1f}° / {360 * a.laps:.0f}°  반경 {d:.3f} (오차 {d - r0:+.3f})  '
+---
+>                 print(f'  {math.degrees(lap.total):6.1f}° / {360 * a.laps:.0f}°  반경 {d:.3f} (목표 {r_ref:.3f}, 오차 {d - r_ref:+.3f})  '
+668c736
+<                        version='v2', still_s=a.still, max_gap_s={k: round(v, 3) for k, v in gap.items()}, target_fixes=n_fix, target_fixes_rejected=n_far, target_odom_end=target,
+---
+>                        version='multi_v1', still_s=a.still, max_gap_s={k: round(v, 3) for k, v in gap.items()}, target_fixes=n_fix, target_fixes_rejected=n_far, target_odom_end=target,
