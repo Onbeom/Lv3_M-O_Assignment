@@ -1,0 +1,55 @@
+{
+ "item": "coke250",
+ "orientation": "standing",
+ "roi": [
+  134,
+  108,
+  96,
+  164
+ ],
+ "target_odom": [
+  0.444116312977492,
+  0.3986724953807597
+ ],
+ "r0": 0.5979792951109129,
+ "side": "left",
+ "ring_check": "lidar+operator",
+ "ring_band_pad": 0.05,
+ "js_stale_s": 0.5,
+ "v": 0.04,
+ "laps": 1.0,
+ "hz": 5.0,
+ "arm_start": [
+  2.087747852312358,
+  -0.23930100291016002,
+  1.7426021750380885,
+  -0.77772825945802,
+  -0.003221359654559846
+ ],
+ "started": "2026-12-07 17:27:41",
+ "reason": "lap_complete",
+ "frames_saved": 299,
+ "frames_dropped_queue": 113,
+ "pairs_skipped": 47,
+ "lap_deg": 360.2,
+ "version": "v2",
+ "still_s": 0.0,
+ "max_gap_s": {
+  "odom": 0.269,
+  "js": 0.265,
+  "scan": 0.264
+ },
+ "target_fixes": 44,
+ "target_fixes_rejected": 0,
+ "target_odom_end": [
+  0.33675990488862945,
+  0.39185757947836475
+ ],
+ "target_shift_m": 0.108,
+ "max_radius_err_m": 0.048,
+ "max_bearing_err_deg": 7.87,
+ "min_pi_speed_factor": 0.33,
+ "target_z": 0.04404217453928792,
+ "obj_radius": 0.02,
+ "ended": "2026-12-07 17:29:19"
+}

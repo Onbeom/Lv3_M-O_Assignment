@@ -1,0 +1,55 @@
+{
+ "item": "pokeball_soda220_nolabel",
+ "orientation": "lying",
+ "roi": [
+  154,
+  258,
+  160,
+  102
+ ],
+ "target_odom": [
+  0.2796287572703338,
+  0.6726486432147677
+ ],
+ "r0": 0.48175655605998974,
+ "side": "left",
+ "ring_check": "lidar+operator",
+ "ring_band_pad": 0.05,
+ "js_stale_s": 0.5,
+ "v": 0.04,
+ "laps": 1.0,
+ "hz": 5.0,
+ "arm_start": [
+  2.086213871524472,
+  -0.23776702212227438,
+  1.7410681942502026,
+  -0.7731263170943632,
+  -0.004716990922748346
+ ],
+ "started": "2026-12-07 16:53:06",
+ "reason": "lap_complete",
+ "frames_saved": 253,
+ "frames_dropped_queue": 91,
+ "pairs_skipped": 64,
+ "lap_deg": 360.0,
+ "version": "v2",
+ "still_s": 0.0,
+ "max_gap_s": {
+  "odom": 0.295,
+  "js": 0.295,
+  "scan": 0.242
+ },
+ "target_fixes": 31,
+ "target_fixes_rejected": 0,
+ "target_odom_end": [
+  0.23590121826788094,
+  0.6454458238170275
+ ],
+ "target_shift_m": 0.051,
+ "max_radius_err_m": 0.0418,
+ "max_bearing_err_deg": 7.54,
+ "min_pi_speed_factor": 1.0,
+ "target_z": 0.0036789291686270126,
+ "obj_radius": 0.02,
+ "ended": "2026-12-07 16:54:29"
+}

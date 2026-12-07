@@ -1,0 +1,55 @@
+{
+ "item": "chocoemong190_matcha",
+ "orientation": "standing",
+ "roi": [
+  126,
+  124,
+  94,
+  146
+ ],
+ "target_odom": [
+  0.2090574345281127,
+  0.4183816958963245
+ ],
+ "r0": 0.6003998444073749,
+ "side": "left",
+ "ring_check": "lidar+operator",
+ "ring_band_pad": 0.05,
+ "js_stale_s": 0.5,
+ "v": 0.04,
+ "laps": 1.0,
+ "hz": 5.0,
+ "arm_start": [
+  2.086213871524472,
+  -0.23776702212227438,
+  1.744136155825974,
+  -0.77772825945802,
+  -0.003221359654559846
+ ],
+ "started": "2026-12-07 17:39:54",
+ "reason": "lap_complete",
+ "frames_saved": 309,
+ "frames_dropped_queue": 113,
+ "pairs_skipped": 64,
+ "lap_deg": 360.1,
+ "version": "v2",
+ "still_s": 0.0,
+ "max_gap_s": {
+  "odom": 0.239,
+  "js": 0.239,
+  "scan": 0.294
+ },
+ "target_fixes": 44,
+ "target_fixes_rejected": 0,
+ "target_odom_end": [
+  0.20313404870032004,
+  0.3226544454363224
+ ],
+ "target_shift_m": 0.096,
+ "max_radius_err_m": 0.0443,
+ "max_bearing_err_deg": 7.55,
+ "min_pi_speed_factor": 0.3,
+ "target_z": 0.03822719026418066,
+ "obj_radius": 0.02,
+ "ended": "2026-12-07 17:41:36"
+}

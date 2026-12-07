@@ -1,0 +1,55 @@
+{
+ "item": "chocoemong190_matcha",
+ "orientation": "lying_narrow",
+ "roi": [
+  122,
+  190,
+  164,
+  82
+ ],
+ "target_odom": [
+  0.07901375601168523,
+  0.19984734619377348
+ ],
+ "r0": 0.6027722441909432,
+ "side": "left",
+ "ring_check": "lidar+operator",
+ "ring_band_pad": 0.05,
+ "js_stale_s": 0.5,
+ "v": 0.04,
+ "laps": 1.0,
+ "hz": 5.0,
+ "arm_start": [
+  2.086213871524472,
+  -0.23930100291016002,
+  1.744136155825974,
+  -0.77772825945802,
+  -0.003221359654559846
+ ],
+ "started": "2026-12-07 17:52:19",
+ "reason": "lap_complete",
+ "frames_saved": 309,
+ "frames_dropped_queue": 115,
+ "pairs_skipped": 60,
+ "lap_deg": 360.1,
+ "version": "v2",
+ "still_s": 0.0,
+ "max_gap_s": {
+  "odom": 0.247,
+  "js": 0.252,
+  "scan": 0.229
+ },
+ "target_fixes": 45,
+ "target_fixes_rejected": 0,
+ "target_odom_end": [
+  0.2765311921567515,
+  0.10866634074940121
+ ],
+ "target_shift_m": 0.218,
+ "max_radius_err_m": 0.057,
+ "max_bearing_err_deg": 7.57,
+ "min_pi_speed_factor": 0.64,
+ "target_z": -0.0029208573008842054,
+ "obj_radius": 0.02,
+ "ended": "2026-12-07 17:54:01"
+}
