@@ -1,0 +1,163 @@
+{
+ "all_pass": true,
+ "cases": {
+  "T8 cold start": {
+   "pass_": true,
+   "why": {
+    "activated": true,
+    "commits": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "t_first_hb": 2.433
+   }
+  },
+  "T1 wheels moving at restart (v3r4)": {
+   "pass_": true,
+   "why": {
+    "moving_s": 0.482,
+    "limit_s": 0.573,
+    "imu_wheel_goal": [
+     [
+      0.0,
+      0.0
+     ]
+    ],
+    "first_hb_after_disconnect": true,
+    "activated": true
+   }
+  },
+  "T2 old order hazard (v3, must reproduce)": {
+   "pass_": true,
+   "why": {
+    "moving_s": 5.06,
+    "limit_s": 0.54,
+    "imu_wheel_goal": [
+     [
+      0.08,
+      0.0
+     ]
+    ],
+    "first_hb_after_disconnect": false,
+    "activated": true
+   }
+  },
+  "T3a stale reply at read 1": {
+   "pass_": true,
+   "why": {
+    "activated": false,
+    "heartbeats": 0,
+    "writes": [],
+    "fatal": [
+     "P3_R4 P2 millis step 1: fw 4692 ms vs host 110.4 ms (allowed -30/+30, rising=1): stale or out-of-step reply -> initialis"
+    ]
+   }
+  },
+  "T3b stale reply at read 3": {
+   "pass_": true,
+   "why": {
+    "activated": false,
+    "heartbeats": 0,
+    "writes": [],
+    "fatal": [
+     "P3_R4 P2 millis step 2: fw 4294962239 ms vs host 110.4 ms (allowed -30/+30, rising=0): stale or out-of-step reply -> ini"
+    ]
+   }
+  },
+  "T3c stale reply at model read": {
+   "pass_": true,
+   "why": {
+    "activated": false,
+    "heartbeats": 0,
+    "writes": [],
+    "fatal": []
+   }
+  },
+  "T4 IMU blocking at start": {
+   "pass_": true,
+   "why": {
+    "activated": false,
+    "heartbeats": 0,
+    "fatal": [
+     "P3_CAPTURE_V3 OpenCR ping failed (comm -3001, error 0, model 0): initialisation FAILED, nothing written"
+    ]
+   }
+  },
+  "T5 unfinished arm goal 80 ticks": {
+   "pass_": true,
+   "why": {
+    "activated": false,
+    "commits": [],
+    "torque_writes": [],
+    "fatal": [
+     "P3_R4 P4 pre arm torque ON with an unfinished goal 80 ticks from present (> 60): refused"
+    ]
+   }
+  },
+  "T6 second opener": {
+   "pass_": true,
+   "why": {
+    "second": {
+     "uid": 1000,
+     "open": "EBUSY"
+    },
+    "first_activated": true
+   }
+  },
+  "T9 IMU lapse -> resync": {
+   "pass_": true,
+   "why": {
+    "order": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ],
+    "activated": true
+   }
+  },
+  "T10a heartbeat wrap 255->0": {
+   "pass_": true,
+   "why": {
+    "first": [
+     0,
+     1,
+     2
+    ],
+    "activated": true
+   }
+  },
+  "T10b old v3: first heartbeat = old last value (collision reproduced)": {
+   "pass_": true,
+   "why": {
+    "first_hb": 0,
+    "first_connect_hb": 1
+   }
+  },
+  "T10c v3r4 same old value": {
+   "pass_": true,
+   "why": {
+    "first": [
+     1,
+     2,
+     3
+    ],
+    "activated": true
+   }
+  },
+  "T7 P0 pre-launch check": {
+   "pass_": true,
+   "why": {
+    "live_pid": 1,
+    "port_held_fuser": 1,
+    "port_held_proc": 1,
+    "respawn": 1,
+    "clean": 0,
+    "clean_proc": 0
+   }
+  }
+ }
+}

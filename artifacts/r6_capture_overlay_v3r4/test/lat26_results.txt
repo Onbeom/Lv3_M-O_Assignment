@@ -1,0 +1,6 @@
+1 False ['P3_R4 P3 pre connection read failed (locked=1)'] ['[ERROR] [DynamixelSDKWrapper] [TxRxResult] There is no status packet!\x1b[0m\n']
+2 True [] []
+3 True [] []
+4 True [] []
+5 True [] []
+6 True [] []
