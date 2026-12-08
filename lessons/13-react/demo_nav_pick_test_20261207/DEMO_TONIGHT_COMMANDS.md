@@ -52,3 +52,16 @@ bash ~/p3_demo_search/start_pick_demo.sh
 cd ~/waffle-mpx-lyrical && P3_PI=pa23@pa23.local python3 lessons/13-react/demo_nav_pick_test_20261207/llm_pick_item_test.py
 ```
 4. 멈추기: PC 터미널 Ctrl+C(바퀴 즉시 정지, 팔은 진행 중 목표까지 감). 끝내기: 대화 q → Pi 터미널 1 Ctrl+C(팔 토크 꺼짐 → 팔 받치고).
+
+## E. 12-08 정면 자세판 (Lv3 「DEMO-FRONT-SMOOTH-01」 회신 전 실행 금지)
+- Pi 설치(PC): `bash ~/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/install_to_pi.sh` (12-08 설치함)
+- 펴기(Pi, launch 꺼진 상태):
+  - 정면(과제용): `bash ~/p3_capture_runtime_v13l/unfold_only.sh`
+  - 촬영 B(원주용): `bash ~/p3_capture_runtime_v13l/unfold_only_capture.sh`
+  - 예전 v13m 펴기: `bash ~/p3_capture_runtime_v13l/unfold_only_v13m.sh`
+  - 첫 회를 느리게 하려면 끝에 `--vel 12`를 붙인다.
+- 같은 도구로 정면 ↔ B 전환도 된다(이때는 j1만 움직임). launch는 먼저 꺼야 한다.
+- 집기용 launch(Pi): `bash ~/p3_demo_search/start_pick_demo.sh`. 정면·B 어느 자세에서도 켜진다. Ctrl+C면 바퀴 OFF, 팔 토크는 유지.
+- 대화(PC): `cd ~/waffle-mpx-lyrical && python3 lessons/13-react/demo_nav_pick_test_20261207/llm_pick_item_test.py`
+  - "우회전 90도", "앞으로 30cm"는 Y를 치면 Pi에서 그 동작만 한다.
+  - "콜라 집어"는 찾기 → 접근 → 집기 순서로 진행한다.

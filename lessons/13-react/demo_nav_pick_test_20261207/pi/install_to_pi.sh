@@ -1,32 +1,20 @@
 #!/usr/bin/env bash
-# PC에서 실행: Pi ~/p3_demo_search/ 에 집기·수거함 시연 파일 설치 (12-07 시연판 재현, 실물 미검증 초안).
-#  - search_spin.py 복사
-#  - pi_pick_demo.launch.py: Pi의 ~/p3_capture_runtime_v13l/pi_capture.launch.py 복사본에서
-#    경로를 v13l로 고정하고 enforce_command_limits만 false (팔이 촬영 범위 밖 집기 자세로 갈 수 있게)
-#  - start_pick_demo.sh: start_capture_v2t.sh와 같되 위 launch를 씀 (켤 때 팔이 B 자세여야 함)
-# 사용(PC에서, Pi 아님): P3_PI=pa23@pa23.local bash pi/install_to_pi.sh   (P3_PI 없으면 기본 pa23@pa23.local)
+# PC에서 실행: Pi에 집기·수거함 시연 파일 설치 (실물 미검증 초안, Lv3 검토 대상).
+#  ~/p3_demo_search/ : search_spin.py, smooth_arm_move.py, make_demo_launch.py → (Pi에서 실행) pi_pick_demo.launch.py,
+#                      demo_bringup/(팔 명령 한계·켤 때 범위 검사 끔), start_pick_demo.sh
+#  ~/p3_capture_runtime_v13l/ : unfold_only.sh(정면), unfold_only_capture.sh(촬영 B). 원래 unfold_only.sh는 처음 한 번 unfold_only_v13m.sh로 보관.
+# 사용(PC에서): bash pi/install_to_pi.sh   (Pi 주소 P3_PI, 기본 pa23@pa23.local)
 set -euo pipefail
 PI="${P3_PI:-pa23@pa23.local}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ssh "$PI" 'mkdir -p ~/p3_demo_search'
-scp -q "$HERE/search_spin.py" "$PI:p3_demo_search/"
-ssh "$PI" 'set -e; cd ~/p3_demo_search; cp ~/p3_capture_runtime_v13l/pi_capture.launch.py pi_pick_demo.launch.py
+scp -q "$HERE/search_spin.py" "$HERE/smooth_arm_move.py" "$HERE/make_demo_launch.py" "$PI:p3_demo_search/"
+scp -q "$HERE/unfold_only.sh" "$PI:p3_demo_search/unfold_only.sh.new"
+scp -q "$HERE/unfold_only_capture.sh" "$PI:p3_demo_search/unfold_only_capture.sh.new"
+ssh "$PI" 'set -e; cd ~/p3_demo_search; python3 make_demo_launch.py
 R=$HOME/p3_capture_runtime_v13l
-sed -i "s|sys.path.insert(0, str(Path(__file__).resolve().parent))|sys.path.insert(0, \"$R\")|; s|^SCRIPT_DIR = .*|SCRIPT_DIR = \"$R\"|; s|.enforce_command_limits.: .true.,|\x27enforce_command_limits\x27: \x27false\x27,  # DEMO PICK: arm may leave LIM_CAPTURE|" pi_pick_demo.launch.py
-grep -q "enforce_command_limits.: .false." pi_pick_demo.launch.py || { echo "launch 치환 실패"; exit 1; }
-cat > start_pick_demo.sh <<EOF
-#!/usr/bin/env bash
-# DEMO: same as start_capture_v2t.sh but arm command limits OFF (pick demo). Arm must start at pose B (activation check stays).
-set -e
-CAPTURE_RUNTIME_DIR=$R
-source "\$CAPTURE_RUNTIME_DIR/capture_env_v2t.bash"
-for pkg in p3_capture_hardware p3_capture_bringup; do
-  [[ "\$(ros2 pkg prefix "\$pkg")" == "\$HOME/p3_capture_overlay_v2t/install/\$pkg" ]] || { echo "중단: \$pkg 가 새 드라이버(v2t)가 아님"; exit 1; }
-done
-export ROS_LOG_DIR=/dev/shm/ros_log
-PROFILE_SHA="\$(sha256sum "\$CAPTURE_RUNTIME_DIR/capture_profile.json" | cut -d " " -f 1)"
-exec ros2 launch \$HOME/p3_demo_search/pi_pick_demo.launch.py orbit_profile_file:="\$CAPTURE_RUNTIME_DIR/capture_profile.json" orbit_profile_sha256:="\$PROFILE_SHA" arm_motion_enabled:=true calibration_confirmed:=true
-EOF
-chmod +x start_pick_demo.sh
-python3 -c "import ast;ast.parse(open(\"pi_pick_demo.launch.py\").read());ast.parse(open(\"search_spin.py\").read())"
-echo "Pi 설치 완료: $(ls ~/p3_demo_search | tr "\n" " ")"'
+[ -e "$R/unfold_only_v13m.sh" ] || cp -p "$R/unfold_only.sh" "$R/unfold_only_v13m.sh"
+mv unfold_only.sh.new "$R/unfold_only.sh"; mv unfold_only_capture.sh.new "$R/unfold_only_capture.sh"; chmod +x "$R"/unfold_only*.sh
+for f in search_spin.py smooth_arm_move.py; do python3 -c "import ast,sys;ast.parse(open(sys.argv[1]).read())" $f; done
+grep -q "p3_capture_release_v13m/r6_capture_move.py" "$R/unfold_only_v13m.sh" || { echo "보관본 unfold_only_v13m.sh 내용 이상"; exit 1; }
+echo "Pi 설치 완료: $(ls ~/p3_demo_search | tr "\n" " ") / $(ls $R/unfold_only*.sh | xargs -n1 basename | tr "\n" " ")"'
