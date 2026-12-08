@@ -33,6 +33,7 @@ from orbit_simple_ctl import (LapTracker, align_cmd, orbit_cmd, pi_front, pi_spe
                               ring_band, cells_of, persistent_cells, repeated)
 
 from orbit_auto_roi import combine, find_roi  # noqa: E402
+import camera_scale as CS  # noqa: E402  Lv3 CAMERA-640x360-01 C2
 
 ALIGN_TOL, ALIGN_MIN, ALIGN_LIMIT_S = math.radians(8), 0.12, 20.0
 TRACK_PERIOD, TRACK_GATE, TRACK_GAIN, TRACK_STEP, TRACK_LOST_S = 1.0, 0.10, 0.5, 0.03, 10.0
@@ -206,7 +207,8 @@ def main():
                     help='원주 띠 여유(m). 띠 = 대상 기준 [r−(.16+pad), hypot(.205, r+.16)+pad] (차체 반폭·바깥 뒤 모서리)')
     ap.add_argument('--no-ring-check', action='store_true', help='시작 전 띠 비움 검사 끔(현장에서 직접 비웠을 때만)')
     ap.add_argument('--floor-z', type=float, default=0.02, help='odom 높이 이보다 높은 ROI 점만 물품으로 봄(m)')
-    ap.add_argument('--margin-px', type=int, default=40, help='정렬 뒤 예상 화면 위치가 가장자리에서 이만큼 안이어야 시작')
+    ap.add_argument('--margin-px', type=int, default=None, help='정렬 뒤 예상 화면 위치가 가장자리에서 이만큼 안이어야 시작'
+                    '(기본: 640×480 기준 40 px를 camera_info로 옮긴 값, C2)')
     ap.add_argument('--dry', action='store_true', help='움직이지 않고 대상 위치·계획만 출력')
     ap.add_argument('--still', type=float, default=0.0, metavar='초',
                     help='바퀴 명령을 하나도 안 보내고 같은 저장·찾기 부하만 이 시간만큼 걸어 센서 끊김을 잼')
@@ -441,7 +443,12 @@ def main():
     except Exception as e:
         print('TF 없음(카메라→odom):', e)
         return 2
-    m = a.margin_px
+    try:   # C2: camera_info가 없거나 크기와 K가 안 맞으면 시작 안 함(fail-closed)
+        m = a.margin_px if a.margin_px is not None else CS.length(40, info0.k, W, H)
+        CS.scale(info0.k, W, H)
+    except CS.CameraScaleError as e:
+        print('camera_info 거부:', e)
+        return 2
     if uv is None or not (m <= uv[0] <= W - m and m <= uv[1] <= H - m):
         print(f'정렬 뒤 대상이 화면 밖/가장자리로 예상됨 {None if uv is None else (round(uv[0]), round(uv[1]))} '
               f'(화면 {W}x{H}, 여백 {m}px) — 대상을 차체 옆 약 0.45~0.55 m에 두거나 팔 자세 확인')

@@ -40,7 +40,8 @@ from orbit_simple_ctl import (LapTracker, align_cmd, orbit_cmd, pi_front, pi_spe
                               predict_after_align, project, push_to_center, ring_ahead, ring_hits, target_polar, wrap,
                               ring_band, cells_of, persistent_cells, repeated)
 
-from orbit_auto_roi import combine, find_roi  # noqa: E402
+from orbit_auto_roi import combine, find_roi, grip_box  # noqa: E402
+import camera_scale as CS  # noqa: E402  Lv3 CAMERA-640x360-01 C2
 
 ALIGN_TOL, ALIGN_MIN, ALIGN_LIMIT_S = math.radians(8), 0.12, 20.0
 TRACK_PERIOD, TRACK_GATE, TRACK_GAIN, TRACK_STEP, TRACK_LOST_S = 1.0, 0.10, 0.5, 0.03, 10.0
@@ -107,7 +108,6 @@ class Tracker:
 
 
 WZ_MAX = 0.15                      # Lv3: 회전 상한(원주 .15와 같음; align_cmd 기본 상한도 .15)
-GRIP_BOX = (270, 245, 480, 480)   # 화면 오른쪽 아래 그리퍼(orbit_auto_roi와 같은 영역): 물품 바닥이 여기 오면 가림
 
 
 def spiral_ref(progress, r0, r_step, laps, phi0, sweep, cycles):
@@ -116,11 +116,17 @@ def spiral_ref(progress, r0, r_step, laps, phi0, sweep, cycles):
     return r0 + r_step * frac, phi0 + sweep * math.sin(cycles * progress)
 
 
+def default_margin_px(K, W, H, c=40):
+    """--margin-px 기본 40(640×480 화소) → 현재 camera_info 길이(C2). 거부 시 CameraScaleError."""
+    return CS.length(c, K, W, H)
+
+
 def view_extremes(T_cam, T_base, K, r_lo, r_hi, phi0, sweep, top_z, W, H, m, offset=(0.0, 0.0)):
     """반경·방위 끝값 4조합에서 물품 바닥(z=0)·윗면(z=top_z) 예상 화면 위치 검사 → 문제 목록(비면 통과).
     offset = 시작 때 실제로 본 화면 위치 − 같은 자세 계산값(px). 12-07 실물은 TF 기울기 등으로 계산이 약 75 px 위로 나옴.
     팔이 고정이라 멀어지면 세운 물품 윗면이 화면 위로 나간다. 보정 뒤 12-07 실물 상자와 오차: 윗면 ≤32 px, 바닥 ≤37 px(투명 59)."""
     bad = []
+    top_m, gbox = CS.length(30, K, W, H), grip_box(K, W, H)   # C2: 640×480 화소 상수 → 현재 화면(거부 시 예외)
     for d in (r_lo, r_hi):
         for ph in (phi0 - sweep, phi0 + sweep):
             lo = predict_after_align(T_cam, T_base, K, d, ph, 0.0)
@@ -131,9 +137,9 @@ def view_extremes(T_cam, T_base, K, r_lo, r_hi, phi0, sweep, top_z, W, H, m, off
             if lo is None or hi is None:
                 bad.append(tag + ' 카메라 뒤')
                 continue
-            if not (m <= lo[0] <= W - m and m <= lo[1] <= H - m and m <= hi[0] <= W - m and 30 <= hi[1]):   # 윗면은 화면 안 30 px(보정 뒤 실물 오차 최대 32 px)
+            if not (m <= lo[0] <= W - m and m <= lo[1] <= H - m and m <= hi[0] <= W - m and top_m <= hi[1]):   # 윗면은 화면 안 30 px(보정 뒤 실물 오차 최대 32 px)
                 bad.append(f'{tag} 바닥 ({lo[0]:.0f},{lo[1]:.0f}) 윗면 ({hi[0]:.0f},{hi[1]:.0f}) 여백 밖')
-            elif GRIP_BOX[0] <= lo[0] <= GRIP_BOX[2] and GRIP_BOX[1] <= lo[1] <= GRIP_BOX[3]:
+            elif gbox[0] <= lo[0] <= gbox[2] and gbox[1] <= lo[1] <= gbox[3]:
                 bad.append(f'{tag} 바닥 ({lo[0]:.0f},{lo[1]:.0f}) 그리퍼 영역')
     return bad
 
@@ -248,7 +254,8 @@ def main():
     ap.add_argument('--ring-pad', type=float, default=0.05,
                     help='원주 띠 여유(m). 띠 = 대상 기준 [r−(.16+pad), hypot(.205, r+.16)+pad] (차체 반폭·바깥 뒤 모서리)')
     ap.add_argument('--floor-z', type=float, default=0.02, help='odom 높이 이보다 높은 ROI 점만 물품으로 봄(m)')
-    ap.add_argument('--margin-px', type=int, default=40, help='정렬 뒤 예상 화면 위치가 가장자리에서 이만큼 안이어야 시작')
+    ap.add_argument('--margin-px', type=int, default=None, help='정렬 뒤 예상 화면 위치가 가장자리에서 이만큼 안이어야 시작'
+                    '(기본: 640×480 기준 40 px를 camera_info로 옮긴 값, C2)')
     ap.add_argument('--dry', action='store_true', help='움직이지 않고 대상 위치·계획만 출력')
     ap.add_argument('--still', type=float, default=0.0, metavar='초',
                     help='바퀴 명령을 하나도 안 보내고 같은 저장·찾기 부하만 이 시간만큼 걸어 센서 끊김을 잼')
@@ -490,7 +497,12 @@ def main():
     except Exception as e:
         print('TF 없음(카메라→odom):', e)
         return 2
-    m = a.margin_px
+    try:   # C2: camera_info가 없거나 크기와 K가 안 맞으면 시작 안 함(fail-closed)
+        m = a.margin_px if a.margin_px is not None else CS.length(40, info0.k, W, H)
+        CS.scale(info0.k, W, H)
+    except CS.CameraScaleError as e:
+        print('camera_info 거부:', e)
+        return 2
     if uv is None or not (m <= uv[0] <= W - m and m <= uv[1] <= H - m):
         print(f'정렬 뒤 대상이 화면 밖/가장자리로 예상됨 {None if uv is None else (round(uv[0]), round(uv[1]))} '
               f'(화면 {W}x{H}, 여백 {m}px) — 대상을 차체 옆 약 0.45~0.55 m에 두거나 팔 자세 확인')
@@ -503,8 +515,8 @@ def main():
     offset = (float(np.median(P[:, 3])) - uv_calc[0], float(np.median(P[:, 4])) - uv_calc[1])   # 실제로 본 위치 − 계산
     top_z = float(np.median([c['top'] for c in g])) if auto else float(np.max(P[:, 2])) * 2
     print(f'화면 계산 보정 ({offset[0]:+.0f},{offset[1]:+.0f}) px, 물품 윗면 높이 {top_z * 100:.1f} cm로 끝값 검사')
-    if math.hypot(*offset) > 150:
-        print('계산과 실제 화면 위치 차이가 150 px 넘음 — TF·카메라 확인 전에는 시작 안 함')
+    if math.hypot(*offset) > CS.length(150, info0.k, W, H):   # 640×480 기준 150 px(C2)
+        print('계산과 실제 화면 위치 차이가 150 px(640×480 기준) 넘음 — TF·카메라 확인 전에는 시작 안 함')
         return 2
     bad = view_extremes(T_now, B_now, info0.k, d0, r_end, phi0, math.radians(a.sweep_deg), top_z, W, H, m, offset)
     if bad:

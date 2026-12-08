@@ -1,0 +1,83 @@
+--- orbit_box_head_v1.py	2026-12-07 20:05:57.337818945 +0900
++++ orbit_box_head_v1_360.py	2026-12-08 12:51:54.396506139 +0900
+@@ -1,5 +1,9 @@
+ #!/usr/bin/env python3
+-"""A. Object box from the full wrist photo (ORBIT_BOX_VIEW_PLAN_V1, Lv3 ORBIT-BOXVIEW-01 BV2-BV5). Inputs only read.
++"""[640x360 COPY, Lv3 CAMERA-640x360-01 C4] Same code as the source script except: inputs = orbit_real_v1_360 / orbit_train_v1_360
++(index_v1c_360, gripper_mask_360, converted by orbit_convert_360.py), outputs under orbit_train_v1_360, image height 360
++where 480 was hard-coded. Pixel constants (crop floor 160 px, 20 px steps, cell 20 px) are kept in pixels: they now span
++.75x the angle. Converted frames have grey side bands that a real 640x360 frame does not have.
++A. Object box from the full wrist photo (ORBIT_BOX_VIEW_PLAN_V1, Lv3 ORBIT-BOXVIEW-01 BV2-BV5). Inputs only read.
+ 
+     ~/IsaacLab/.venv/bin/python lessons/13-react/orbit_box_head_v1.py extract   # GPU once: frozen vision encoder -> memmap
+     ~/IsaacLab/.venv/bin/python lessons/13-react/orbit_box_head_v1.py train     # GPU: 12 leave-one-lap-out + 5 leave-one-item-out
+@@ -23,9 +27,9 @@
+ import numpy as np
+ 
+ REPO = Path(__file__).resolve().parents[2]
+-SRC, D = REPO / 'artifacts/orbit_real_v1', REPO / 'artifacts/orbit_train_v1'
++SRC, D = REPO / 'artifacts/orbit_real_v1_360', REPO / 'artifacts/orbit_train_v1_360'
+ OUT = D / 'box_view_v1'
+-INDEX = D / 'index_v1c.jsonl'
++INDEX = D / 'index_v1c_360.jsonl'
+ MODEL, REV = 'HuggingFaceTB/SmolVLM2-500M-Video-Instruct', '4cde9d208e19519c36917aa170fffc7e381aa0ad'
+ G, CELL, SCALE, C = 32, 20.0, 0.8, 768
+ EPOCHS, LR, BATCH, SEED = 30, 1e-3, 32, 0
+@@ -39,7 +43,7 @@
+ 
+ 
+ def prep(im):
+-    """PIL RGB 640x480 -> float32 3x512x512 (bottom black pad, SigLIP .5/.5)."""
++    """PIL RGB 640x360 (360 copy) -> float32 3x512x512 (bottom black pad, SigLIP .5/.5)."""
+     from PIL import Image
+     canvas = Image.new('RGB', (640, 640))
+     canvas.paste(im, (0, 0))
+@@ -173,6 +177,8 @@
+                 x = t.from_numpy(np.ascontiguousarray(X[np.sort(idx[o])])).to(self.dev)
+                 srt = np.argsort(idx[o])                       # X rows were read in sorted order
+                 k, tg = K[o[srt]], T[o[srt]]
++                if AUG_SHIFT:   # aux condition: shift whole feature columns by k cells (20 px) inside the grey bands
++                    x, k = shift_cols(t, x, k, rng)
+                 y = self._fwd(x)
+                 logit = y[:, 0].reshape(len(o), -1)
+                 reg = y[:, 1:].reshape(len(o), 4, -1).gather(2, k.view(-1, 1, 1).expand(-1, 4, 1))[..., 0]
+@@ -237,6 +243,29 @@
+     return out
+ 
+ 
++AUG_SHIFT = os.environ.get('ORBIT_BOX_AUG_SHIFT') == '1'   # Lv3 C4 aux condition (main result = 0, no augmentation)
++AUG_MAX_CELLS = 3                                            # +-60 px, inside the 80 px grey bands of a converted frame
++
++
++def shift_cols(t, x, k, rng):
++    """Training-only aux augmentation on frozen features: per sample shift the 32x32 map by s in [-3, 3] cells along
++    the width (vacated columns = copy of the edge column, i.e. grey band features) and move the target cell with it.
++    Approximate: the encoder is not exactly translation-equivariant. Samples whose target would leave the map keep s=0."""
++    x = x.clone(); k = k.clone()
++    for b in range(x.shape[0]):
++        sft = int(rng.integers(-AUG_MAX_CELLS, AUG_MAX_CELLS + 1))
++        i, j = divmod(int(k[b]), G)
++        if sft == 0 or not 0 <= j + sft < G:
++            continue
++        x[b] = t.roll(x[b], sft, dims=1)
++        if sft > 0:
++            x[b, :, :sft] = x[b, :, sft:sft + 1]
++        else:
++            x[b, :, sft:] = x[b, :, sft - 1:sft]
++        k[b] = i * G + j + sft
++    return x, k
++
++
+ def train():
+     import torch
+     R = rows()
+@@ -255,7 +284,8 @@
+     lap_a = np.array([r['lap'] for r in R])
+     item_a = np.array([r['item'] for r in R])
+     res = dict(note='same day, same floor, no crushed items, one lap per label: NOT real performance',
+-               features_sha256=ex['feats_sha256'], fixed=dict(epochs=EPOCHS, lr=LR, batch=BATCH, seed=SEED))
++               features_sha256=ex['feats_sha256'], fixed=dict(epochs=EPOCHS, lr=LR, batch=BATCH, seed=SEED),
++               aux_shift_augmentation=AUG_SHIFT, aux_shift_max_cells=AUG_MAX_CELLS)
+     pred_l, grey = evaluate(R, X, [(l, lap_a == l) for l in laps], 'cuda', Xg, ex['grey'])
+     res['leave_one_lap_out'] = table(R, pred_l)
+     res['leave_one_lap_out_by_lap'] = {l: table([r for r in R if r['lap'] == l], [p for r, p in zip(R, pred_l) if r['lap'] == l])['all']

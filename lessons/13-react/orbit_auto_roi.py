@@ -16,6 +16,8 @@ from pathlib import Path
 
 import numpy as np
 
+import camera_scale as CS   # Lv3 CAMERA-640x360-01 C2: 640x480 pixel constants -> live camera_info
+
 H_MIN, H_MAX = 0.018, 0.23        # 바닥 위 높이(m): 이보다 낮으면 바닥 잡음, 높으면 그리퍼·벽
 TOP_MIN, TOP_MAX = 0.03, 0.20     # 덩어리 꼭대기 높이: 누운 초코에몽 .037 ~ 세운 포켓볼 .170
 R_MIN, R_MAX = 0.35, 0.90         # base에서 거리 = orbit_simple 기본 허용 거리
@@ -25,7 +27,8 @@ MIN_PX = 150                      # 솎은 화소 기준 최소 개수
 TILT_MAX = math.radians(10)       # 맞춘 바닥이 odom 수평에서 이보다 기울면 거부
 PAD = 8
 MERGE_M = 0.05                    # 바닥 위치가 이만큼 안이면 한 물품의 조각(투명 병은 뚜껑·아래쪽만 따로 잡힘)
-GRIP_BOX = (270, 245, 480, 480)   # 화면에서 그리퍼와 그 옆 깊이 잡음 자리(x0, y0, x1, y1). 카메라와 그리퍼가 함께 움직여 고정. 12-07 실물 잡음 중심이 모두 이 안
+GRIP_BOX = (270, 245, 480, 480)   # 640x480 화소 기준(C2: grip_box(K)로 옮겨 씀)
+GRIP_BOX_REF = GRIP_BOX   # 화면에서 그리퍼와 그 옆 깊이 잡음 자리(x0, y0, x1, y1). 카메라와 그리퍼가 함께 움직여 고정. 12-07 실물 잡음 중심이 모두 이 안
 
 
 def fit_floor(P, rng, iters=200, tol=0.008):
@@ -93,13 +96,23 @@ def _join(o, c):
              top=max(o['top'], c['top']), width=max(o['width'], c['width']), parts=o.get('parts', 1) + 1)
 
 
+def grip_box(K, W, H):
+    """그리퍼 잡음 자리(x0, y0, x1, y1)를 현재 camera_info 화면으로(640×480이면 GRIP_BOX 그대로)."""
+    return CS.box(GRIP_BOX_REF, K, W, H)
+
+
 def find_roi(depth_mm, K, T_cam_to_odom, base_xy, seed=0):
     """→ dict(ok, roi, reason, candidates, rejected, floor). roi = (x, y, w, h) 컬러 화소."""
-    D = depth_mm[::STRIDE, ::STRIDE].astype(np.float64) / 1000.0
     H, W = depth_mm.shape
+    out = dict(ok=False, roi=None, candidates=[], rejected=[], floor=None)
+    try:   # C2: camera_info가 없거나 크기와 K가 안 맞으면 거부(fail-closed)
+        min_px, pad, floor_pts, gbox = (CS.count(MIN_PX, K, W, H), CS.length(PAD, K, W, H),
+                                        CS.count(500, K, W, H), grip_box(K, W, H))
+    except CS.CameraScaleError as e:
+        return dict(out, reason=f'camera_info 거부: {e}')
+    D = depth_mm[::STRIDE, ::STRIDE].astype(np.float64) / 1000.0
     vv, uu = np.mgrid[0:H:STRIDE, 0:W:STRIDE]
     ok = (D > 0.15) & (D < 1.5)
-    out = dict(ok=False, roi=None, candidates=[], rejected=[], floor=None)
     if ok.mean() < 0.2:
         return dict(out, reason=f'깊이가 있는 화소가 {ok.mean() * 100:.0f}%뿐')
     T = np.asarray(T_cam_to_odom, float)
@@ -107,7 +120,7 @@ def find_roi(depth_mm, K, T_cam_to_odom, base_xy, seed=0):
     P = pc @ T[:3, :3].T + T[:3, 3]
     r = np.hypot(P[..., 0] - base_xy[0], P[..., 1] - base_xy[1])
     fl = fit_floor(P[ok & (r > 0.25) & (P[..., 2] < 0.10)], np.random.default_rng(seed)) \
-        if (ok & (r > 0.25) & (P[..., 2] < 0.10)).sum() > 500 else None
+        if (ok & (r > 0.25) & (P[..., 2] < 0.10)).sum() > floor_pts else None
     if fl is None or fl[2] < 0.5:
         return dict(out, reason='바닥 평면을 못 찾음')
     n, d, frac = fl
@@ -117,7 +130,7 @@ def find_roi(depth_mm, K, T_cam_to_odom, base_xy, seed=0):
     for k in range(1, cnt + 1):
         m = lab == k
         px = int(m.sum())
-        if px < MIN_PX:
+        if px < min_px:
             continue
         ys, xs = np.nonzero(m)
         x0, x1, y0, y1 = int(xs.min()) * STRIDE, int(xs.max()) * STRIDE, int(ys.min()) * STRIDE, int(ys.max()) * STRIDE
@@ -125,14 +138,14 @@ def find_roi(depth_mm, K, T_cam_to_odom, base_xy, seed=0):
         wid = float(max(np.ptp(np.percentile(q[:, 0], [2, 98])), np.ptp(np.percentile(q[:, 1], [2, 98]))))
         top = float(np.percentile(h[m], 98))
         dist = float(np.median(r[m]))
-        x, y = max(0, x0 - PAD), max(0, y0 - PAD)
-        c = dict(roi=(x, y, min(W, x1 + PAD) - x, min(H, y1 + PAD) - y), px=px, top=round(top, 3),
+        x, y = max(0, x0 - pad), max(0, y0 - pad)
+        c = dict(roi=(x, y, min(W, x1 + pad) - x, min(H, y1 + pad) - y), px=px, top=round(top, 3),
                  width=round(wid, 3), dist=round(dist, 3),
                  xy=(float(np.median(q[:, 0])), float(np.median(q[:, 1]))), z=float(np.median(q[:, 2])))
         why = [w for bad, w in ((x0 <= 2 or y0 <= 2 or x1 >= W - 4 or y1 >= H - 4, '화면 가장자리에 걸림'),
                                 (not TOP_MIN <= top <= TOP_MAX, '높이'), (not WIDTH_MIN <= wid <= WIDTH_MAX, '너비'),
                                 (not R_MIN <= dist <= R_MAX, '거리'),
-                                (GRIP_BOX[0] <= (x0 + x1) / 2 <= GRIP_BOX[2] and GRIP_BOX[1] <= (y0 + y1) / 2 <= GRIP_BOX[3], '그리퍼 자리')) if bad]
+                                (gbox[0] <= (x0 + x1) / 2 <= gbox[2] and gbox[1] <= (y0 + y1) / 2 <= gbox[3], '그리퍼 자리')) if bad]
         out['rejected' if why else 'candidates'].append(dict(c, why=why) if why else c)
     C = out['candidates'] = merge_parts(out['candidates'], [c for c in out['rejected'] if set(c['why']) <= {'너비', '높이'}])
     if len(C) != 1:

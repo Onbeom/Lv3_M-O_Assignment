@@ -1,0 +1,31 @@
+--- orbit_view_ridge_v1.py	2026-12-07 20:06:38.155585690 +0900
++++ orbit_view_ridge_v1_360.py	2026-12-08 12:51:31.023730435 +0900
+@@ -1,5 +1,9 @@
+ #!/usr/bin/env python3
+-"""B. Viewing angle from the object crop (ORBIT_BOX_VIEW_PLAN_V1, Lv3 ORBIT-BOXVIEW-01 BV1, BV3, BV6). CPU only.
++"""[640x360 COPY, Lv3 CAMERA-640x360-01 C4] Same code as the source script except: inputs = orbit_real_v1_360 / orbit_train_v1_360
++(index_v1c_360, gripper_mask_360, converted by orbit_convert_360.py), outputs under orbit_train_v1_360, image height 360
++where 480 was hard-coded. Pixel constants (crop floor 160 px, 20 px steps, cell 20 px) are kept in pixels: they now span
++.75x the angle. Converted frames have grey side bands that a real 640x360 frame does not have.
++B. Viewing angle from the object crop (ORBIT_BOX_VIEW_PLAN_V1, Lv3 ORBIT-BOXVIEW-01 BV1, BV3, BV6). CPU only.
+ 
+     python3 lessons/13-react/orbit_view_ridge_v1.py      # -> artifacts/orbit_train_v1/box_view_v1/view_results.json
+ 
+@@ -24,7 +28,7 @@
+ import numpy as np
+ 
+ REPO = Path(__file__).resolve().parents[2]
+-D = REPO / 'artifacts/orbit_train_v1'
++D = REPO / 'artifacts/orbit_train_v1_360'
+ FEAT = D / 'ridge_v2/features.npz'
+ OUT = D / 'box_view_v1'
+ ALPHAS = [.1, 1, 10, 100, 1e3, 1e4]
+@@ -139,7 +143,7 @@
+ 
+ 
+ def load():
+-    R = [json.loads(x) for x in (D / 'index_v1c.jsonl').read_text().splitlines()]
++    R = [json.loads(x) for x in (D / 'index_v1c_360.jsonl').read_text().splitlines()]
+     R = [r for r in R if r['split'] != 'excluded' and r['review'] == 'ok']
+     ref = json.loads((D / 'review/lap_ref.json').read_text())
+     for r in R:

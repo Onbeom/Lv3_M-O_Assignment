@@ -86,3 +86,14 @@ colcon build --packages-select turtlebot3_manipulation_hardware && source instal
 - **왜:** 사용자 12-08 지시(과제 때 팔은 정면, 촬영용은 capture로 분리, 멈칫 없는 펴기).
 - **문서 정정:** ORBIT_V2T_COMMANDS / ORBIT_SIMPLE / ORBIT_MULTI_V1_COMMANDS / CRUSHED_CAPTURE_COMMANDS의 촬영 펴기 명령을 `unfold_only_v13m.sh`로 바꾸고 맨 위에 정정 문구를 넣음. 옛 검토 요청서·STATUS 이력은 원문 유지.
 - **되돌림:** Pi에서 `cp -p ~/p3_capture_runtime_v13l/unfold_only_v13m.sh ~/p3_capture_runtime_v13l/unfold_only.sh && rm ~/p3_capture_runtime_v13l/unfold_only_capture.sh`, 위 문서 4개는 `unfold_only_v13m.sh`→`unfold_only.sh` 되돌리고 정정 문구 삭제.
+
+## 12-08 `turtlebot3_manipulation_bringup/launch/robot.launch.py` 손목 D435 컬러 640×360 (Lv3 CAMERA-640x360-01 C1(a))
+- **무엇:** 49행 `rgb_camera.color_profile` `'640,480,30'` → `'640,360,30'`. depth·infra profile은 640,480,30 그대로다(Lv3: 팀원 값이 숫자로 확인되기 전까지 유지).
+  - `align_depth.enable=true`라 정렬 depth는 컬러 크기(640×360)를 따른다.
+- **어떻게:** 한 줄 문자열 치환. diff는 `lessons/13-react/CAMERA_640x360_C1a.diff`.
+- **왜:** 사용자 12-08 결정(팀원이 640×360을 써서 통일). 640×360은 1080p 전체를 1/3로 줄인 것으로 세로 화각이 같고 가로가 더 넓다. 예측 K는 fx 454.39 / cy 183.86, 실측 0.
+- **영향:**
+  - 시연(make_demo_launch, v2t 복사본)과 overlay v3r4 launch, CRUSHED 촬영(v2t)은 **바꾸지 않았다**. 이 파일을 쓰는 원본 bringup·pi_all 경로만 바뀐다. Pi 설치본은 Pi에서 빌드할 때 반영된다.
+  - `checked_setup`(r6_launch_guard)은 선언 인자만 검사하고 파일 해시는 보지 않는다.
+  - K2′ 깊이 게이트는 실물 640×360 depth를 확인하기 전까지 not_ready.
+- **되돌림:** 49행 `'640,360,30'` → `'640,480,30'`(`git checkout`은 다른 원래 변경을 지우지 않게 이 줄만).

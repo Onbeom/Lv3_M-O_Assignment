@@ -1,0 +1,13 @@
+diff --git a/turtlebot3_manipulation_bringup/launch/robot.launch.py b/turtlebot3_manipulation_bringup/launch/robot.launch.py
+index aca2ae3..a9c226c 100644
+--- a/turtlebot3_manipulation_bringup/launch/robot.launch.py
++++ b/turtlebot3_manipulation_bringup/launch/robot.launch.py
+@@ -46,7 +46,7 @@ def start(context):
+                     'config_file': str(Path(share('turtlebot3_manipulation_bringup'))/'config/d435_stereo.yaml') if arg('stereo').lower()=='true' else "''",
+                     'enable_infra1': arg('stereo'), 'enable_infra2': arg('stereo'),
+                     'depth_module.infra_profile': '640,480,30',
+-                    'depth_module.depth_profile': '640,480,30', 'rgb_camera.color_profile': '640,480,30',
++                    'depth_module.depth_profile': '640,480,30', 'rgb_camera.color_profile': '640,360,30',
+                 }.items()),
+         ])
+     nodes.append(Node(package='controller_manager', executable='spawner',

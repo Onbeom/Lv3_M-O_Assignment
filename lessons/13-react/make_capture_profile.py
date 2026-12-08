@@ -505,8 +505,8 @@ def parse_roi(value):
         raise argparse.ArgumentTypeError('ROI에는 X,Y,W,H 대신 뷰어가 출력한 실제 숫자 4개를 넣으세요.') from None
     if len(roi) != 4 or min(roi[:2]) < 0 or min(roi[2:]) <= 0:
         raise argparse.ArgumentTypeError('ROI는 x,y,w,h 정수 4개이며 x,y >= 0, w,h > 0이어야 합니다.')
-    if roi[0] + roi[2] > 640 or roi[1] + roi[3] > 480:
-        raise argparse.ArgumentTypeError('ROI가 카메라 640×480 화면 밖입니다.')
+    # Lv3 CAMERA-640x360-01 C2: the 640x480 bound is gone; measure/build check the ROI against the real image size
+    # (roi_target: 'ROI outside image', fail-closed) so 640x360 works and nothing outside the frame is accepted.
     return roi
 
 

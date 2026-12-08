@@ -1,0 +1,47 @@
+--- orbit_ridge_v2.py	2026-12-07 18:55:55.773170397 +0900
++++ orbit_ridge_v2_360.py	2026-12-08 12:51:31.023730435 +0900
+@@ -1,5 +1,9 @@
+ #!/usr/bin/env python3
+-"""Real orbit recognition baseline v2 (Lv3 ORBIT-TRAIN-01 T1-T6 + follow-up 1-3). Inputs are only read.
++"""[640x360 COPY, Lv3 CAMERA-640x360-01 C4] Same code as the source script except: inputs = orbit_real_v1_360 / orbit_train_v1_360
++(index_v1c_360, gripper_mask_360, converted by orbit_convert_360.py), outputs under orbit_train_v1_360, image height 360
++where 480 was hard-coded. Pixel constants (crop floor 160 px, 20 px steps, cell 20 px) are kept in pixels: they now span
++.75x the angle. Converted frames have grey side bands that a real 640x360 frame does not have.
++Real orbit recognition baseline v2 (Lv3 ORBIT-TRAIN-01 T1-T6 + follow-up 1-3). Inputs are only read.
+ 
+     ~/IsaacLab/.venv/bin/python lessons/13-react/orbit_ridge_v2.py extract   # GPU, one process, SmolVLM2-500M FP16 frozen
+     ~/IsaacLab/.venv/bin/python lessons/13-react/orbit_ridge_v2.py fit       # CPU: ridge + every table -> RESULTS.md
+@@ -31,9 +35,9 @@
+ from PIL import Image
+ 
+ REPO = Path(__file__).resolve().parents[2]
+-SRC, D = REPO / 'artifacts/orbit_real_v1', REPO / 'artifacts/orbit_train_v1'
++SRC, D = REPO / 'artifacts/orbit_real_v1_360', REPO / 'artifacts/orbit_train_v1_360'
+ OUT = D / 'ridge_v2'
+-INDEX = D / 'index_v1c.jsonl'
++INDEX = D / 'index_v1c_360.jsonl'
+ MODEL, REV = 'HuggingFaceTB/SmolVLM2-500M-Video-Instruct', '4cde9d208e19519c36917aa170fffc7e381aa0ad'
+ PROMPT = 'What is this object? Answer with one word: can, bottle, carton, or other.'
+ CONDS, VARIANTS = ('rev', 'auto'), ('main', 'carpet', 'box_only', 'no_gripper')
+@@ -57,9 +61,9 @@
+ def carpet_square(box, s, gm):
+     x, y, w, h = box
+     bx0, by0, bx1, by1 = x - 20, y - 20, x + w + 20, y + h + 20
+-    s = min(s, 480)
+-    for sy in range(0, 480 - s + 1, 20):
+-        for sx in range(0, 640 - s + 1, 20):
++    s = min(s, 360)
++    for sy in range(0, 360 - s + 1, 20):
++        for sx in range(80, 560 - s + 1, 20):   # 360 copy: carpet only inside the real image (x 80..560), not the grey bands
+             if sx < bx1 and sx + s > bx0 and sy < by1 and sy + s > by0:
+                 continue
+             if gm[sy:sy + s, sx:sx + s].mean() < .05:
+@@ -90,7 +94,7 @@
+     from transformers import AutoProcessor, SmolVLMModel
+     OUT.mkdir(parents=True, exist_ok=False)          # one run per folder (T5); a rerun needs a new folder/decision
+     R = rows()
+-    gm = np.asarray(Image.open(D / 'gripper_mask.png')) > 0
++    gm = np.asarray(Image.open(D / 'gripper_mask_360.png')) > 0
+     proc = AutoProcessor.from_pretrained(MODEL, revision=REV, local_files_only=True)
+     proc.image_processor.do_image_splitting = False
+     proc.image_processor.size = {'longest_edge': 512}

@@ -1,0 +1,175 @@
+{
+ "n": 337,
+ "same_ok": 333,
+ "same_reason": 333,
+ "roi_both": 324,
+ "roi_within": 323,
+ "mism": [
+  {
+   "lap": "coke250_lying_20261207-173430",
+   "i": 325,
+   "why": [
+    "ok False->True",
+    "reason '물품 크기 덩어리 없음'->''"
+   ],
+   "n_cand": [
+    0,
+    1
+   ]
+  },
+  {
+   "lap": "pokeball_soda220_label_lying_20261207-164522",
+   "i": 5,
+   "why": [
+    "ok False->True",
+    "reason '물품 크기 덩어리 없음'->''"
+   ],
+   "n_cand": [
+    0,
+    1
+   ]
+  },
+  {
+   "lap": "pokeball_soda220_label_lying_20261207-164522",
+   "i": 13,
+   "why": [
+    "ok True->False",
+    "reason ''->'물품 크기 덩어리 없음'"
+   ],
+   "n_cand": [
+    1,
+    0
+   ]
+  },
+  {
+   "lap": "pokeball_soda220_label_lying_20261207-164522",
+   "i": 145,
+   "why": [
+    "ok True->False",
+    "reason ''->'물품 후보가 2개 — 하나만 두거나 --roi로 지정'"
+   ],
+   "n_cand": [
+    1,
+    2
+   ]
+  },
+  {
+   "lap": "pokeball_soda220_nolabel_standing_20261207-170531",
+   "i": 6,
+   "why": [
+    "roi centre off 7.2 px"
+   ],
+   "n_cand": [
+    1,
+    1
+   ]
+  }
+ ],
+ "combine": [
+  {
+   "lap": "chocoemong190_choco_lying_20261207-160712",
+   "same_found": true,
+   "same_text": true,
+   "centre_off_px": 0.5,
+   "a": "10/10장",
+   "b": "10/10장"
+  },
+  {
+   "lap": "chocoemong190_choco_lying_wide_20261207-161315",
+   "same_found": true,
+   "same_text": true,
+   "centre_off_px": 0.8,
+   "a": "10/10장",
+   "b": "10/10장"
+  },
+  {
+   "lap": "chocoemong190_choco_standing_20261207-155702",
+   "same_found": true,
+   "same_text": true,
+   "centre_off_px": 1.0,
+   "a": "10/10장",
+   "b": "10/10장"
+  },
+  {
+   "lap": "chocoemong190_matcha_lying_narrow_20261207-175219",
+   "same_found": true,
+   "same_text": true,
+   "centre_off_px": 0.2,
+   "a": "10/10장",
+   "b": "10/10장"
+  },
+  {
+   "lap": "chocoemong190_matcha_lying_wide_20261207-174601",
+   "same_found": true,
+   "same_text": true,
+   "centre_off_px": 1.0,
+   "a": "10/10장",
+   "b": "10/10장"
+  },
+  {
+   "lap": "chocoemong190_matcha_standing_20261207-173954",
+   "same_found": true,
+   "same_text": true,
+   "centre_off_px": 0.5,
+   "a": "10/10장",
+   "b": "10/10장"
+  },
+  {
+   "lap": "coke250_lying_20261207-173430",
+   "same_found": true,
+   "same_text": true,
+   "centre_off_px": null,
+   "a": "장마다 찾은 위치가 다름",
+   "b": "장마다 찾은 위치가 다름"
+  },
+  {
+   "lap": "coke250_standing_20261207-172741",
+   "same_found": true,
+   "same_text": true,
+   "centre_off_px": 0.8,
+   "a": "10/10장",
+   "b": "10/10장"
+  },
+  {
+   "lap": "pokeball_soda220_label_lying_20261207-164522",
+   "same_found": false,
+   "same_text": false,
+   "centre_off_px": null,
+   "a": "8/10장",
+   "b": "장마다 찾은 위치가 다름"
+  },
+  {
+   "lap": "pokeball_soda220_label_standing_20261207-163231",
+   "same_found": true,
+   "same_text": true,
+   "centre_off_px": 0.5,
+   "a": "10/10장",
+   "b": "10/10장"
+  },
+  {
+   "lap": "pokeball_soda220_nolabel_lying_20261207-165306",
+   "same_found": true,
+   "same_text": true,
+   "centre_off_px": null,
+   "a": "장마다 찾은 위치가 다름",
+   "b": "장마다 찾은 위치가 다름"
+  },
+  {
+   "lap": "pokeball_soda220_nolabel_standing_20261207-170531",
+   "same_found": true,
+   "same_text": true,
+   "centre_off_px": 0.8,
+   "a": "10/10장",
+   "b": "10/10장"
+  }
+ ],
+ "view": {
+  "same": 674
+ },
+ "pick": {
+  "none->none": 834,
+  "val->val": 232,
+  "none->val": 10,
+  "val->none": 4
+ }
+}

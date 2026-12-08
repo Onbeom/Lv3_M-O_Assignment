@@ -188,10 +188,17 @@ class T(unittest.TestCase):
 
     def test_roi_placeholder_and_invalid_rectangles_refuse(self):
         import argparse
-        for value in ('X,Y,W,H', '1,2,0,4', '-1,2,3,4', '600,400,100,100'):
+        for value in ('X,Y,W,H', '1,2,0,4', '-1,2,3,4'):
             with self.assertRaises(argparse.ArgumentTypeError):
                 M.parse_roi(value)
         self.assertEqual(M.parse_roi('310,150,50,80'), (310,150,50,80))
+        # Lv3 CAMERA-640x360-01 C2: the image bound moved from parse_roi (fixed 640x480) to roi_target (real image)
+        self.assertEqual(M.parse_roi('600,400,100,100'), (600,400,100,100))
+        k = [454.39, 0, 323.27, 0, 454.26, 183.85, 0, 0, 1]
+        for shape, roi in (((360, 640), (600, 300, 100, 100)), ((360, 640), (10, 300, 50, 80)), ((480, 640), (600, 400, 100, 100))):
+            with self.assertRaisesRegex(ValueError, 'ROI outside image'):
+                M.roi_target(np.full(shape, 500, np.uint16), k, np.eye(4), '16UC1', roi)
+        M.roi_target(np.full((480, 640), 500, np.uint16), k, np.eye(4), '16UC1', (10, 300, 50, 80))   # inside 640x480
 
     def test_arm_moving_refuses(self):
         p, ev = self.run_build(moving=.01)

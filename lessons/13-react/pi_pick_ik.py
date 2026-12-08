@@ -48,6 +48,7 @@ from nav_msgs.msg import Odometry
 import tf2_ros
 
 import arm_ik
+import camera_scale as CS   # Lv3 CAMERA-640x360-01 C2: 640x480 pixel constants -> live camera_info
 RAW_LIM = list(arm_ik.LIM)   # 모터(실제) 관절 한계
 
 # OpenCV 기준 H(0~180) 구간
@@ -361,6 +362,9 @@ class PickIK(Node):
         mask &= (s >= self.p('s_min')) & (v >= self.p('v_min'))
         if dep.shape != mask.shape:
             raise RuntimeError(f'컬러 {mask.shape}와 정렬 깊이 {dep.shape} 크기가 다름')
+        if (info.width, info.height) != (mask.shape[1], mask.shape[0]):
+            raise RuntimeError(f'camera_info {info.width}x{info.height}와 영상 {mask.shape[1]}x{mask.shape[0]} 다름')
+        min_pixels = CS.count(self.p('min_pixels'), info.k, info.width, info.height)   # C2(거부 시 CameraScaleError)
         fx, fy, cx, cy = info.k[0], info.k[4], info.k[2], info.k[5]
         frame = d.header.frame_id or 'camera_color_optical_frame'
         cam_link1 = self.transform('link1', frame, np.zeros((1, 3)))[0]
@@ -374,7 +378,7 @@ class PickIK(Node):
                                             or vs.max() >= mask.shape[0] - 4):
                 notes.append(f'{len(us)}px 화면 가장자리(좌우·아래)에 걸림(잘린 물체) 제외')
                 continue
-            if len(us) < self.p('min_pixels'):
+            if len(us) < min_pixels:
                 bd = dep[blob]
                 notes.append(f'{int(blob.sum())}px(유효깊이 {len(us)}, 깊이0 {int((bd <= 0.05).sum())}, '
                              f'먼것 {int((bd >= self.p("max_depth")).sum())})')
@@ -421,6 +425,12 @@ class PickIK(Node):
         if c.encoding == 'bgr8':
             rgb = rgb[..., ::-1]
         dep = np.frombuffer(d.data, np.uint16).reshape(d.height, d.width)
+        if (info.width, info.height) != (c.width, c.height):
+            return None
+        try:   # C2: 640x480 기준 화면 폭 640 정규화와 1/4 해상도 최소 6화소를 camera_info로
+            norm_w, min_q = CS.length(640, info.k, info.width, info.height), CS.count(6, info.k, info.width, info.height)
+        except CS.CameraScaleError:
+            return None
         rgb, dep = rgb[::4, ::4], dep[::4, ::4].astype(np.float32) / 1000.0
         h, s, v = rgb_to_hsv(rgb)
         mask = np.zeros(h.shape, bool)
@@ -430,12 +440,12 @@ class PickIK(Node):
         best = None
         for blob in color_blobs(mask, cell=2)[:6]:
             vs, us = np.nonzero(blob & (dep > 0.05) & (dep < self.p('max_depth')))
-            if len(us) < 6:
+            if len(us) < min_q:
                 continue
             u = float(np.median(us)) * 4 + 2
             z = float(np.median(dep[vs, us]))
             # 이전 위치와 가까운 덩어리 우선, 없으면 가장 가까운(얕은) 것
-            score = abs(u - self.track_u) / 640 + z if self.track_u is not None else z
+            score = abs(u - self.track_u) / norm_w + z if self.track_u is not None else z
             if best is None or score < best[0]:
                 best = (score, u, z)
         if best is None:
@@ -862,7 +872,7 @@ class PickIK(Node):
         info = self.info
         u = info.k[0] * pc[0] / pc[2] + info.k[2]
         v = info.k[4] * pc[1] / pc[2] + info.k[5]
-        r = max(info.k[0] * 0.045 / max(pc[2], 0.05), 25.0)   # 그리퍼 주변 약 4.5 cm(그림·기록용)
+        r = max(info.k[0] * 0.045 / max(pc[2], 0.05), float(CS.length(25, info.k, info.width, info.height)))   # 그리퍼 주변 약 4.5 cm(그림·기록용), 하한 25 px(640×480 기준, C2)
         rgb, mask = self.color_mask_now(color)
         H, W = mask.shape
         yy, xx = np.ogrid[:H, :W]
@@ -896,8 +906,8 @@ class PickIK(Node):
         # 카메라가 그리퍼 뒤·아래에 있어 보여 주기 자세에서도 그리퍼 몸통이 블록을 가리는 일이 많음(실물 확인)
         # → 주 판정은 '그리퍼가 덜 닫힘(무언가 물고 있음)' + '원래 자리에서 사라짐', 손 사진은 보조 근거
         grip_ok = g > self.p('held_gripper')
-        in_hand = hand_px >= self.p('verify_hand_px')
-        on_floor = floor_px >= self.p('verify_floor_px')
+        in_hand = hand_px >= CS.count(self.p('verify_hand_px'), info.k, info.width, info.height)   # 640×480 기준 화소 수(C2)
+        on_floor = floor_px >= CS.count(self.p('verify_floor_px'), info.k, info.width, info.height)
         if on_floor:
             case = 'ambiguous' if (in_hand and grip_ok) else 'missed_in_place'   # 자리에 그대로 → 못 잡음(바로 다시)
         elif not grip_ok:

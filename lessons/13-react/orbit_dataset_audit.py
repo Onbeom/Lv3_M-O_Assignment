@@ -27,14 +27,21 @@ def audit(d):
     rgb = sorted((d / 'rgb').glob('*.png')) if (d / 'rgb').is_dir() else []
     dep = sorted((d / 'depth').glob('*.png')) if (d / 'depth').is_dir() else []
     bad, hashes = [], []
+    # Lv3 CAMERA-640x360-01 C2: expected size from this lap's camera_info.json (missing/unreadable -> every file bad)
+    try:
+        ci = json.loads((d / 'camera_info.json').read_text())
+        want = (int(ci['height']), int(ci['width']))
+    except Exception as e:  # noqa: BLE001
+        want = None
+        bad.append(('camera_info.json', 'missing/unreadable: %r' % (e,)))
     for p in rgb + dep:
         try:
             with Image.open(p) as im:
                 im.load()
                 a = np.asarray(im)
-            if p.parent.name == 'rgb' and (a.shape[:2] != (480, 640) or a.ndim != 3):
+            if p.parent.name == 'rgb' and (want is None or a.shape[:2] != want or a.ndim != 3):
                 bad.append((p.name, 'rgb shape %s' % (a.shape,)))
-            if p.parent.name == 'depth' and (a.shape != (480, 640) or a.dtype not in (np.uint16, np.int32)):
+            if p.parent.name == 'depth' and (want is None or a.shape != want or a.dtype not in (np.uint16, np.int32)):
                 bad.append((p.name, 'depth %s %s' % (a.shape, a.dtype)))
         except Exception as e:  # noqa: BLE001 - report every unreadable file
             bad.append((p.name, repr(e)[:120]))
