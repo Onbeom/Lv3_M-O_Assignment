@@ -4,7 +4,7 @@
 #  - pi_pick_demo.launch.py: Pi의 ~/p3_capture_runtime_v13l/pi_capture.launch.py 복사본에서
 #    경로를 v13l로 고정하고 enforce_command_limits만 false (팔이 촬영 범위 밖 집기 자세로 갈 수 있게)
 #  - start_pick_demo.sh: start_capture_v2t.sh와 같되 위 launch를 씀 (켤 때 팔이 B 자세여야 함)
-# 사용: bash pi/install_to_pi.sh            (Pi 주소는 P3_PI, 기본 pa23@10.2.150.147)
+# 사용(PC에서, Pi 아님): P3_PI=pa23@pa23.local bash pi/install_to_pi.sh   (P3_PI 없으면 기본 pa23@10.2.150.147 — 부팅마다 바뀔 수 있음)
 set -euo pipefail
 PI="${P3_PI:-pa23@10.2.150.147}"
 HERE="$(cd "$(dirname "$0")" && pwd)"

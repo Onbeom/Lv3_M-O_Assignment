@@ -32,19 +32,23 @@ cd ~/waffle-mpx-lyrical && python3 lessons/13-react/demo_nav_pick_test_20261207/
 
 ## D. 다시 돌리는 순서 (12-08 정리, 실물 미검증 초안)
 0. 배터리 충전 확인, 로봇을 빈 평지에, 팔은 접힘 그대로. Pi 켜기.
-1. PC (Pi 켠 뒤 처음 1번만, 또는 search_spin.py를 고친 뒤):
+1. Pi 켠 뒤 처음 1번만, 또는 search_spin.py를 고친 뒤.
+**PC 터미널에서 실행한다(Pi 아님).** 이 스크립트가 ssh·scp로 Pi에 복사까지 한다. 따로 복사 명령은 없다.
+Pi 주소는 부팅마다 바뀔 수 있다. 먼저 이름으로 시도한다:
 ```bash
-bash ~/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/install_to_pi.sh
+P3_PI=pa23@pa23.local bash ~/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/install_to_pi.sh
 ```
-2. Pi 터미널 1 (ssh pa23@10.2.150.147): 펴기(B) → 성공 확인 뒤 집기용 launch (켜 둔 채로 둠)
+"Could not resolve hostname"이 나오면 Pi 화면에서 `hostname -I`로 주소를 보고, 그 주소로 바꿔 다시 실행한다(예: `P3_PI=pa23@10.2.150.147`).
+끝에 `Pi 설치 완료: pi_pick_demo.launch.py search_spin.py start_pick_demo.sh`가 나오면 성공이다.
+2. Pi 터미널 1 (`ssh pa23@pa23.local`, 안 되면 위에서 확인한 주소): 펴기(B) → 성공 확인 뒤 집기용 launch (켜 둔 채로 둠)
 ```bash
 bash ~/p3_capture_runtime_v13l/unfold_only.sh
 ```
 ```bash
 bash ~/p3_demo_search/start_pick_demo.sh
 ```
-3. PC 터미널 1: 대화 → 물품 정해지면 "수거함에 넣기까지?" y(수거함)/엔터(집기만) → "실행할까요?" 엔터 → ssh로 Pi에서 자동 실행
+3. PC 터미널 1 (`P3_PI`는 1번에서 된 주소와 같게): 대화 → 물품 정해지면 "수거함에 넣기까지?" y(수거함)/엔터(집기만) → "실행할까요?" 엔터 → ssh로 Pi에서 자동 실행
 ```bash
-cd ~/waffle-mpx-lyrical && python3 lessons/13-react/demo_nav_pick_test_20261207/llm_pick_item_test.py
+cd ~/waffle-mpx-lyrical && P3_PI=pa23@pa23.local python3 lessons/13-react/demo_nav_pick_test_20261207/llm_pick_item_test.py
 ```
 4. 멈추기: PC 터미널 Ctrl+C(바퀴 즉시 정지, 팔은 진행 중 목표까지 감). 끝내기: 대화 q → Pi 터미널 1 Ctrl+C(팔 토크 꺼짐 → 팔 받치고).

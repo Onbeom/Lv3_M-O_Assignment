@@ -1,0 +1,305 @@
+--- /tmp/claude-1000/s/799513482319/scratchpad/p3hw_before_r2_lock/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp	2026-12-07 13:42:01.218591188 +0900
++++ artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp	2026-12-07 13:48:46.746602371 +0900
+@@ -56,14 +56,24 @@
+ 
+   bool write_byte(const uint16_t & address, uint8_t data);
+ 
++  // Lv3 0-EN R2: IMU re-calibration ONLY (address 59, value 1; any other address/value is refused, nothing sent).
++  // tx only, wait quiet_ms, empty the port, then read Model Number (addr 0, 2 bytes) and require it to equal the
++  // on_init ping model. Any failure LOCKS the bus.
++  static constexpr uint16_t kImuRecalAddr = 59;
++  static constexpr uint8_t kImuRecalValue = 1;
++  bool write_byte_no_reply(const uint16_t & address, uint8_t data, unsigned int quiet_ms);
++
++  bool is_locked() const {return locked_;}
++
+ private:
+   p3dxl::PortHandler * port_handler_{nullptr};
+   p3dxl::PacketHandler * packet_handler_{nullptr};
+-  // Codex B-R1: after a timeout/corrupt/rejected status the reply stream may be out of step: the next transaction
+-  // first empties the port, waits one firmware loop (30 ms) for a late reply, and empties it again.
+-  bool desync_{false};
+-  unsigned long resync_count_{0};
+-  void resync_if_needed();
++  // Lv3 0-EM R2: after any failed transaction the bus is LOCKED (no automatic resync); restart = only recovery.
++  bool locked_{false};
++  unsigned long lock_count_{0};
++  unsigned long locked_refusals_{0};
++  uint16_t ping_model_{0};  // model number from the last successful ping_checked (0 = none)
++  bool refuse_if_locked(const char * what);
+   void note_result(int comm_result);
+ 
+   std::mutex sdk_handler_m_;
+--- /tmp/claude-1000/s/799513482319/scratchpad/p3hw_before_r2_lock/include/p3_capture_hardware/opencr.hpp	2026-12-07 13:42:01.218591188 +0900
++++ artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp	2026-12-07 13:42:47.888179379 +0900
+@@ -129,6 +129,8 @@
+   // (the target's opencr.cpp stays byte-identical); non-virtual member, class layout unchanged.
+   bool write_block(const uint16_t & address, const uint16_t & length, uint8_t * data);
+   bool ping_checked(uint16_t & model_number, int & comm_result, uint8_t & dxl_error);   // Codex B-R1 (v3 ext)
++  bool imu_recalibration_no_reply(unsigned int quiet_ms);   // Lv3 0-EM R2 (v3 ext): tx only + quiet + clear
++  bool bus_locked() const;                                   // Lv3 0-EM R2 (v3 ext)
+ 
+ private:
+   bool set_joints_variables(
+--- /tmp/claude-1000/s/799513482319/scratchpad/p3hw_before_r2_lock/src/dynamixel_sdk_wrapper.cpp	2026-12-07 13:42:01.222591329 +0900
++++ artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp	2026-12-07 13:48:51.375699259 +0900
+@@ -16,6 +16,7 @@
+ 
+ #include "p3_capture_hardware/dynamixel_sdk_wrapper.hpp"
+ 
++#include <cstdio>
+ #include <iostream>
+ #include <string>
+ #include <unistd.h>
+@@ -54,31 +55,83 @@
+   return port_handler_->setBaudRate(baud_rate);
+ }
+ 
+-void DynamixelSDKWrapper::resync_if_needed()
+-{
+-  if (!desync_) {return;}
+-  port_handler_->clearPort();
+-  usleep(30000);                 // one OpenCR loop (~26 ms): a late reply to the failed request lands and is dropped
+-  port_handler_->clearPort();
+-  desync_ = false;
+-  resync_count_++;
+-  error_print("reply stream resynchronised after a failed transaction (port emptied twice, 30 ms apart)");
++// Lv3 0-EM R2 / Codex 13:18 R2: a failed receive (timeout, corrupt, rx fail) or a failed transmit leaves the reply
++// stream in an unknown state; a same-ID same-length late reply cannot be told apart from a fresh one. So the wrapper
++// LOCKS: every later ping/read/write returns failure without touching the bus. There is no automatic resync. The only
++// recovery is a process restart (new on_init + ping). The firmware then stops the wheels on its own when heartbeats
++// stop (fw F6: wheels 0, arm keeps torque and its last goal).
++bool DynamixelSDKWrapper::refuse_if_locked(const char * what)
++{
++  if (!locked_) {return false;}
++  locked_refusals_++;
++  if (locked_refusals_ == 1 || locked_refusals_ % 100 == 0) {
++    error_print((std::string("bus LOCKED after a failed transaction: refused ") + what +
++      " (no automatic resync; restart the process)").c_str());
++  }
++  return true;
+ }
+ 
+ void DynamixelSDKWrapper::note_result(int comm_result)
+ {
+-  if (comm_result == COMM_RX_TIMEOUT || comm_result == COMM_RX_CORRUPT || comm_result == COMM_RX_FAIL) {
+-    desync_ = true;
++  if (comm_result == COMM_RX_TIMEOUT || comm_result == COMM_RX_CORRUPT || comm_result == COMM_RX_FAIL ||
++    comm_result == COMM_TX_FAIL || comm_result == COMM_TX_ERROR)
++  {
++    if (!locked_) {lock_count_++;}
++    locked_ = true;
++  }
++}
++
++bool DynamixelSDKWrapper::write_byte_no_reply(const uint16_t & address, uint8_t data, unsigned int quiet_ms)
++{
++  // Lv3 0-EN R2. Firmware evidence (OpenCR 1.5.3 turtlebot3_ros2, Dynamixel2Arduino 0.8.1 slave.cpp):
++  //  - turtlebot3.cpp:158 ADDR_IMU_RECALIBRATION = 59; :803-806 the write callback runs sensors.calibrationGyro()
++  //  - turtlebot3_sensor.cpp:53-79 calibrationGyro() busy-loops until done, capped at 5000 ms
++  //  - slave.cpp:608-609 user write callback runs BEFORE :626 txStatusPacket -> the status packet is LATE
++  //    (after calibration), not absent. The host times out first ("no status packet" on every real activation).
++  // So: tx only; wait quiet_ms (> the 5000 ms firmware cap) so the late status has arrived; empty the port; then one
++  // known read must answer correctly, else LOCK (a status still in flight would be read as a wrong-length reply).
++  std::lock_guard<std::mutex> lock(sdk_handler_m_);
++  if (refuse_if_locked("no-reply write")) {return false;}
++  if (address != kImuRecalAddr || data != kImuRecalValue) {
++    error_print("no-reply write refused: only IMU re-calibration (address 59, value 1) is exempt");
++    return false;
++  }
++  if (ping_model_ == 0) {
++    error_print("no-reply write refused: no verified ping model to check the bus afterwards");
++    return false;
++  }
++  int r = packet_handler_->write1ByteTxOnly(port_handler_, id_, address, data);
++  if (r != COMM_SUCCESS) {
++    note_result(COMM_TX_FAIL);
++    error_print(packet_handler_->getTxRxResult(r));
++    return false;
+   }
++  usleep(quiet_ms * 1000u);
++  port_handler_->clearPort();
++  uint16_t model = 0;
++  uint8_t dxl_error = 0;
++  int rr = packet_handler_->read2ByteTxRx(port_handler_, id_, 0, &model, &dxl_error);
++  note_result(rr);
++  if (rr != COMM_SUCCESS || dxl_error != 0 || model != ping_model_) {
++    if (!locked_) {lock_count_++;}
++    locked_ = true;
++    char buf[160];
++    snprintf(buf, sizeof(buf), "bus check after IMU re-calibration FAILED (comm=%d err=%u model=%u expected=%u): bus LOCKED",
++      rr, dxl_error, model, ping_model_);
++    error_print(buf);
++    return false;
++  }
++  return true;
+ }
+ 
+ bool DynamixelSDKWrapper::ping_checked(uint16_t & model_number, int & comm_result, uint8_t & dxl_error)
+ {
+   std::lock_guard<std::mutex> lock(sdk_handler_m_);
+-  resync_if_needed();
+-  model_number = 0; dxl_error = 0;
++  model_number = 0; dxl_error = 0; comm_result = COMM_PORT_BUSY;
++  if (refuse_if_locked("ping")) {return false;}
+   comm_result = packet_handler_->ping(port_handler_, id_, &model_number, &dxl_error);
+   note_result(comm_result);
++  if (comm_result == COMM_SUCCESS && dxl_error == 0 && model_number != 0) {ping_model_ = model_number;}
+   if (comm_result != COMM_SUCCESS) {
+     error_print(packet_handler_->getTxRxResult(comm_result));
+   } else if (dxl_error != 0) {
+@@ -90,7 +143,7 @@
+ uint16_t DynamixelSDKWrapper::ping()
+ {
+   std::lock_guard<std::mutex> lock(sdk_handler_m_);
+-  resync_if_needed();
++  if (refuse_if_locked("ping")) {return 0;}
+ 
+   int32_t dxl_comm_result = COMM_RX_FAIL;
+   uint8_t dxl_error = 0;
+@@ -118,7 +171,7 @@
+   int32_t dxl_comm_result = COMM_RX_FAIL;
+   uint8_t dxl_error = 0;
+ 
+-  resync_if_needed();
++  if (refuse_if_locked("read")) {return false;}
+   dxl_comm_result = packet_handler_->readTxRx(
+     port_handler_, id_, address, length, data, &dxl_error);
+   note_result(dxl_comm_result);
+@@ -152,7 +205,7 @@
+   int32_t dxl_comm_result = COMM_RX_FAIL;
+   uint8_t dxl_error = 0;
+ 
+-  resync_if_needed();
++  if (refuse_if_locked("write")) {return false;}
+   dxl_comm_result = packet_handler_->writeTxRx(
+     port_handler_, id_, address, length, data, &dxl_error);
+   note_result(dxl_comm_result);
+--- /tmp/claude-1000/s/799513482319/scratchpad/p3hw_before_r2_lock/src/opencr_v3_ext.cpp	2026-12-07 13:42:01.222591329 +0900
++++ artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/src/opencr_v3_ext.cpp	2026-12-07 13:42:47.888179379 +0900
+@@ -15,5 +15,18 @@
+ {
+   return dxl_sdk_wrapper_->ping_checked(model_number, comm_result, dxl_error);
+ }
++
++bool OpenCR::imu_recalibration_no_reply(unsigned int quiet_ms)
++{
++  // Lv3 0-EM R2: the target's opencr.cpp imu_recalibration() waits for a status the real OpenCR does not send in
++  // time ("no status packet" on every real activation), which would now LOCK the bus. Same write (value 1), tx only.
++  return dxl_sdk_wrapper_->write_byte_no_reply(
++    opencr_control_table.imu_re_calibration.address, 1, quiet_ms);
++}
++
++bool OpenCR::bus_locked() const
++{
++  return dxl_sdk_wrapper_->is_locked();
++}
+ }  // namespace p3_capture_hardware
+ }  // namespace robotis
+--- /tmp/claude-1000/s/799513482319/scratchpad/p3hw_before_r2_lock/src/turtlebot3_manipulation_system.cpp	2026-12-07 13:42:01.222591329 +0900
++++ artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp	2026-12-07 13:48:46.747602392 +0900
+@@ -287,8 +287,13 @@
+   opencr_->send_heartbeat(heartbeat_++);
+ 
+   RCLCPP_INFO(logger, "Wait for IMU re-calibration");
+-  opencr_->imu_recalibration();
+-  rclcpp::sleep_for(std::chrono::seconds(3));
++  // Lv3 0-EN R2: tx-only write, wait 5.5 s (> firmware calibrationGyro cap 5000 ms, see dynamixel_sdk_wrapper.cpp),
++  // empty the port, then a Model Number read must match the on_init ping (else the bus is LOCKED).
++  if (!opencr_->imu_recalibration_no_reply(5500)) {
++    RCLCPP_FATAL(logger, "P3_CAPTURE_V3 IMU re-calibration write failed (bus locked=%d): activation refused, nothing else written",
++      opencr_->bus_locked());
++    return hardware_interface::CallbackReturn::ERROR;
++  }
+ 
+   if (!opencr_->read_all()) {
+     return hardware_interface::CallbackReturn::ERROR;
+@@ -497,6 +502,10 @@
+     return true;
+   }
+   readback_mismatch_++;
++  if (r < 0 || opencr_->bus_locked()) {   // Lv3 0-EM R2: a failed read-back locked the bus -> no retry, not accepted
++    RCLCPP_ERROR(logger, "P3_CAPTURE_V3 goal read-back failed and the bus is LOCKED: commit NOT accepted, no retry");
++    return false;
++  }
+   RCLCPP_ERROR(
+     logger, "P3_CAPTURE_V3 goal read-back %s (%s): sent [%d,%d,%d,%d] got [%d,%d,%d,%d]; B1 OFF, commit NOT accepted, "
+     "retrying once with two writes + fresh read-back",
+--- artifacts/r6_capture_overlay_v3/test/fake_opencr_pty.before_r2lock.py	2026-12-07 13:43:26.240408627 +0900
++++ artifacts/r6_capture_overlay_v3/test/fake_opencr_pty.py	2026-12-07 13:53:03.222341298 +0900
+@@ -10,6 +10,12 @@
+ - Codex B-R1/B-R2 (12-07): P3_PING_FAIL=1 never answers PING; P3_PING_LATE_MS=N answers PING N ms late (after the
+   SDK's ~34 ms timeout, so the reply lands in the next transaction); P3_RB_MISMATCH=N|all makes the first N (or every)
+   222 goal read-back return joint1 goal + 7 ticks (servo goal unchanged).
++- Lv3 0-EN R2 (12-07): P3_WX_DROP_AFTER=N applies the (N+1)-th WRITE but sends no status (other-write RX failure).
++  P3_IMU_CAL_MS=N blocks N ms on the IMU re-calibration write (addr 59 = 1) before the
++  status packet, like the real firmware (calibrationGyro <= 5000 ms inside the write callback).
++- Lv3 0-EM R2 (12-07): P3_RX_DROP_AFTER=N leaves the (N+1)-th READ unanswered (timeout -> the plugin bus locks);
++  fw F6: when the heartbeat connection lapses (> 500 ms without a heartbeat change) the wheel velocity command
++  (150..173) is set to 0 once and logged as 'wheels_zero_heartbeat' (the arm keeps torque and its goal).
+ - reads are counted per second (rates) and written at the end.
+ usage: fake_opencr_pty.py <link_path> <log.jsonl> <pose_raw_j1,j2,j3,j4> <seconds> [torque_on=1]"""
+ import json, math, os, select, struct, sys, time, tty
+@@ -80,7 +86,7 @@
+     log.write(json.dumps(dict(event='start', pose_raw=pose, ticks=ticks, torque=torque0)) + '\n'); log.flush()
+ 
+     lat = float(os.environ.get('P3_LAT_MS', '0')) / 1000.   # real firmware: about one loop (~26 ms) per packet
+-    rb_mismatch_n = [0]
++    rb_mismatch_n = [0]; rx_drop = [0]; wx_drop = [0]
+ 
+     def reply(params=b'', err=0):
+         if lat:
+@@ -91,6 +97,9 @@
+ 
+     while time.time() < end:
+         r, _, _ = select.select([m], [], [], .05)
++        if time.time() - hb_t >= .5 and any(T[150:174]):   # fw F6 runs every firmware loop, packets or not
++            T[150:174] = bytes(24)
++            log.write(json.dumps(dict(event='wheels_zero_heartbeat', t=round(time.time(), 3), idle_loop=True)) + '\n'); log.flush()
+         if not r:
+             continue
+         try:
+@@ -124,12 +133,21 @@
+                 if late:
+                     time.sleep(late)
+                 reply(struct.pack('<HB', 0x0190, 1))
+-            elif inst == 0x02:
++            if now - hb_t >= .5 and any(T[150:174]):          # fw F6 heartbeat timeout -> wheel command 0
++                T[150:174] = bytes(24)
++                log.write(json.dumps(dict(event='wheels_zero_heartbeat', t=round(now, 3))) + '\n'); log.flush()
++            if inst == 0x02:
++                rx_drop[0] += 1
++                if os.environ.get('P3_RX_DROP_AFTER') and rx_drop[0] == int(os.environ['P3_RX_DROP_AFTER']) + 1:
++                    log.write(json.dumps(dict(event='read_dropped', n=rx_drop[0], t=round(now, 3))) + '\n'); log.flush()
++                    continue
+                 sec = int(now); reads[sec] = reads.get(sec, 0) + 1
+                 T[15] = int(now - hb_t < .5)  # connect_ros2 as the candidate firmware reports it
+                 a, n = struct.unpack('<HH', p[:4]); reply(bytes(T[a:a + n]))
+             elif inst == 0x03:
+                 a = struct.unpack('<H', p[:2])[0]; d = p[2:]
++                wx_drop[0] += 1
++                wdrop = os.environ.get('P3_WX_DROP_AFTER') and wx_drop[0] == int(os.environ['P3_WX_DROP_AFTER']) + 1
+                 log.write(json.dumps(dict(t=round(now, 3), addr=a, data=list(d))) + '\n'); log.flush()
+                 if a == 19 and d[0] != T[19]:
+                     hb_t = now
+@@ -148,6 +166,10 @@
+                     if connected:
+                         servo['goal'][4] = i32(216); T[240:244] = T[216:220]
+                     log.write(json.dumps(dict(event='commit_gripper', accepted=connected, goal=i32(216))) + '\n'); T[221] = 0
++                if a == 59 and d and d[0] == 1:   # real fw: callback calibrationGyro blocks (<=5000 ms), THEN status (slave.cpp:608-626)
++                    cal = float(os.environ.get('P3_IMU_CAL_MS', '0')) / 1000.
++                    log.write(json.dumps(dict(event='imu_recal', t=round(now, 3), block_s=cal)) + '\n'); log.flush()
++                    time.sleep(cal); T[59] = 0
+                 if 222 in rng and T[222] == 1:
+                     for k in range(5):
+                         T[200 + 4 * k:204 + 4 * k] = struct.pack('<i', servo['goal'][k])
+@@ -173,6 +195,9 @@
+                     if not silent_rd:
+                         for k in range(4): T[308 + 4 * k:312 + 4 * k] = struct.pack('<i', servo['vel'][k])
+                     T[330] = 0
++                if wdrop:
++                    log.write(json.dumps(dict(event='write_reply_dropped', n=wx_drop[0], addr=a, t=round(now, 3))) + '\n'); log.flush()
++                    continue
+                 reply()
+     T[15] = int(time.time() - hb_t < .5)
+     log.write(json.dumps(dict(event='end', torque_joints=T[199], torque_wheels=T[149], servo=servo, reads_per_s=reads, table=list(T))) + '\n'); log.close()

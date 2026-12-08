@@ -1,10 +1,14 @@
 # 수거함 넣기 초안 (12-07 밤, Claude) — 실물 미시험, 나중에 완성
 
 파일: `pi/search_spin.py --bin` (PC 원본). **Pi `~/p3_demo_search/search_spin.py`는 아직 이 버전이 아님**(Pi 꺼져 있어 복사 못 함).
-Pi를 켠 뒤 PC에서 설치(search_spin.py 복사 + 집기용 launch·시작 스크립트 생성, 이미 있으면 덮어씀):
+Pi를 켠 뒤 설치(search_spin.py 복사 + 집기용 launch·시작 스크립트 생성, 이미 있으면 덮어씀).
+**PC 터미널에서 실행한다(Pi 아님).** 이 스크립트가 ssh·scp로 Pi에 복사까지 한다. 따로 복사 명령은 없다.
+Pi 주소는 부팅마다 바뀔 수 있다. 먼저 이름으로 시도한다:
 ```bash
-bash ~/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/install_to_pi.sh
+P3_PI=pa23@pa23.local bash ~/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/install_to_pi.sh
 ```
+"Could not resolve hostname"이 나오면 Pi 화면에서 `hostname -I`로 주소를 보고, 그 주소로 바꿔 다시 실행한다(예: `P3_PI=pa23@10.2.150.147`).
+끝에 `Pi 설치 완료: pi_pick_demo.launch.py search_spin.py start_pick_demo.sh`가 나오면 성공이다.
 실행: Pi `bash ~/p3_demo_search/start_pick_demo.sh`(팔 B에서) → PC `llm_pick_item_test.py` → "수거함에 넣기까지?"에 y.
 
 ## 순서 (사용자 결정 ⑤: 수거함 먼저 → 집기 → 넣기)
