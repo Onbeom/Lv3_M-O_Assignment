@@ -5,7 +5,7 @@
 물품이 정해지면 물어본 뒤 ssh로 Pi에서 바로 실행(--dry 먼저, 그다음 실제). Pi 주소는 P3_PI 환경변수.
 """
 import json, os, shlex, subprocess, sys, time, urllib.request
-PI = os.environ.get('P3_PI', 'pa23@10.2.150.147')
+PI = os.environ.get('P3_PI', 'pa23@pa23.local')
 SEARCH = ('source ~/p3_capture_runtime_v13l/capture_env_v2t.bash && cd ~/p3_demo_search && '
           'ROS_LOG_DIR=/dev/shm/ros_log python3 search_spin.py --pick')
 

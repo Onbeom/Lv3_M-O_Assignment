@@ -1,6 +1,6 @@
 # 수거함 넣기 초안 (12-07 밤, Claude) — 실물 미시험, 나중에 완성
 
-파일: `pi/search_spin.py --bin` (PC 원본). **Pi `~/p3_demo_search/search_spin.py`는 아직 이 버전이 아님**(Pi 꺼져 있어 복사 못 함).
+파일: `pi/search_spin.py --bin` (PC 원본). **12-08 확인: Pi `~/p3_demo_search/search_spin.py`는 이미 이 버전(42e70f37)이다.** search_spin.py를 다시 고칠 때만 아래 설치를 한다.
 Pi를 켠 뒤 설치(search_spin.py 복사 + 집기용 launch·시작 스크립트 생성, 이미 있으면 덮어씀).
 **PC 터미널에서 실행한다(Pi 아님).** 이 스크립트가 ssh·scp로 Pi에 복사까지 한다. 따로 복사 명령은 없다.
 Pi 주소는 부팅마다 바뀔 수 있다. 먼저 이름으로 시도한다:
