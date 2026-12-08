@@ -67,6 +67,9 @@ for pkg in p3_capture_hardware p3_capture_bringup; do
 done
 export ROS_LOG_DIR=/dev/shm/ros_log
 PROFILE_SHA="$(sha256sum "$CAPTURE_RUNTIME_DIR/capture_profile.json" | cut -d " " -f 1)"
+# 12-08: 이 launch에서 찍는 기록 사진은 한 폴더(search_spin이 CURRENT를 읽음). PC로 옮긴 뒤 지우는 것은 PC의 pull_photos.sh
+PD="$HOME/p3_demo_search/photos/launch_$(date +%y%m%d%H%M%S)"; mkdir -p "$PD"; echo "$PD" > "$HOME/p3_demo_search/photos/CURRENT"
+echo "기록 사진 폴더: $PD"
 exec ros2 launch $HOME/p3_demo_search/pi_pick_demo.launch.py orbit_profile_file:="$CAPTURE_RUNTIME_DIR/capture_profile.json" orbit_profile_sha256:="$PROFILE_SHA" arm_motion_enabled:=true calibration_confirmed:=true
 ''')
 (D / 'start_pick_demo.sh').chmod(0o755)

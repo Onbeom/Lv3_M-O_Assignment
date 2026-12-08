@@ -107,9 +107,9 @@ def main():
             print('  (목록 밖 답 -> 명령 만들지 않음)'); continue
         to_bin = wants_bin(text, plan)
         print(f'  [계획] {json.dumps(plan, ensure_ascii=False)} → 수거함 {"넣기" if to_bin else "안 함"}')
-        run = SEARCH + f' --item {item} --orientation {ori}' + (' --bin' if to_bin else '')
+        run = SEARCH + f' --item {item} --orientation {ori}' + (' --bin' if to_bin else ' --hold')
         what = ('수거함 찾기 → 물품 찾기 → 집기 → 수거함 앞 입구로 넣기 → 후진 → 팔 복귀' if to_bin
-                else '물품 찾기 → 정면 접근 → 팔로 집기·들기 → 내려놓기 → 팔 복귀')
+                else '물품 찾기 → 정면 접근 → 팔로 집어 들고 멈춤(엔터를 치면 그 자리에 내려놓음, 60 s 지나면 자동) → 팔 복귀. 사진은 Pi photos/ 폴더')
         rc = run_pi(what + ' (로봇·팔 움직임, 바퀴는 Ctrl+C로 정지)', run)
         if rc not in (None, 0):
             print('  실패/중단. 대화 계속.')

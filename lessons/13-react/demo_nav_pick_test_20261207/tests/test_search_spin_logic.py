@@ -121,7 +121,7 @@ def one_frame(last):
     if 199 <= d < 201.5:
         cands = [dict(xy=(-0.5, -0.2), dist=0.55, width=.05, top=.13)]    # 진짜(한 장만 보임)
     return dict(candidates=cands, cam_xy=(0, 0)), frame_no[0]
-confirms = []
+confirms = []; PHOTOS = []
 def confirm(kind, **kw):
     d = math.degrees(acc_yaw[0]) % 360
     confirms.append(round(d))
@@ -130,10 +130,57 @@ def confirm(kind, **kw):
     return None, '10장 중 같은 자리 1장(필요 5)', []
 g = ns_with(['search_cont', 'Turn'], monotonic=lambda: clock[0], spin=spin, send=send, stop=stop, pose=pose, check=lambda: None,
             guard_turn=lambda r, d: None, with_limits=lambda k, fn: fn(), one_frame=one_frame, confirm=confirm,
-            forward=lambda d: True, front=lambda: 2.0, a=types.SimpleNamespace(rounds=2, search_wz=0.15, fwd=0.3), print=lambda *x, **k: None)
+            forward=lambda d: True, front=lambda: 2.0, a=types.SimpleNamespace(rounds=2, search_wz=0.15, fwd=0.3), print=lambda *x, **k: None,
+            save_photo=lambda *x, **k: PHOTOS.append(x[0]), target_of=lambda r: None)
 r = g['search_cont']('item')
 check('search_cont 한 장 보이면 멈춰 확인 → 200°에서 찾음', r is not None and len(confirms) == 2 and 195 <= confirms[-1] <= 206, f'confirm 각도 {confirms}')
 check('search_cont 회전은 연속(멈춤은 의심 때만)', len([x for x in log if x[0] == 'stop']) == len(confirms), f'{log}')
+check('search_cont 사진: 의심·거절·의심·찾음', PHOTOS == ['suspect', 'reject', 'suspect', 'found'], PHOTOS)
+
+# 7) save_photo: 폴더(CURRENT)·이름 규칙·같은 분 _2·컬러 BGR·깊이 16비트·메타, 디스크 부족이면 안 씀
+import tempfile, os, json as _json
+from types import SimpleNamespace as NS
+import cv2
+tmp = tempfile.mkdtemp(prefix='p3photo-')
+os.makedirs(os.path.join(tmp, 'photos', 'launch_x')); open(os.path.join(tmp, 'photos', 'CURRENT'), 'w').write(os.path.join(tmp, 'photos', 'launch_x'))
+rgb = np.zeros((4, 5, 3), np.uint8); rgb[..., 0] = 200          # 빨강(rgb8)
+dep = (np.arange(20, dtype=np.uint16).reshape(4, 5) * 100)
+hdr = NS(stamp=NS(sec=1, nanosec=0))
+col = NS(height=4, width=5, step=15, encoding='rgb8', data=rgb.tobytes(), header=hdr)
+dm = NS(height=4, width=5, step=10, encoding='16UC1', data=dep.tobytes(), header=hdr)
+S = dict(color=[col], depth=[dm], info=NS(k=[1.0] * 9), odom=1, js=NS(name=['joint1'], position=[0.1]))
+RL = []
+g = dict(math=math, np=np, os=os, json=_json, time=__import__('time'), RUNLOG=RL, S=S, spin=lambda t: None,
+         stamp_s=lambda m: 1.0, pose=lambda: (0.1, 0.2, 0.3), PHOTO_N=[0],
+         a=NS(no_photo=False, item='coke250', orientation='standing'),
+         PHOTO_ROOT=os.path.join(tmp, 'photos'), PHOTO_MIN_FREE_MB=1, ITEM_SHORT={'coke250': 'coke'}, print=lambda *x, **k: None)
+for nm in ('photo_dir', 'save_photo'):
+    exec(compile(ast.Module([NESTED[nm]], []), str(SRC), 'exec'), g)
+n1 = g['save_photo']('suspect', 'item', dict(x=1)); n2 = g['save_photo']('suspect', 'item')
+d = os.path.join(tmp, 'photos', 'launch_x')
+check('save_photo 이름 coke<동작>_YYMMDDHHMM', bool(n1) and n1.startswith('cokesuspect_') and len(n1.split('_')[1]) == 10, n1)
+check('save_photo 같은 분이면 _2', n2 == n1 + '_2', n2)
+im = cv2.imread(os.path.join(d, n1 + '.jpg')); de = cv2.imread(os.path.join(d, n1 + '_depth.png'), cv2.IMREAD_UNCHANGED)
+check('save_photo 컬러 rgb8→BGR 저장(빨강)', im is not None and im[..., 2].mean() > 150 and im[..., 0].mean() < 60)
+check('save_photo 깊이 16비트 그대로', de is not None and de.dtype == np.uint16 and int(de[3, 4]) == 1900)
+mj = _json.load(open(os.path.join(d, n1 + '.json')))
+check('save_photo 메타(tag·odom·관절)', mj['tag'] == 'suspect' and mj['odom_xyyaw'] == [0.1, 0.2, 0.3] and mj['joints'] == {'joint1': 0.1})
+g['PHOTO_MIN_FREE_MB'] = 10 ** 9
+check('save_photo 디스크 부족 → 저장 안 함', g['save_photo']('pick') is None)
+g['a'] = NS(no_photo=True, item='coke250', orientation='standing'); g['PHOTO_MIN_FREE_MB'] = 1
+check('save_photo --no-photo', g['save_photo']('pick') is None)
+
+# 8) hold_wait: 전류 초과면 바로, 아니면 hold_max에서 끝(바퀴 명령 없음)
+clock = [0.0]; cur = [300.0]
+def spin2(dt): clock[0] += dt
+g = dict(math=math, sys=sys, time=NS(monotonic=lambda: clock[0]), RUNLOG=[], EFFORT_OK=[True], spin=spin2,
+         effort_ma=lambda: [cur[0], 100.0, 100.0, 50.0], a=NS(hold_max=60.0, hold_ma=850.0), print=lambda *x, **k: None)
+exec(compile(ast.Module([NESTED['hold_wait']], []), str(SRC), 'exec'), g)
+g['hold_wait'](); r = g['RUNLOG'][-1]
+check('hold_wait 60 s 지나면 끝', r['hold_end'] == 'timeout' and 59.9 <= r['hold_s'] <= 60.3, r)
+clock[0] = 0; cur[0] = 900.0; g['RUNLOG'] = []
+g['hold_wait'](); r = g['RUNLOG'][-1]
+check('hold_wait 전류 900 > 850 → 바로 끝', r['hold_end'].startswith('current') and r['hold_s'] <= 0.3, r)
 
 print('결과:', 'ALL PASS' if not FAILS else f'FAIL {FAILS}')
 sys.exit(1 if FAILS else 0)

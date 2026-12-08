@@ -54,6 +54,10 @@ def main():
     ap.add_argument('--bin', action='store_true', help='[초안] 수거함 먼저 찾기 → 물품 집기 → 수거함 앞 입구로 넣기 → 후진 → B 복귀')
     ap.add_argument('--bin-front-x', type=float, default=0.22, help='[초안] 넣을 때 수거함 앞 끝이 link1 앞 이 거리(m)')
     ap.add_argument('--keep', action='store_true', help='들어 올린 뒤 내려놓지 않고 든 채 끝냄(팔 앞에 뻗은 상태)')
+    ap.add_argument('--hold', action='store_true', help='12-08: 들어 올린 채 멈춰 사진 → 엔터(또는 --hold-max 초 지나면) 그 자리에 내려놓기')
+    ap.add_argument('--hold-max', type=float, default=60.0, help='든 채 기다리는 최대 시간(s), 지나면 자동으로 내려놓음(10..120)')
+    ap.add_argument('--hold-ma', type=float, default=850.0, help='든 채 팔 전류가 이 값을 넘으면 바로 내려놓음')
+    ap.add_argument('--no-photo', action='store_true', help='기록 사진 저장 안 함')
     ap.add_argument('--item', default=None, help='물품 key(높이로 후보 거름)')
     ap.add_argument('--orientation', default='standing', choices=['standing', 'lying'])
     ap.add_argument('--top-tol', type=float, default=0.035, help='물품 꼭대기 높이 허용 오차(m)')
@@ -66,6 +70,8 @@ def main():
     ap.add_argument('--premeasure-x', type=float, default=0.42, help='집기 전 이 거리(link1 앞, m)에서 멈춰 다시 재고 마저 다가감')
     ap.add_argument('--grasp-dy', type=float, default=None, help='집기 좌우 보정(m, +왼쪽). 없으면 ~/p3_demo_search/grasp_calib.json의 dy(없으면 0)')
     a = ap.parse_args()
+    if a.hold and not (10 <= a.hold_max <= 120 and 300 <= a.hold_ma <= 900):
+        print('--hold-max 10..120 s, --hold-ma 300..900 mA만'); return 2
 
     import rclpy
     from rclpy.duration import Duration
@@ -302,11 +308,14 @@ def main():
                 stop(); spin(0.4)
                 c0 = min(sus, key=lambda c: c.get('dist', 9))
                 print(f'[{kind} 의심] {math.degrees(tr.done()):.0f}°에서 폭 {c0.get("width")} 높이 {c0.get("top")} 거리 {c0.get("dist")} → 멈춰 확인', flush=True)
+                save_photo('suspect', kind, dict(candidate=c0, turned_deg=round(math.degrees(tr.done()), 1)))
                 res, why, _ = confirm(kind)
                 if res:
                     print(f'[{kind}] 찾음: {why}, {rnd + 1}바퀴째 {math.degrees(tr.done()):.0f}°', flush=True)
+                    save_photo('found', kind, dict(why=why, target=target_of(res)))
                     return res
                 print(f'[{kind}] 확인 안 됨({why}) → 그 자리는 이번 찾기에서 건너뛰고 계속 회전', flush=True)
+                save_photo('reject', kind, dict(why=why, candidate=c0))
                 dismissed += [c['xy'] for c in sus]
             stop(); spin(0.4)
             print(f'[{kind}] {rnd + 1}바퀴 동안 못 찾음(본 장 {frames})', flush=True)
@@ -452,6 +461,75 @@ def main():
     EFFORT_OK = [False]
     RUNLOG = []
 
+    # ---------------- 12-08: 기록 사진(사용자 지시) ----------------
+    # 한 launch에서 찍은 사진은 같은 폴더: start_pick_demo.sh가 ~/p3_demo_search/photos/launch_<시각>을 만들고 CURRENT에 경로를 적음.
+    # 이름: <물품><동작>_<YYMMDDHHMM>(.jpg 컬러, _depth.png 16비트 mm, .json 자세·후보). 같은 이름이면 _2, _3.
+    PHOTO_ROOT = os.path.expanduser('~/p3_demo_search/photos')
+    PHOTO_MIN_FREE_MB = 550        # smooth_arm_move 시작 조건(500 MB)을 지키려고 그보다 위에서 멈춤
+    ITEM_SHORT = {'coke250': 'coke', 'pokeball_soda220_label': 'pokeball', 'pokeball_soda220_nolabel': 'pokeballclear',
+                  'chocoemong190_choco': 'choco', 'chocoemong190_matcha': 'matcha'}
+    PHOTO_N = [0]
+
+    def photo_dir():
+        try:
+            d = open(os.path.join(PHOTO_ROOT, 'CURRENT')).read().strip()
+        except OSError:
+            d = ''
+        if not d or not os.path.isdir(d):
+            d = os.path.join(PHOTO_ROOT, time.strftime('nolaunch_%y%m%d%H%M%S'))
+            os.makedirs(d, exist_ok=True)
+            with open(os.path.join(PHOTO_ROOT, 'CURRENT'), 'w') as f:
+                f.write(d)
+        return d
+
+    def save_photo(tag, kind='item', extra=None):
+        """지금 컬러·깊이 한 쌍을 저장. 실패해도 동작은 계속(기록용)."""
+        if a.no_photo:
+            return None
+        try:
+            import shutil
+            import cv2
+            free = shutil.disk_usage(PHOTO_ROOT if os.path.isdir(PHOTO_ROOT) else os.path.expanduser('~')).free / 2**20
+            if free < PHOTO_MIN_FREE_MB:
+                print(f'[사진] 디스크 여유 {free:.0f} MB < {PHOTO_MIN_FREE_MB} → 저장 안 함', flush=True); return None
+            spin(0.15)
+            if not S['color']:
+                return None
+            c = S['color'][-1]
+            dm = min(S['depth'], key=lambda x: abs(stamp_s(x) - stamp_s(c))) if S['depth'] else None
+            h, w = c.height, c.width
+            ch = 3 if c.encoding in ('rgb8', 'bgr8') else None
+            if ch is None:
+                return None
+            img = np.frombuffer(bytes(c.data), np.uint8).reshape(h, c.step)[:, :w * 3].reshape(h, w, 3)
+            if c.encoding == 'rgb8':
+                img = img[:, :, ::-1]
+            d = photo_dir()
+            who = 'bin' if kind == 'bin' else ITEM_SHORT.get(a.item, 'item')
+            base = f'{who}{tag}_{time.strftime("%y%m%d%H%M")}'
+            k = 1; name = base
+            while os.path.exists(os.path.join(d, name + '.jpg')):
+                k += 1; name = f'{base}_{k}'
+            cv2.imwrite(os.path.join(d, name + '.jpg'), np.ascontiguousarray(img), [cv2.IMWRITE_JPEG_QUALITY, 92])
+            if dm is not None and dm.encoding in ('16UC1', 'mono16'):
+                dep = np.frombuffer(bytes(dm.data), np.uint16).reshape(dm.height, dm.step // 2)[:, :dm.width]
+                cv2.imwrite(os.path.join(d, name + '_depth.png'), np.ascontiguousarray(dep))
+            js = S['js']
+            meta = dict(name=name, tag=tag, kind=kind, item=a.item, orientation=a.orientation, t=time.strftime('%Y-%m-%dT%H:%M:%S'),
+                        color_stamp=stamp_s(c), depth_stamp=stamp_s(dm) if dm is not None else None,
+                        odom_xyyaw=[round(v, 4) for v in pose()] if S['odom'] else None,
+                        joints=dict(zip(js.name, [round(v, 4) for v in js.position])) if js else None,
+                        K=list(S['info'].k) if S['info'] else None, extra=extra)
+            with open(os.path.join(d, name + '.json'), 'w') as f:
+                json.dump(meta, f, ensure_ascii=False, default=str)
+            PHOTO_N[0] += 1
+            RUNLOG.append(dict(photo=name, dir=d))
+            print(f'[사진] {name}', flush=True)
+            return name
+        except Exception as e:  # noqa: BLE001 — 사진 실패는 기록만
+            print(f'[사진] 저장 실패: {e!r}', flush=True)
+            return None
+
     def effort_ma():
         m = S['js']
         if m is None or len(m.effort) != len(m.name):
@@ -561,6 +639,27 @@ def main():
         T = tf_to_mat(buf.lookup_transform(target, source, Time(), timeout=Duration(seconds=0.5)))
         return [T[i][0] * p[0] + T[i][1] * p[1] + T[i][2] * p[2] + T[i][3] for i in range(3)]
 
+    def hold_wait():
+        """든 채 멈춤: 엔터(내려놓기)·--hold-max 초·팔 전류 > --hold-ma 중 먼저 오는 것까지. 그동안 바퀴 명령 0."""
+        import select
+        print(f'*** 든 채 멈춤. 내려놓으려면 엔터(최대 {a.hold_max:.0f} s 뒤 자동으로 내려놓음, 팔 전류 > {a.hold_ma:.0f} mA면 바로). '
+              '팔 아래를 받칠 준비를 하세요. ***', flush=True)
+        t0 = time.monotonic(); peak = 0.0; why = 'timeout'
+        while time.monotonic() - t0 < a.hold_max:
+            spin(0.2)
+            ma = effort_ma()
+            if ma:
+                peak = max(peak, max(abs(x) for x in ma))
+                if max(abs(x) for x in ma) > a.hold_ma:
+                    why = f'current {max(abs(x) for x in ma):.0f} mA'; break
+            try:
+                if sys.stdin.isatty() and select.select([sys.stdin], [], [], 0)[0]:
+                    sys.stdin.readline(); why = 'enter'; break
+            except (OSError, ValueError):
+                pass
+        RUNLOG.append(dict(hold_s=round(time.monotonic() - t0, 1), hold_end=why, hold_peak_ma=round(peak) if EFFORT_OK[0] else None))
+        print(f'든 채 {time.monotonic() - t0:.1f} s ({why}), 최대 {peak:.0f} mA → 내려놓기', flush=True)
+
     def pick(res, bin_front=None):
         t = target_of(res)
         tops = [f['candidates'][0]['top'] for f in res if f.get('ok') and f.get('candidates')]
@@ -609,6 +708,7 @@ def main():
         if p1[0] > a.premeasure_x + 0.03:
             drive_to(t, a.premeasure_x, '다시 재기 전 접근')
             res2, why2, _ = confirm('item', near=t, near_r=0.10, allow_grip_zone=True)
+            save_photo('remeasure', 'item', dict(why=why2, ok=bool(res2)))
             if res2:
                 t2 = face_center(target_of(res2), res2)
                 print(f'다시 잼({why2}): odom ({t2[0]:.3f},{t2[1]:.3f}), 처음 값과 {math.dist(t, t2) * 100:.1f} cm 차이 → 새 값 사용', flush=True)
@@ -655,15 +755,22 @@ def main():
         RUNLOG.append(dict(grasp_target_link1=[round(gx, 3), round(gy, 3), round(gz, 3)], target_odom=[round(t[0], 3), round(t[1], 3)], dy=dy, phi=phi))
         if not (jg and jp and jl):
             print(f'IK 실패: link1 앞 {gx:.3f} m·높이 {gz:.3f} m는 R6 관절 범위 밖(서 있는 물품은 약 .37 m, 누운 물품은 약 .32 m까지) → 팔 안 움직임'); return 8
+        save_photo('prepick', 'item', dict(grasp_target_link1=[round(gx, 3), round(gy, 3), round(gz, 3)]))
         try:
             leave_home(q0)
             grip_to(GRIP_OPEN_CMD, '열기')
             arm_to(jp, 3.0, '3/물품 위', tol=0.2)
             arm_to(jg, 2.5, '4/내리기', tol=0.25)
             held = grip_close_g3(ITEM_GRIP_W[a.item])
+            save_photo('grasp', 'item', dict(held_reference_only=held))
             arm_to(jl, 2.5, '5/들기', tol=0.25)
-            print('*** 들어 올림: ' + ('물품 잡음' if held else '빈손') + ' ***', flush=True)
-            spin(3.0)
+            print('*** 들어 올림(잡음 판정은 참고용, 근거 없음): ' + ('물품 잡음' if held else '빈손') + ' ***', flush=True)
+            spin(1.0)
+            save_photo('pick', 'item', dict(held_reference_only=held))
+            if a.hold and bin_front is None:
+                hold_wait()
+            else:
+                spin(2.0)
             if bin_front is not None:
                 if not held:
                     print('빈손 → 수거함 가지 않음, 팔 복귀')
@@ -675,7 +782,9 @@ def main():
             arm_to(jg, 2.5, '6/내려놓기', tol=0.25)
             grip_to(GRIP_OPEN_CMD, '놓기')
             arm_to(jp, 2.0, '7/위로', tol=0.25)
+            save_photo('place', 'item')
             go_home(q0, '8/시작 자세 복귀')
+            save_photo('after', 'item')
             print('집기 시도 끝: ' + ('잡았다가 내려놓음' if held else '놓침') + ', 팔 복귀', flush=True)
             return 0 if held else 9
         except Abort:

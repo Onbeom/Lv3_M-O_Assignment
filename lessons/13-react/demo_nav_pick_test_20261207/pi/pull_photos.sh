@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# PC에서 실행: Pi 기록 사진(~/p3_demo_search/photos/launch_*, nolaunch_*)을 PC로 옮기고, 같은지(sha256) 확인된 폴더만 Pi에서 지운다.
+#  - launch(ros2_control_node)가 켜져 있으면 아무것도 지우지 않는다(복사만).
+#  - 저장 위치: ~/waffle-mpx-lyrical/artifacts/demo_photos/<폴더 이름>/
+# 사용: bash pull_photos.sh   (Pi 주소 P3_PI, 기본 pa23@pa23.local)
+set -euo pipefail
+PI="${P3_PI:-pa23@pa23.local}"
+DST="$HOME/waffle-mpx-lyrical/artifacts/demo_photos"
+mkdir -p "$DST"
+DIRS=$(ssh "$PI" 'cd ~/p3_demo_search/photos 2>/dev/null && ls -d launch_* nolaunch_* 2>/dev/null || true')
+[ -z "$DIRS" ] && { echo "Pi에 사진 폴더 없음"; exit 0; }
+RUNNING=$(ssh "$PI" 'pgrep -x ros2_control_no >/dev/null && echo yes || echo no')
+for d in $DIRS; do
+  rsync -a "$PI:p3_demo_search/photos/$d/" "$DST/$d/"
+  n_pi=$(ssh "$PI" "cd ~/p3_demo_search/photos/$d && find . -type f | wc -l")
+  sum_pi=$(ssh "$PI" "cd ~/p3_demo_search/photos/$d && find . -type f -print0 | sort -z | xargs -0 -r sha256sum" | sha256sum | cut -c1-16)
+  sum_pc=$(cd "$DST/$d" && find . -type f -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | cut -c1-16)
+  if [ "$sum_pi" != "$sum_pc" ]; then echo "$d: 내용 다름(Pi $sum_pi / PC $sum_pc) → Pi에서 안 지움"; continue; fi
+  if [ "$RUNNING" = yes ]; then echo "$d: PC로 복사 확인($n_pi개), launch가 켜져 있어 Pi에서 안 지움"; continue; fi
+  ssh "$PI" "rm -r -- \"\$HOME/p3_demo_search/photos/$d\""
+  echo "$d: PC로 옮김($n_pi개, 확인 $sum_pc) → Pi에서 지움"
+done
+[ "$RUNNING" = yes ] || ssh "$PI" 'rm -f ~/p3_demo_search/photos/CURRENT'
+echo "PC 위치: $DST"
