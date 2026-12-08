@@ -17,13 +17,16 @@ PASS sweep_gap 앞 .28 m: 180° 여유 < .03 0.024
 PASS search_cont 한 장 보이면 멈춰 확인 → 200°에서 찾음 confirm 각도 [89, 199]
 PASS search_cont 회전은 연속(멈춤은 의심 때만) [('stop', 89), ('stop', 199)]
 PASS search_cont 사진: 의심·거절·의심·찾음 ['suspect', 'reject', 'suspect', 'found']
-PASS save_photo 이름 coke<동작>_YYMMDDHHMM cokesuspect_2612081524
-PASS save_photo 같은 분이면 _2 cokesuspect_2612081524_2
+PASS save_photo 이름 coke<동작>_YYMMDDHHMM cokesuspect_2612081526
+PASS save_photo 같은 분이면 _2 cokesuspect_2612081526_2
 PASS save_photo 컬러 rgb8→BGR 저장(빨강) 
 PASS save_photo 깊이 16비트 그대로 
 PASS save_photo 메타(tag·odom·관절) 
 PASS save_photo 디스크 부족 → 저장 안 함 
 PASS save_photo --no-photo 
-PASS hold_wait 60 s 지나면 끝 {'hold_s': 60.0, 'hold_end': 'timeout', 'hold_peak_ma': 300}
-PASS hold_wait 전류 900 > 850 → 바로 끝 {'hold_s': 0.2, 'hold_end': 'current 900 mA', 'hold_peak_ma': 900}
+PASS hold_wait 60 s 지나면 끝 {'hold_s': 60.0, 'hold_end': 'timeout', 'hold_max_s': 60.0, 'hold_peak_ma': 300}
+PASS hold_wait H3 시작·끝 사진에 최대 전류·js 나이 [('pick', {'hold': 'start', 'peak_ma': 300.0, 'js_age_s': 0.0, 'hold_max_s': 60.0}), ('pickend', {'hold': 'end', 'hold_end': 'timeout', 'hold_s': 60.0, 'peak_ma': 300, 'js_age_s': 0.0})]
+PASS hold_wait 전류 900 > 850 → 바로 끝 {'hold_s': 0.2, 'hold_end': 'current 900 mA', 'hold_max_s': 60.0, 'hold_peak_ma': 900}
+PASS hold_wait H1 js 1 s 끊김 → Abort, 내려놓기 없음(끝 사진 없음) ('든 채 joint_states 1.2 s 끊김 → hold 끝(내려놓기 안 함)', {'hold_s': 5.8, 'hold_end': 'js_lost', 'js_age_s': 1.2, 'hold_peak_ma': 300})
+PASS hold_wait H2 effort 없음 → 상한 20 s {'hold_s': 20.2, 'hold_end': 'timeout', 'hold_max_s': 20.0, 'hold_peak_ma': None}
 결과: ALL PASS

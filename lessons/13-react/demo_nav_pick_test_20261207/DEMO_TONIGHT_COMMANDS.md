@@ -58,6 +58,15 @@ cd ~/waffle-mpx-lyrical && P3_PI=pa23@pa23.local python3 lessons/13-react/demo_n
 stopped/hold/Abort가 한 번이라도 나면 그 자리에서 멈추고, 보고서를 Lv3에 보낸 뒤 판단을 받는다.
 `~/p3_demo_search/reports/SMOOTH_STOPPED.lock`은 Lv3 판단 뒤에 사람이 지운다.
 
+- **12-08 16시 판(Lv3 2회째 승인, Pi 설치·SHA 확인 끝): search `0c3122e99246`, make_demo_launch `1af8c30e01de`**
+  - 집기는 들어 올린 채 멈춘다.
+    - 그 터미널에서 엔터를 치면 그 자리에 내려놓는다.
+    - 60 s(팔 전류를 못 받으면 20 s)가 지나거나 팔 전류가 850 mA를 넘으면 자동으로 내려놓는다.
+    - 들고 있는 동안 팔 아래를 받친다.
+    - "드라이버 응답 없음"이 크게 뜨면 내려놓지 않고 끝난다. 그때는 팔을 받치고 launch를 확인한다.
+  - 사진: launch를 켤 때마다 `~/p3_demo_search/photos/launch_<시각>`/에 `<물품><동작>_YYMMDDHHMM`(.jpg·_depth.png·.json)으로 저장한다.
+  - launch를 끈 뒤 PC에서 `bash ~/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/pull_photos.sh`를 실행한다. 내용이 같은지 확인한 폴더만 Pi에서 지운다.
+  - 수거함(--bin)은 계속 보류다(수거함 자세 오차 ≤±1 cm 근거가 생기면 재개).
 - **12-08 15시 반 수정판(Lv3 승인, Pi 설치·SHA 확인 끝): smooth `fa4717b31b7a`, search `f70b2e5c780d`**
   - launch를 켰는데 바퀴가 안 움직이고 "subscriber is inactive"가 나오면, 그리퍼가 열림 한계 .019 끝이라 활성화가 거부된 것이다.
     1. launch를 끈다.

@@ -640,13 +640,27 @@ def main():
         return [T[i][0] * p[0] + T[i][1] * p[1] + T[i][2] * p[2] + T[i][3] for i in range(3)]
 
     def hold_wait():
-        """든 채 멈춤: 엔터(내려놓기)·--hold-max 초·팔 전류 > --hold-ma 중 먼저 오는 것까지. 그동안 바퀴 명령 0."""
+        """든 채 멈춤: 엔터(내려놓기)·유지 상한·팔 전류 > --hold-ma 중 먼저 오는 것까지. 그동안 바퀴 명령 0.
+        Lv3 H1: joint_states가 1.0 s 넘게 끊기면 경고하고 Abort(내려놓기 명령 안 보냄 — 드라이버 응답 없음).
+        Lv3 H2: effort를 못 받으면 유지 상한 20 s. Lv3 H3: 시작·끝 사진 메타에 최대 전류·js 나이."""
         import select
-        print(f'*** 든 채 멈춤. 내려놓으려면 엔터(최대 {a.hold_max:.0f} s 뒤 자동으로 내려놓음, 팔 전류 > {a.hold_ma:.0f} mA면 바로). '
-              '팔 아래를 받칠 준비를 하세요. ***', flush=True)
-        t0 = time.monotonic(); peak = 0.0; why = 'timeout'
-        while time.monotonic() - t0 < a.hold_max:
+        spin(0.3)
+        ma0 = effort_ma()
+        hold_max = a.hold_max if ma0 else min(a.hold_max, 20.0)
+        if not ma0:
+            print('팔 전류(effort)를 못 받음 → 전류 감시 없음, 유지 상한 20 s로 줄임(Lv3 H2)', flush=True)
+        js_age = lambda: round(time.monotonic() - S['t'].get('js', 0), 2)  # noqa: E731
+        save_photo('pick', 'item', dict(hold='start', peak_ma=max(abs(x) for x in ma0) if ma0 else None, js_age_s=js_age(), hold_max_s=hold_max))
+        print(f'*** 든 채 멈춤. 내려놓으려면 엔터(최대 {hold_max:.0f} s 뒤 자동으로 내려놓음' +
+              (f', 팔 전류 > {a.hold_ma:.0f} mA면 바로' if ma0 else '') + '). 팔 아래를 받칠 준비를 하세요. ***', flush=True)
+        t0 = time.monotonic(); peak = max(abs(x) for x in ma0) if ma0 else 0.0; why = 'timeout'
+        while time.monotonic() - t0 < hold_max:
             spin(0.2)
+            if js_age() > 1.0:
+                RUNLOG.append(dict(hold_s=round(time.monotonic() - t0, 1), hold_end='js_lost', js_age_s=js_age(), hold_peak_ma=round(peak) if ma0 else None))
+                print('\n' + '!' * 60 + f'\n!!! 드라이버 응답 없음(joint_states {js_age():.1f} s 끊김) — 팔 아래를 받치세요 !!!\n'
+                      '!!! 내려놓기 명령은 보내지 않음(드라이버가 없으면 의미 없음). launch 상태를 확인하세요 !!!\n' + '!' * 60, flush=True)
+                raise Abort(f'든 채 joint_states {js_age():.1f} s 끊김 → hold 끝(내려놓기 안 함)')
             ma = effort_ma()
             if ma:
                 peak = max(peak, max(abs(x) for x in ma))
@@ -657,8 +671,10 @@ def main():
                     sys.stdin.readline(); why = 'enter'; break
             except (OSError, ValueError):
                 pass
-        RUNLOG.append(dict(hold_s=round(time.monotonic() - t0, 1), hold_end=why, hold_peak_ma=round(peak) if EFFORT_OK[0] else None))
-        print(f'든 채 {time.monotonic() - t0:.1f} s ({why}), 최대 {peak:.0f} mA → 내려놓기', flush=True)
+        dur = round(time.monotonic() - t0, 1)
+        RUNLOG.append(dict(hold_s=dur, hold_end=why, hold_max_s=hold_max, hold_peak_ma=round(peak) if ma0 else None))
+        save_photo('pickend', 'item', dict(hold='end', hold_end=why, hold_s=dur, peak_ma=round(peak) if ma0 else None, js_age_s=js_age()))
+        print(f'든 채 {dur} s ({why}), 최대 {peak:.0f} mA → 내려놓기', flush=True)
 
     def pick(res, bin_front=None):
         t = target_of(res)
@@ -766,10 +782,10 @@ def main():
             arm_to(jl, 2.5, '5/들기', tol=0.25)
             print('*** 들어 올림(잡음 판정은 참고용, 근거 없음): ' + ('물품 잡음' if held else '빈손') + ' ***', flush=True)
             spin(1.0)
-            save_photo('pick', 'item', dict(held_reference_only=held))
             if a.hold and bin_front is None:
                 hold_wait()
             else:
+                save_photo('pick', 'item', dict(held_reference_only=held))
                 spin(2.0)
             if bin_front is not None:
                 if not held:

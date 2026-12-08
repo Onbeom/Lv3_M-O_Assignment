@@ -170,17 +170,33 @@ check('save_photo 디스크 부족 → 저장 안 함', g['save_photo']('pick') 
 g['a'] = NS(no_photo=True, item='coke250', orientation='standing'); g['PHOTO_MIN_FREE_MB'] = 1
 check('save_photo --no-photo', g['save_photo']('pick') is None)
 
-# 8) hold_wait: 전류 초과면 바로, 아니면 hold_max에서 끝(바퀴 명령 없음)
-clock = [0.0]; cur = [300.0]
-def spin2(dt): clock[0] += dt
-g = dict(math=math, sys=sys, time=NS(monotonic=lambda: clock[0]), RUNLOG=[], EFFORT_OK=[True], spin=spin2,
-         effort_ma=lambda: [cur[0], 100.0, 100.0, 50.0], a=NS(hold_max=60.0, hold_ma=850.0), print=lambda *x, **k: None)
-exec(compile(ast.Module([NESTED['hold_wait']], []), str(SRC), 'exec'), g)
-g['hold_wait'](); r = g['RUNLOG'][-1]
+# 8) hold_wait (Lv3 H1~H3): 전류 초과·60 s·js 끊김 Abort(내려놓기 없음)·effort 없음 20 s·시작/끝 사진
+clock = [0.0]; cur = [300.0]; jsdead = [None]; EFF = [True]; SHOTS = []
+def spin2(dt):
+    clock[0] += dt
+    if jsdead[0] is None or clock[0] < jsdead[0]:
+        Sh['t']['js'] = clock[0]
+Sh = dict(t={'js': 0.0})
+def mk():
+    g = dict(math=math, sys=sys, time=NS(monotonic=lambda: clock[0]), RUNLOG=[], EFFORT_OK=[True], spin=spin2, S=Sh, Abort=Abort,
+             effort_ma=lambda: [cur[0], 100.0, 100.0, 50.0] if EFF[0] else None, a=NS(hold_max=60.0, hold_ma=850.0),
+             save_photo=lambda tag, kind, extra=None: SHOTS.append((tag, extra)), print=lambda *x, **k: None)
+    exec(compile(ast.Module([NESTED['hold_wait']], []), str(SRC), 'exec'), g)
+    return g
+g = mk(); g['hold_wait'](); r = g['RUNLOG'][-1]
 check('hold_wait 60 s 지나면 끝', r['hold_end'] == 'timeout' and 59.9 <= r['hold_s'] <= 60.3, r)
-clock[0] = 0; cur[0] = 900.0; g['RUNLOG'] = []
-g['hold_wait'](); r = g['RUNLOG'][-1]
+check('hold_wait H3 시작·끝 사진에 최대 전류·js 나이', [t for t, _ in SHOTS] == ['pick', 'pickend'] and SHOTS[0][1]['peak_ma'] == 300 and 'js_age_s' in SHOTS[1][1], SHOTS)
+clock[0] = 0; cur[0] = 900.0; g = mk(); g['hold_wait'](); r = g['RUNLOG'][-1]
 check('hold_wait 전류 900 > 850 → 바로 끝', r['hold_end'].startswith('current') and r['hold_s'] <= 0.3, r)
+clock[0] = 0; cur[0] = 300.0; jsdead[0] = 5.0; SHOTS = []; g = mk()
+try:
+    g['hold_wait'](); got = 'no abort'
+except Abort as e:
+    got = str(e)
+r = g['RUNLOG'][-1]
+check('hold_wait H1 js 1 s 끊김 → Abort, 내려놓기 없음(끝 사진 없음)', 'joint_states' in got and r['hold_end'] == 'js_lost' and [t for t, _ in SHOTS] == ['pick'], (got, r))
+clock[0] = 0; jsdead[0] = None; EFF[0] = False; g = mk(); g['hold_wait'](); r = g['RUNLOG'][-1]
+check('hold_wait H2 effort 없음 → 상한 20 s', r['hold_max_s'] == 20.0 and r['hold_end'] == 'timeout' and 19.9 <= r['hold_s'] <= 20.3, r)
 
 print('결과:', 'ALL PASS' if not FAILS else f'FAIL {FAILS}')
 sys.exit(1 if FAILS else 0)
