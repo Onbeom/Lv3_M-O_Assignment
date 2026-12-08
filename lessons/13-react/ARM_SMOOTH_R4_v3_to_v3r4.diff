@@ -1,0 +1,473 @@
+diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp r6_capture_overlay_v3r4/src/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp
+--- r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp	2026-12-07 13:48:46.746602371 +0900
++++ r6_capture_overlay_v3r4/src/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp	2026-12-08 09:19:07.184814698 +0900
+@@ -65,6 +65,14 @@
+ 
+   bool is_locked() const {return locked_;}
+ 
++  // ARM-SMOOTH R4 P1 (Lv3 12-08): extra fd on the same device, flock(LOCK_EX|LOCK_NB) + ioctl(TIOCEXCL).
++  // Limits (Lv3 S1): TIOCEXCL is ignored by root; flock only stops other openers that also flock (the original SDK /
++  // ros2_control driver do not). So P1 only stops a second new wrapper; the port-free check P0 (/proc fds) is the main
++  // single-owner evidence. Returns false (and why) on any failure.
++  bool claim_exclusive(const std::string & usb_port, std::string & why);
++  // R4 P2: empty the port input (no bus transaction; allowed even when locked).
++  void clear_port();
++
+ private:
+   p3dxl::PortHandler * port_handler_{nullptr};
+   p3dxl::PacketHandler * packet_handler_{nullptr};
+@@ -76,6 +84,7 @@
+   bool refuse_if_locked(const char * what);
+   void note_result(int comm_result);
+ 
++  int excl_fd_{-1};  // R4 P1
+   std::mutex sdk_handler_m_;
+ 
+   uint8_t id_;
+diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp r6_capture_overlay_v3r4/src/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp
+--- r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp	2026-12-07 13:42:47.888179379 +0900
++++ r6_capture_overlay_v3r4/src/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp	2026-12-08 09:19:07.184814698 +0900
+@@ -131,6 +131,9 @@
+   bool ping_checked(uint16_t & model_number, int & comm_result, uint8_t & dxl_error);   // Codex B-R1 (v3 ext)
+   bool imu_recalibration_no_reply(unsigned int quiet_ms);   // Lv3 0-EM R2 (v3 ext): tx only + quiet + clear
+   bool bus_locked() const;                                   // Lv3 0-EM R2 (v3 ext)
++  bool read_block(const uint16_t & address, const uint16_t & length, uint8_t * data);   // R4 (v3r4 ext)
++  bool claim_exclusive(const std::string & usb_port, std::string & why);                // R4 P1 (v3r4 ext)
++  void clear_port();                                                                     // R4 P2 (v3r4 ext)
+ 
+ private:
+   bool set_joints_variables(
+diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp r6_capture_overlay_v3r4/src/p3_capture_hardware/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp
+--- r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp	2026-12-07 12:49:38.464621101 +0900
++++ r6_capture_overlay_v3r4/src/p3_capture_hardware/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp	2026-12-08 09:20:39.085315549 +0900
+@@ -110,6 +110,17 @@
+   // B4: profile written inside a fresh heartbeat window, then read back (306/330 with a sentinel) and compared.
+   bool read_back_profiles(std::array<int32_t, 4> & acc, std::array<int32_t, 4> & vel, bool & fresh);
+   bool profiles_verified_{false};
++  // ARM-SMOOTH R4 recovery (v3r4, Lv3 12-08; plan ARM_SMOOTH_R4_RECOVERY_PLAN.md + S1..S5)
++  uint16_t r4_ping_model_{0};
++  bool r4_read_u8(uint16_t addr, uint8_t & v);
++  bool r4_read_i32(uint16_t addr, int32_t & v);
++  bool r4_sync_probe();                                   // P2 (on_init, no writes)
++  bool r4_wait_disconnected(double deadline_s, const char * stage);   // P3-1
++  bool r4_wheels_still(const char * stage);               // P3-2 (millis rising x2, |v|<=2 x2)
++  bool r4_wheel_cmd_zero(const char * stage);             // P3-3
++  int r4_arm_check(const char * stage, std::array<int32_t, 4> & present, uint8_t & torque);  // P4: 0 ok, -1 fail
++  bool r4_arm_hold(const std::array<int32_t, 4> & present, const char * stage);             // P5-2
++  bool r4_heartbeat_connect(const char * stage);          // read 19 -> +1, verify 15 == 1
+   bool verify_goal_readback_{false};  // diagnostic: sentinel -> 222 -> compare after each joint commit
+   uint64_t single_commits_{0}, double_commits_{0}, readback_checks_{0}, readback_mismatch_{0}, readback_retry_ok_{0};
+ 
+diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp r6_capture_overlay_v3r4/src/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp
+--- r6_capture_overlay_v3/src/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp	2026-12-07 13:48:51.375699259 +0900
++++ r6_capture_overlay_v3r4/src/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp	2026-12-08 09:19:07.184814698 +0900
+@@ -20,6 +20,12 @@
+ #include <iostream>
+ #include <string>
+ #include <unistd.h>
++#include <cerrno>
++#include <cstring>
++#include <fcntl.h>
++#include <sys/file.h>
++#include <sys/ioctl.h>
++#include <termios.h>
+ 
+ namespace robotis
+ {
+@@ -32,6 +38,12 @@
+ 
+ DynamixelSDKWrapper::~DynamixelSDKWrapper()
+ {
++  if (excl_fd_ >= 0) {
++    ioctl(excl_fd_, TIOCNXCL);
++    flock(excl_fd_, LOCK_UN);
++    close(excl_fd_);
++    excl_fd_ = -1;
++  }
+   if (port_handler_) {
+     port_handler_->closePort();
+     delete port_handler_;
+@@ -49,6 +61,30 @@
+   return port_handler_->openPort();
+ }
+ 
++bool DynamixelSDKWrapper::claim_exclusive(const std::string & usb_port, std::string & why)
++{
++  std::lock_guard<std::mutex> lock(sdk_handler_m_);
++  if (excl_fd_ >= 0) {return true;}
++  int fd = ::open(usb_port.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK | O_CLOEXEC);
++  if (fd < 0) {why = std::string("open: ") + std::strerror(errno); return false;}
++  if (flock(fd, LOCK_EX | LOCK_NB) != 0) {
++    why = std::string("flock: ") + std::strerror(errno) + " (another new wrapper holds the port)";
++    close(fd); return false;
++  }
++  if (ioctl(fd, TIOCEXCL) != 0) {
++    why = std::string("TIOCEXCL: ") + std::strerror(errno);
++    flock(fd, LOCK_UN); close(fd); return false;
++  }
++  excl_fd_ = fd;
++  return true;
++}
++
++void DynamixelSDKWrapper::clear_port()
++{
++  std::lock_guard<std::mutex> lock(sdk_handler_m_);
++  if (port_handler_) {port_handler_->clearPort();}
++}
++
+ bool DynamixelSDKWrapper::set_baud_rate(const uint32_t & baud_rate)
+ {
+   packet_handler_ = p3dxl::PacketHandler::getPacketHandler(2.0);
+diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/src/opencr_v3_ext.cpp r6_capture_overlay_v3r4/src/p3_capture_hardware/src/opencr_v3_ext.cpp
+--- r6_capture_overlay_v3/src/p3_capture_hardware/src/opencr_v3_ext.cpp	2026-12-07 13:42:47.888179379 +0900
++++ r6_capture_overlay_v3r4/src/p3_capture_hardware/src/opencr_v3_ext.cpp	2026-12-08 09:19:07.184814698 +0900
+@@ -28,5 +28,21 @@
+ {
+   return dxl_sdk_wrapper_->is_locked();
+ }
++
++// ARM-SMOOTH R4 (v3r4, Lv3 12-08)
++bool OpenCR::read_block(const uint16_t & address, const uint16_t & length, uint8_t * data)
++{
++  return dxl_sdk_wrapper_->read(address, length, data);
++}
++
++bool OpenCR::claim_exclusive(const std::string & usb_port, std::string & why)
++{
++  return dxl_sdk_wrapper_->claim_exclusive(usb_port, why);
++}
++
++void OpenCR::clear_port()
++{
++  dxl_sdk_wrapper_->clear_port();
++}
+ }  // namespace p3_capture_hardware
+ }  // namespace robotis
+diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp r6_capture_overlay_v3r4/src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp
+--- r6_capture_overlay_v3/src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp	2026-12-07 13:48:46.747602392 +0900
++++ r6_capture_overlay_v3r4/src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp	2026-12-08 09:27:40.561416685 +0900
+@@ -24,6 +24,7 @@
+ #include <memory>
+ #include <stdexcept>
+ #include <string>
++#include <thread>
+ #include <unordered_map>
+ #include <vector>
+ 
+@@ -77,6 +78,24 @@
+ constexpr uint16_t kAddrGoalRead = 222;
+ constexpr uint16_t kAddrProfileAccRead = 306;
+ constexpr uint16_t kAddrProfileVelRead = 330;
++// ARM-SMOOTH R4 (v3r4, Lv3 12-08). Candidate firmware turtlebot3.cpp 50ecafe1 (on-board identity NOT verified):
++//  10 dev_time_millis (updated every 20 ms inside the loop only, :650-658; frozen while the loop is blocked)
++//  15 is_connect_ros2_node (:395, refreshed every loop :967)  19 heartbeat (connect needs a CHANGED value, :956)
++//  128/132 present wheel velocity (XL430 unit 0.229 rpm; 2 units = 0.458 rpm = 1.6 mm/s at r 33 mm)
++//  150..173 cmd_vel (callback :815-821 sets the wheel goal on write WHATEVER the connection state; while disconnected
++//           the motor step :612-620 zeroes the goal every 20 ms; the table bytes keep the old value)
++constexpr uint16_t kR4AddrModel = 0, kR4AddrMillis = 10, kR4AddrConnect = 15, kR4AddrHeartbeat = 19;
++constexpr uint16_t kR4AddrWheelVelL = 128, kR4AddrWheelVelR = 132, kR4AddrCmdVel = 150, kR4CmdVelLen = 24;
++constexpr uint16_t kR4AddrTorqueJoint = 199, kR4AddrGoal = 200, kR4AddrPresent = 224;
++constexpr double kR4MillisLowMs = 30.0, kR4MillisHighMs = 30.0;   // Lv3 12-08: 20 ms update quantisation + 10 ms
++constexpr double kR4DisconnectDeadlineS = 3.0;                    // Lv3 S5
++constexpr int32_t kR4WheelStillUnits = 2;                          // Lv3 S5 (0.229 rpm units), twice in a row
++constexpr int32_t kR4GoalPresentMax = 60;                          // Lv3 S5 (ticks, joints 1..4)
++using R4Clock = std::chrono::steady_clock;
++double r4_ms(R4Clock::time_point a, R4Clock::time_point b)
++{
++  return std::chrono::duration<double, std::milli>(b - a).count();
++}
+ std::string so_path()
+ {
+   Dl_info info{};
+@@ -168,6 +187,20 @@
+     return hardware_interface::CallbackReturn::ERROR;
+   }
+ 
++  // ARM-SMOOTH R4 P1/P2 (v3r4): single-owner claim (between new wrappers only, see the wrapper), then drop anything
++  // already waiting in the input (a late reply to a dead process) before the first transaction.
++  {
++    std::string why;
++    if (!opencr_->claim_exclusive(usb_port_, why)) {
++      RCLCPP_FATAL(logger, "P3_R4 P1 exclusive claim FAILED (%s): initialisation FAILED, nothing sent", why.c_str());
++      return hardware_interface::CallbackReturn::ERROR;
++    }
++    RCLCPP_WARN(logger, "P3_R4 P1 exclusive claim ok (flock + TIOCEXCL; root/other drivers not covered, P0 is the main check)");
++    opencr_->clear_port();
++    std::this_thread::sleep_for(std::chrono::milliseconds(100));
++    opencr_->clear_port();
++  }
++
+   // Codex B-R1 / Lv3 (2026-12-07): a failed ping (timeout, corrupt, status error) or model number 0 ends on_init with
+   // ERROR. No retry on the same connection (a late reply may still arrive after a flush), no heartbeat is sent.
+   uint16_t model_number = 0; int ping_comm = 0; uint8_t ping_err = 0;
+@@ -180,6 +213,11 @@
+     return hardware_interface::CallbackReturn::ERROR;
+   }
+ 
++  r4_ping_model_ = model_number;
++  if (!r4_sync_probe()) {
++    return hardware_interface::CallbackReturn::ERROR;
++  }
++
+   if (opencr_->is_connect_manipulator()) {
+     RCLCPP_INFO(logger, "Connected manipulator");
+   } else {
+@@ -284,7 +322,22 @@
+   const rclcpp_lifecycle::State & /*previous_state*/)
+ {
+   RCLCPP_INFO(logger, "Ready for start");
+-  opencr_->send_heartbeat(heartbeat_++);
++  // ARM-SMOOTH R4 (v3r4, Lv3 12-08): a restart is NOT a recovery by itself. Before the first heartbeat the firmware must
++  // report "disconnected" (old heartbeat lapsed -> wheel goal zeroed every 20 ms), its loop must be running (millis
++  // rising) and the wheels must be still. The arm's previous goal is read and must be within 60 ticks of present when
++  // its torque is on. Order: heartbeat -> arm hold = present -> wheels 0 -> IMU (blocks the loop) -> the heartbeat
++  // window has lapsed again -> re-check disconnected/still -> heartbeat -> arm check + hold again -> original steps.
++  // Any failure: activation refused, no torque change. Fake-firmware tests only; no real braking/identity claim.
++  std::array<int32_t, 4> r4_present{};
++  uint8_t r4_torque = 0;
++  if (!r4_wait_disconnected(kR4DisconnectDeadlineS, "P3 pre") || !r4_wheels_still("P3 pre") ||
++    !r4_wheel_cmd_zero("P3 pre") || r4_arm_check("P4 pre", r4_present, r4_torque) != 0 ||
++    !r4_heartbeat_connect("P5 pre") || (r4_torque == 1 && !r4_arm_hold(r4_present, "P5 pre")) ||
++    !r4_wheel_cmd_zero("P5 pre"))
++  {
++    RCLCPP_FATAL(logger, "P3_R4 activation refused before IMU (bus locked=%d); torque unchanged", opencr_->bus_locked());
++    return hardware_interface::CallbackReturn::ERROR;
++  }
+ 
+   RCLCPP_INFO(logger, "Wait for IMU re-calibration");
+   // Lv3 0-EN R2: tx-only write, wait 5.5 s (> firmware calibrationGyro cap 5000 ms, see dynamixel_sdk_wrapper.cpp),
+@@ -294,6 +347,19 @@
+       opencr_->bus_locked());
+     return hardware_interface::CallbackReturn::ERROR;
+   }
++  // Lv3 S2: 5.5 s without a heartbeat -> the connection has lapsed; resynchronise before anything else.
++  if (!r4_wait_disconnected(kR4DisconnectDeadlineS, "S2 post-IMU") || !r4_wheels_still("S2 post-IMU") ||
++    !r4_heartbeat_connect("S2 post-IMU") || r4_arm_check("S2 post-IMU", r4_present, r4_torque) != 0 ||
++    (r4_torque == 1 && !r4_arm_hold(r4_present, "S2 post-IMU")))
++  {
++    RCLCPP_FATAL(logger, "P3_R4 activation refused after IMU (bus locked=%d); torque unchanged", opencr_->bus_locked());
++    return hardware_interface::CallbackReturn::ERROR;
++  }
++  // the checks above take > 500 ms with 26 ms per packet: open a fresh heartbeat window for the original steps (their
++  // goal write would otherwise be dropped by the firmware connection gate, as already happened in v3 after the IMU wait)
++  opencr_->send_heartbeat(heartbeat_++);
++  last_heartbeat_t_ = R4Clock::now();
++  RCLCPP_WARN(logger, "P3_R4 recovery checks passed (heartbeat now %u)", static_cast<unsigned>(heartbeat_));
+ 
+   if (!opencr_->read_all()) {
+     return hardware_interface::CallbackReturn::ERROR;
+@@ -418,6 +484,214 @@
+   return on_deactivate(state);
+ }
+ 
++// ---------------- ARM-SMOOTH R4 helpers (v3r4) ----------------
++bool TurtleBot3ManipulationSystemHardware::r4_read_u8(uint16_t addr, uint8_t & v)
++{
++  return opencr_->read_block(addr, 1, &v);
++}
++
++bool TurtleBot3ManipulationSystemHardware::r4_read_i32(uint16_t addr, int32_t & v)
++{
++  uint8_t b[4];
++  if (!opencr_->read_block(addr, 4, b)) {return false;}
++  std::memcpy(&v, b, 4);
++  return true;
++}
++
++bool TurtleBot3ManipulationSystemHardware::r4_sync_probe()
++{
++  // P2: three millis reads 100 ms apart; each step d must be within host elapsed -30/+30 ms and > 0, then the model
++  // number must equal the ping model. A same-length stale reply can still pass by chance: content check, not a
++  // transaction generation. Failure ends on_init (the wrapper locks on any comm error; no retry).
++  int32_t m[3]{};
++  R4Clock::time_point t[3];
++  for (int i = 0; i < 3; i++) {
++    if (i) {std::this_thread::sleep_for(std::chrono::milliseconds(100));}
++    t[i] = R4Clock::now();
++    if (!r4_read_i32(kR4AddrMillis, m[i])) {
++      RCLCPP_FATAL(logger, "P3_R4 P2 millis read %d failed (locked=%d): initialisation FAILED", i, opencr_->bus_locked());
++      return false;
++    }
++  }
++  for (int i = 1; i < 3; i++) {
++    const double host = r4_ms(t[i - 1], t[i]);
++    const double d = static_cast<double>(static_cast<uint32_t>(m[i]) - static_cast<uint32_t>(m[i - 1]));
++    const bool rising = static_cast<int32_t>(static_cast<uint32_t>(m[i]) - static_cast<uint32_t>(m[i - 1])) > 0;
++    if (!rising || d < host - kR4MillisLowMs || d > host + kR4MillisHighMs) {
++      RCLCPP_FATAL(logger, "P3_R4 P2 millis step %d: fw %.0f ms vs host %.1f ms (allowed -%.0f/+%.0f, rising=%d): "
++        "stale or out-of-step reply -> initialisation FAILED", i, d, host, kR4MillisLowMs, kR4MillisHighMs, rising);
++      return false;
++    }
++  }
++  uint8_t mb[2];
++  uint16_t model = 0;
++  if (!opencr_->read_block(kR4AddrModel, 2, mb)) {
++    RCLCPP_FATAL(logger, "P3_R4 P2 model read failed: initialisation FAILED");
++    return false;
++  }
++  std::memcpy(&model, mb, 2);
++  if (model == 0 || model != r4_ping_model_) {
++    RCLCPP_FATAL(logger, "P3_R4 P2 model %u != ping model %u: initialisation FAILED", model, r4_ping_model_);
++    return false;
++  }
++  RCLCPP_WARN(logger, "P3_R4 P2 sync ok: millis %d,%d,%d model %u", m[0], m[1], m[2], model);
++  return true;
++}
++
++bool TurtleBot3ManipulationSystemHardware::r4_wait_disconnected(double deadline_s, const char * stage)
++{
++  const auto t0 = R4Clock::now();
++  uint8_t c = 1;
++  while (true) {
++    if (!r4_read_u8(kR4AddrConnect, c)) {
++      RCLCPP_FATAL(logger, "P3_R4 %s connection read failed (locked=%d)", stage, opencr_->bus_locked());
++      return false;
++    }
++    const double waited = r4_ms(t0, R4Clock::now()) / 1000.0;
++    if (c == 0) {
++      RCLCPP_WARN(logger, "P3_R4 %s firmware reports disconnected after %.2f s", stage, waited);
++      return true;
++    }
++    if (waited >= deadline_s) {
++      RCLCPP_FATAL(logger, "P3_R4 %s still connected after %.2f s (another heartbeat source?): refused", stage, waited);
++      return false;
++    }
++    std::this_thread::sleep_for(std::chrono::milliseconds(100));
++  }
++}
++
++bool TurtleBot3ManipulationSystemHardware::r4_wheels_still(const char * stage)
++{
++  // samples every 100 ms for up to kR4DisconnectDeadlineS: every sample must be disconnected with millis strictly rising
++  // over the previous one (loop runs); pass when |v| <= 2 units on both wheels in TWO consecutive samples (wheels that
++  // were moving need time to slow down). No heartbeat is sent here. Any read failure or a connect/millis violation fails.
++  const auto t0 = R4Clock::now();
++  int32_t ms_prev = 0, ms = 0, vl = 0, vr = 0;
++  uint8_t c = 0;
++  int still_run = 0, n = 0;
++  while (true) {
++    if (n) {std::this_thread::sleep_for(std::chrono::milliseconds(100));}
++    if (!r4_read_i32(kR4AddrMillis, ms) || !r4_read_u8(kR4AddrConnect, c) ||
++      !r4_read_i32(kR4AddrWheelVelL, vl) || !r4_read_i32(kR4AddrWheelVelR, vr))
++    {
++      RCLCPP_FATAL(logger, "P3_R4 %s wheel/millis read failed (locked=%d)", stage, opencr_->bus_locked());
++      return false;
++    }
++    const bool rising = n == 0 || static_cast<int32_t>(static_cast<uint32_t>(ms) - static_cast<uint32_t>(ms_prev)) > 0;
++    if (c != 0 || !rising) {
++      RCLCPP_FATAL(logger, "P3_R4 %s sample %d: connect=%u millis %d->%d (rising=%d): wheels-still check FAILED: refused",
++        stage, n, c, ms_prev, ms, rising);
++      return false;
++    }
++    still_run = (std::abs(vl) <= kR4WheelStillUnits && std::abs(vr) <= kR4WheelStillUnits) ? still_run + 1 : 0;
++    const double waited = r4_ms(t0, R4Clock::now()) / 1000.0;
++    if (still_run >= 2) {
++      RCLCPP_WARN(logger, "P3_R4 %s wheels still: v L %d R %d (2 samples in a row), millis rising, disconnected; %d samples %.2f s",
++        stage, vl, vr, n + 1, waited);
++      return true;
++    }
++    if (waited >= kR4DisconnectDeadlineS) {
++      RCLCPP_FATAL(logger, "P3_R4 %s wheels not still after %.2f s (v L %d R %d): refused", stage, waited, vl, vr);
++      return false;
++    }
++    ms_prev = ms; n++;
++  }
++}
++
++bool TurtleBot3ManipulationSystemHardware::r4_wheel_cmd_zero(const char * stage)
++{
++  uint8_t z[kR4CmdVelLen]{}, rb[kR4CmdVelLen];
++  if (!opencr_->write_block(kR4AddrCmdVel, kR4CmdVelLen, z) || !opencr_->read_block(kR4AddrCmdVel, kR4CmdVelLen, rb)) {
++    RCLCPP_FATAL(logger, "P3_R4 %s cmd_vel zero write/read failed (locked=%d)", stage, opencr_->bus_locked());
++    return false;
++  }
++  for (auto b : rb) {
++    if (b != 0) {
++      RCLCPP_FATAL(logger, "P3_R4 %s cmd_vel read-back not zero: refused", stage);
++      return false;
++    }
++  }
++  RCLCPP_WARN(logger, "P3_R4 %s cmd_vel 150..173 = 0 (read back)", stage);
++  return true;
++}
++
++int TurtleBot3ManipulationSystemHardware::r4_arm_check(
++  const char * stage, std::array<int32_t, 4> & present, uint8_t & torque)
++{
++  // torque flag, present 224..236, previous goal: sentinel -> 222 (no connection gate) -> 200..212.
++  uint8_t s[16];
++  for (int k = 0; k < 4; k++) {put_i32(s + 4 * k, kGoalSentinel);}
++  std::array<int32_t, 4> goal{};
++  if (!r4_read_u8(kR4AddrTorqueJoint, torque)) {return -1;}
++  for (uint16_t k = 0; k < 4; k++) {
++    if (!r4_read_i32(static_cast<uint16_t>(kR4AddrPresent + 4 * k), present[k])) {return -1;}
++  }
++  uint8_t one = 1;
++  if (!opencr_->write_block(kR4AddrGoal, 16, s) || !opencr_->write_block(kAddrGoalRead, 1, &one)) {return -1;}
++  int32_t maxdev = 0;
++  for (uint16_t k = 0; k < 4; k++) {
++    if (!r4_read_i32(static_cast<uint16_t>(kR4AddrGoal + 4 * k), goal[k])) {return -1;}
++    if (goal[k] == kGoalSentinel) {
++      RCLCPP_FATAL(logger, "P3_R4 %s previous goal read-back left the sentinel (joint%u): refused", stage, k + 1);
++      return -1;
++    }
++    maxdev = std::max(maxdev, std::abs(goal[k] - present[k]));
++  }
++  RCLCPP_WARN(logger, "P3_R4 %s arm torque=%u present=[%d,%d,%d,%d] previous goal=[%d,%d,%d,%d] max|goal-present|=%d",
++    stage, torque, present[0], present[1], present[2], present[3], goal[0], goal[1], goal[2], goal[3], maxdev);
++  if (torque == 1 && maxdev > kR4GoalPresentMax) {
++    RCLCPP_FATAL(logger, "P3_R4 %s arm torque ON with an unfinished goal %d ticks from present (> %d): refused",
++      stage, maxdev, kR4GoalPresentMax);
++    return -1;
++  }
++  if (torque != 0 && torque != 1) {
++    RCLCPP_FATAL(logger, "P3_R4 %s arm torque flag %u unexpected: refused", stage, torque);
++    return -1;
++  }
++  return 0;
++}
++
++bool TurtleBot3ManipulationSystemHardware::r4_arm_hold(const std::array<int32_t, 4> & present, const char * stage)
++{
++  uint8_t g[16];
++  for (int k = 0; k < 4; k++) {put_i32(g + 4 * k, present[k]);}
++  std::array<int32_t, 4> got{};
++  uint8_t one = 1;
++  if (!opencr_->write_block(kR4AddrGoal, 16, g) || !opencr_->write_block(220, 1, &one) ||
++    readback_goals(present, got) != 0)
++  {
++    RCLCPP_FATAL(logger, "P3_R4 %s arm hold = present not verified (got [%d,%d,%d,%d], locked=%d): refused",
++      stage, got[0], got[1], got[2], got[3], opencr_->bus_locked());
++    return false;
++  }
++  RCLCPP_WARN(logger, "P3_R4 %s arm hold = present verified [%d,%d,%d,%d]", stage, got[0], got[1], got[2], got[3]);
++  return true;
++}
++
++bool TurtleBot3ManipulationSystemHardware::r4_heartbeat_connect(const char * stage)
++{
++  uint8_t last = 0;
++  if (!r4_read_u8(kR4AddrHeartbeat, last)) {return false;}
++  heartbeat_ = static_cast<uint8_t>(last + 1);   // uint8 wrap: 255 -> 0 is still a change (fw :956 needs a change)
++  const uint8_t sent = heartbeat_;
++  opencr_->send_heartbeat(heartbeat_++);
++  if (opencr_->bus_locked()) {return false;}
++  const auto t0 = R4Clock::now();
++  uint8_t c = 0;
++  while (r4_ms(t0, R4Clock::now()) < 300.0) {
++    if (!r4_read_u8(kR4AddrConnect, c)) {return false;}
++    if (c == 1) {
++      last_heartbeat_t_ = R4Clock::now();
++      RCLCPP_WARN(logger, "P3_R4 %s heartbeat %u (previous %u) -> connected after %.0f ms", stage, sent, last,
++        r4_ms(t0, R4Clock::now()));
++      return true;
++    }
++    std::this_thread::sleep_for(std::chrono::milliseconds(20));
++  }
++  RCLCPP_FATAL(logger, "P3_R4 %s heartbeat %u (previous %u) did not connect within 300 ms: refused", stage, sent, last);
++  return false;
++}
++
+ bool TurtleBot3ManipulationSystemHardware::read_back_profiles(
+   std::array<int32_t, 4> & acc, std::array<int32_t, 4> & vel, bool & fresh)
+ {

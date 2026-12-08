@@ -1,0 +1,182 @@
+--- r6_capture_overlay_v3/test/fake_opencr_pty.py	2026-12-07 13:53:03.222341298 +0900
++++ r6_capture_overlay_v3r4/test/fake_opencr_pty_r4.py	2026-12-08 09:41:26.975574650 +0900
+@@ -17,7 +17,22 @@
+   fw F6: when the heartbeat connection lapses (> 500 ms without a heartbeat change) the wheel velocity command
+   (150..173) is set to 0 once and logged as 'wheels_zero_heartbeat' (the arm keeps torque and its goal).
+ - reads are counted per second (rates) and written at the end.
+-usage: fake_opencr_pty.py <link_path> <log.jsonl> <pose_raw_j1,j2,j3,j4> <seconds> [torque_on=1]"""
++ARM-SMOOTH R4 (v3r4, Lv3 12-08) — this file is a COPY of overlay v3 fake_opencr_pty.py (32981feb) plus:
++- loop model (candidate fw turtlebot3.cpp 50ecafe1): every 20 ms while the loop runs: millis (10) update (:650-658),
++  connection state (heartbeat value must CHANGE, 500 ms timeout, :943-967) -> 15, motor step (:612-620): if
++  disconnected the WHEEL GOAL is zeroed (the 150..173 table bytes are NOT cleared). CMD_VEL write (150..173) sets the
++  wheel goal from the table whatever the connection state (:815-821). Wheel velocity first order (tau .15 s) -> 128/132
++  in 0.229 rpm units. While the IMU write blocks, nothing of this runs (millis frozen, wheels keep their goal).
++  Events: wheel_goal (on change, reason), loop_blocked/loop_resumed.
++- P3_HB_RECENT_MS=N: an old process sent its last heartbeat N ms before start (connected, hb value P3_HB_LAST, default 0).
++- P3_HB_KEEPALIVE=1: the old process keeps changing 19 every 100 ms (and keeps its wheel goal) until the NEW plugin's first
++  packet arrives, then stops (old process died at the restart; worst case for R4: last heartbeat < 100 ms before).
++- P3_WHEEL_INIT_CM=v: wheel goal/velocity v cm/s at start (table 150 = v).
++- P3_STALE_READ_N=k: before answering the k-th READ, send one stale reply of the SAME length from a snapshot taken at
++  start with millis - 3000 (late reply to a dead process).
++- P3_BLOCK_AT_START_MS=N: the loop is blocked for N ms at start (old process wrote 59 just before dying).
++- P3_GOAL_OFFSET=j,ticks: servo goal of joint j (0-based) = present + ticks (unfinished goal).
++usage: fake_opencr_pty_r4.py <link_path> <log.jsonl> <pose_raw_j1,j2,j3,j4> <seconds> [torque_on=1]"""
+ import json, math, os, select, struct, sys, time, tty
+ 
+ CRC_TABLE = []
+@@ -83,6 +98,71 @@
+                  acc=[a0] * 4, vel=[v0] * 4)
+     drop_prof = os.environ.get('P3_DROP_PROFILE') == '1'; silent_rd = os.environ.get('P3_SILENT_RD') == '1'
+     reads = {}
++    # ---- R4 loop model ----
++    t0 = time.time(); st = dict(last_step=t0 - 1, connected=False, pre_hb=T[19], hb_t=-1., goal=[0., 0.], v=[0., 0.])
++    T[19] = st['pre_hb'] = int(os.environ.get('P3_HB_LAST', '0')) & 0xFF   # old process's last heartbeat value
++    if os.environ.get('P3_HB_RECENT_MS'):
++        st['connected'] = True; st['hb_t'] = t0 - float(os.environ['P3_HB_RECENT_MS']) / 1000.; hb_t = st['hb_t']
++    vcm = os.environ.get('P3_WHEEL_INIT_CM')
++    if vcm:
++        st['goal'] = [float(vcm) / 100., 0.]; st['v'] = [float(vcm) / 100., float(vcm) / 100.]
++        T[150:154] = struct.pack('<i', int(float(vcm)))
++    go = os.environ.get('P3_GOAL_OFFSET')
++    if go:
++        j, off = [int(x) for x in go.split(',')]
++        servo['goal'][j] += off; T[200 + 4 * j:204 + 4 * j] = struct.pack('<i', servo['goal'][j])
++    V_UNIT = 0.229 * 2 * math.pi * 0.033 / 60.   # m/s per 0.229 rpm unit (XL430, r 33 mm)
++    SEP = 0.287
++    T[10:14] = struct.pack('<I', 100000)   # millis offset (fw has been up a while)
++    millis0 = 100000
++
++    def set_goal(lin, ang, reason, now):
++        new = [lin - ang * SEP / 2, lin + ang * SEP / 2]
++        if new != st['goal']:
++            st['goal'] = new
++            log.write(json.dumps(dict(event='wheel_goal', t=round(now, 3), goal=[round(x, 4) for x in new], reason=reason)) + '\n'); log.flush()
++
++    st['ka'] = os.environ.get('P3_HB_KEEPALIVE') == '1'; st['ka_t'] = 0.
++    if st['ka']:
++        st['connected'] = True; st['hb_t'] = t0
++
++    def old_process(now):
++        if st['ka'] and now - st['ka_t'] >= .1:
++            st['ka_t'] = now; T[19] = (T[19] + 1) & 0xFF
++
++    def fw_step(now):
++        old_process(now)
++        dt = now - st['last_step']
++        if dt < .02:
++            return
++        st['last_step'] = now
++        T[10:14] = struct.pack('<I', (millis0 + int((now - t0) * 1000)) & 0xFFFFFFFF)
++        if T[19] != st['pre_hb']:
++            if not st['connected']:
++                log.write(json.dumps(dict(event='connected', t=round(now, 3), hb=T[19])) + '\n'); log.flush()
++            st['pre_hb'] = T[19]; st['hb_t'] = now; st['connected'] = True
++        elif st['connected'] and now - st['hb_t'] >= .5:
++            st['connected'] = False
++            log.write(json.dumps(dict(event='disconnected', t=round(now, 3))) + '\n'); log.flush()
++        T[15] = int(st['connected'])
++        if not st['connected'] and st['goal'] != [0., 0.]:
++            set_goal(0., 0., 'disconnected_motor_step', now)
++            log.write(json.dumps(dict(event='wheels_zero_heartbeat', t=round(now, 3))) + '\n'); log.flush()
++        a = 1 - math.exp(-min(dt, .2) / .15)
++        for k in range(2):
++            st['v'][k] += (st['goal'][k] - st['v'][k]) * a
++            if abs(st['v'][k]) < 1e-4 and st['goal'][k] == 0:
++                st['v'][k] = 0.
++        T[128:132] = struct.pack('<i', int(round(st['v'][0] / V_UNIT)))
++        T[132:136] = struct.pack('<i', int(round(st['v'][1] / V_UNIT)))
++
++    stale_n = int(os.environ.get('P3_STALE_READ_N', '0')); old_T = bytearray(T)
++    old_T[10:14] = struct.pack('<I', millis0 - 3000)
++    blk = float(os.environ.get('P3_BLOCK_AT_START_MS', '0')) / 1000.
++    if blk:
++        log.write(json.dumps(dict(event='loop_blocked', t=round(time.time(), 3), s=blk, why='start')) + '\n'); log.flush()
++        time.sleep(blk)
++        log.write(json.dumps(dict(event='loop_resumed', t=round(time.time(), 3))) + '\n'); log.flush()
+     log.write(json.dumps(dict(event='start', pose_raw=pose, ticks=ticks, torque=torque0)) + '\n'); log.flush()
+ 
+     lat = float(os.environ.get('P3_LAT_MS', '0')) / 1000.   # real firmware: about one loop (~26 ms) per packet
+@@ -96,10 +176,8 @@
+         os.write(m, pkt + struct.pack('<H', crc(pkt)))
+ 
+     while time.time() < end:
+-        r, _, _ = select.select([m], [], [], .05)
+-        if time.time() - hb_t >= .5 and any(T[150:174]):   # fw F6 runs every firmware loop, packets or not
+-            T[150:174] = bytes(24)
+-            log.write(json.dumps(dict(event='wheels_zero_heartbeat', t=round(time.time(), 3), idle_loop=True)) + '\n'); log.flush()
++        r, _, _ = select.select([m], [], [], .005)
++        fw_step(time.time())
+         if not r:
+             continue
+         try:
+@@ -117,6 +195,10 @@
+             if crc(raw[:-2]) != struct.unpack('<H', raw[-2:])[0]:
+                 log.write(json.dumps(dict(event='crc_error')) + '\n'); continue
+             dev, inst = raw[4], raw[7]
++            if st['ka']:
++                st['ka'] = False
++                log.write(json.dumps(dict(event='old_process_stopped', t=round(time.time(), 3), last_hb=T[19],
++                                          last_hb_age_s=round(time.time() - st['ka_t'], 3))) + '\n'); log.flush()
+             p = unstuff(raw[8:-2])
+             if dev != 200:
+                 continue
+@@ -133,27 +215,31 @@
+                 if late:
+                     time.sleep(late)
+                 reply(struct.pack('<HB', 0x0190, 1))
+-            if now - hb_t >= .5 and any(T[150:174]):          # fw F6 heartbeat timeout -> wheel command 0
+-                T[150:174] = bytes(24)
+-                log.write(json.dumps(dict(event='wheels_zero_heartbeat', t=round(now, 3))) + '\n'); log.flush()
++            fw_step(now)
+             if inst == 0x02:
+                 rx_drop[0] += 1
+                 if os.environ.get('P3_RX_DROP_AFTER') and rx_drop[0] == int(os.environ['P3_RX_DROP_AFTER']) + 1:
+                     log.write(json.dumps(dict(event='read_dropped', n=rx_drop[0], t=round(now, 3))) + '\n'); log.flush()
+                     continue
+                 sec = int(now); reads[sec] = reads.get(sec, 0) + 1
+-                T[15] = int(now - hb_t < .5)  # connect_ros2 as the candidate firmware reports it
+-                a, n = struct.unpack('<HH', p[:4]); reply(bytes(T[a:a + n]))
++                a, n = struct.unpack('<HH', p[:4])
++                if stale_n and rx_drop[0] == stale_n:
++                    log.write(json.dumps(dict(event='stale_reply_injected', n=rx_drop[0], addr=a, len=n, t=round(now, 3))) + '\n'); log.flush()
++                    reply(bytes(old_T[a:a + n]))
++                reply(bytes(T[a:a + n]))
+             elif inst == 0x03:
+                 a = struct.unpack('<H', p[:2])[0]; d = p[2:]
+                 wx_drop[0] += 1
+                 wdrop = os.environ.get('P3_WX_DROP_AFTER') and wx_drop[0] == int(os.environ['P3_WX_DROP_AFTER']) + 1
+                 log.write(json.dumps(dict(t=round(now, 3), addr=a, data=list(d))) + '\n'); log.flush()
+-                if a == 19 and d[0] != T[19]:
+-                    hb_t = now
+-                connected = now - hb_t < .5
+                 T[a:a + len(d)] = d          # registration order = address order here; triggers handled below
+                 rng = range(a, a + len(d))
++                if 19 in rng:
++                    st['last_step'] = 0; fw_step(now)   # the loop sees the new heartbeat value on its next pass
++                connected = st['connected']
++                if 150 in rng or 170 in rng:     # :815-821: goal from the table, whatever the connection state
++                    lin = struct.unpack('<i', bytes(T[150:154]))[0] * .01; ang = struct.unpack('<i', bytes(T[170:174]))[0] * .01
++                    set_goal(lin, ang, 'cmd_vel_write(connected=%d)' % connected, now)
+                 i32 = lambda x: struct.unpack('<i', bytes(T[x:x + 4]))[0]
+                 if 220 in rng and T[220] == 1:
+                     ok = connected and T[199] == 1
+@@ -169,7 +255,9 @@
+                 if a == 59 and d and d[0] == 1:   # real fw: callback calibrationGyro blocks (<=5000 ms), THEN status (slave.cpp:608-626)
+                     cal = float(os.environ.get('P3_IMU_CAL_MS', '0')) / 1000.
+                     log.write(json.dumps(dict(event='imu_recal', t=round(now, 3), block_s=cal)) + '\n'); log.flush()
++                    log.write(json.dumps(dict(event='loop_blocked', t=round(now, 3), s=cal, why='imu', wheel_goal=st['goal'])) + '\n'); log.flush()
+                     time.sleep(cal); T[59] = 0
++                    log.write(json.dumps(dict(event='loop_resumed', t=round(time.time(), 3))) + '\n'); log.flush()
+                 if 222 in rng and T[222] == 1:
+                     for k in range(5):
+                         T[200 + 4 * k:204 + 4 * k] = struct.pack('<i', servo['goal'][k])
+@@ -199,8 +287,7 @@
+                     log.write(json.dumps(dict(event='write_reply_dropped', n=wx_drop[0], addr=a, t=round(now, 3))) + '\n'); log.flush()
+                     continue
+                 reply()
+-    T[15] = int(time.time() - hb_t < .5)
+-    log.write(json.dumps(dict(event='end', torque_joints=T[199], torque_wheels=T[149], servo=servo, reads_per_s=reads, table=list(T))) + '\n'); log.close()
++    log.write(json.dumps(dict(event='end', wheel_goal=st['goal'], connected=st['connected'], torque_joints=T[199], torque_wheels=T[149], servo=servo, reads_per_s=reads, table=list(T))) + '\n'); log.close()
+     os.unlink(link)
+ 
+ 

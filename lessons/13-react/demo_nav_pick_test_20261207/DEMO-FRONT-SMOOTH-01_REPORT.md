@@ -1,0 +1,129 @@
+# DEMO-FRONT-SMOOTH-01 반영 보고 (12-08, 「Demo_owner_contract.py 중간 시연」 → 「Lv3 검토」)
+
+Lv3 회신(조건부 승인)과 정정 회신((a) = S1~S4 + F 통과 뒤)을 반영했다. 실물 구동은 0회이고, Pi에는 파일만 설치했다.
+
+## 새 SHA (PC 원본 = Pi 설치본, 앞 12자리)
+| 파일 | SHA | 비고 |
+|---|---|---|
+| pi/smooth_arm_move.py | f353f831059e | S1~S4, `--mode sequential`(기본)/`overlap`, 기본 vel 12·acc 4, 허용 범위 vel 4..16·acc 2..6 |
+| pi/drive_mode_evidence.py | 098a73c5340d | S2 근거 표 생성(읽기만) |
+| pi/make_demo_launch.py | 2b431c3f38b5 | L1·L2 |
+| pi/search_spin.py | 3c8d6068be0c | T1·T2·5·6·(d) |
+| pi/install_to_pi.sh | a64d4daa2acf | 근거 표 생성 단계 추가 |
+| pi/unfold_only.sh / unfold_only_capture.sh | ac9c8bb750e0 / d20a1dc36b37 | 변경 없음(기본값을 smooth 쪽에서 바꿈) |
+| front_smooth_fcl.py | a4e08fd2b5c0 | F 계산 |
+| llm_pick_item_test.py | 19854ba04ece | 변경 없음 |
+
+Pi에서 생성된 파일:
+- `drive_mode_evidence.json` b4436c6e…
+- `demo_bringup/capture_urdf.py` 6981380c…
+- `demo_bringup/capture_robot.launch.py` d121beb2…(overlay v2t 원본 그대로 복사)
+- `pi_pick_demo.launch.py` b59543a9…
+
+## S (smooth_arm_move)
+- **S1** 처짐 보정(≤30 tick, 1회) 뒤 관절 하나라도 |목표−현재| > 12 tick이면 hold하고 status stopped, 종료 2.
+  - 가짜 OpenCR 시험에서 마지막 관절 j1을 25 tick 모자라게 막음(고착 기준 30 미만이라 고착 검사에 안 걸림) → `end error [-25,0,0,0] ticks > 12` hold 확인.
+  - 이미 있던 고착 시험(j2를 45 tick 모자라게 막음)은 그대로 hold.
+- **S2** 커밋 전에 `~/p3_demo_search/drive_mode_evidence.json`에서 관절 1~4가 모두 `velocity_based`인지 확인하고, 아니면 장치를 열기 전에 중단한다.
+  - 판정 규칙: 표본 ≥10, 실행 ≥5회, profile 8/3, 최대 속도 ≤ 2×125 tick/s, breakaway 순간 이동 ≤60 tick.
+  - v13m 계열 실물 보고서 33개(breakaway가 있는 것) 결과:
+
+| 관절 | 표본 | 실행 | 속도 tick/s (최소/중앙/최대) | 최대 순간 이동 |
+|---|---|---|---|---|
+| 1 | 120 | 12 | 34 / 89 / 102 | 24 |
+| 2 | 234 | 13 | 26 / 103 / 115 | 27 |
+| 3 | 93 | 19 | 34 / 115 / 137 | 32 |
+| 4 | 173 | 15 | 39 / 132 / 141 | 33 |
+
+  - 시간 기반 모드였다면 vel 8 = 8 ms이므로 55 tick 경유점을 사실상 즉시 이동해야 한다. 네 관절 모두 기대 속도(125) 근처였다 → 속도 기반으로 판정.
+- **S3** 장치를 열기 전에 사람이 배터리 전압을 입력하고, 12.0 V 미만이면 중단한다. 입력값은 보고서 `battery_v_operator`에 기록한다.
+- **S4** stopped면 `reports/SMOOTH_STOPPED.lock`을 쓰고, 이 잠금이 있으면 실행을 거부한다(재시도 금지). 출력 문구에 "Lv3 판단 뒤 사람이 삭제, 수동 대체는 unfold_only_v13m.sh만"을 넣었다.
+- 그 밖에:
+  - 기본 vel 12·acc 4, 기본 mode는 sequential(앞 관절이 12 tick 안에 도착하면 즉시 다음, dwell 0).
+  - overlap(75%)은 아래 F를 통과했으므로 Lv3 확인 뒤 `--mode overlap`으로만 쓴다.
+  - 가짜 OpenCR에서 front까지 걸린 시간: sequential 8.3 s, overlap 6.9 s.
+
+## F (PC 모형, `artifacts/demo_front_smooth_fcl_v1/result.json` aaa9ea29…, 로그 `artifacts/demo_front_smooth_fcl_v1.log`)
+- 검사 방법:
+  - 서보 사다리꼴 시간 모형(vel 12 = 187.6 tick/s, acc 4 = 976 tick/s²)으로 smooth_arm_move의 커밋 시점(overlap 75%/40 tick, sequential ≤12 tick)을 재현했다.
+  - 동시 자세를 관절 변화 ≤3°마다 표본으로 잡았다.
+  - 판정기는 C5 `capture_move_plan_v2.check_pose`·`evaluate`를 그대로 썼다: 라이다 75/83/91 mm, 받침 쌍은 떨어지기만, 라이다 시작 접촉은 L3-15의 3쌍만 허용, 그 밖은 ≥10 mm, 새 접촉 0, 끝 자세 ≥10 mm.
+- 결과: 10건 모두 통과했다. 정지 자세 front의 최소 거리는 17.9 mm(link4~wrist_bracket), capture는 14.0 mm(base_scan~link3, 75 mm).
+
+| 경우 | 시간 s | 경로 최소(접촉 해제 뒤) m | 끝 최소 m | 정적 전류 mA |
+|---|---|---|---|---|
+| fold_0812→front overlap75 / sequential | 7.08 / 8.48 | .0155 / .0158 | .0179 | 463 |
+| fold_0812→capture overlap75 / sequential | 7.15 / 8.55 | .0137 | .0140 | 463 |
+| fold_0EQ→front overlap75 / sequential | 14.31 / 16.94 | .0137 | .0179 | 535 |
+| fold_0EQ→capture overlap75 / sequential | 10.35 / 12.31 | .0140 | .0140 | 535 |
+| capture→front / front→capture (j1만) | 4.82 | .0137 | .0179 / .0140 | 410 |
+
+- j1 회전 구간(.659→0, →1.333, 그리고 1.333↔0)이 모두 포함되어 있다.
+- fold_0EQ 시작 때 맞닿아 있는 쌍: 받침 쌍 + base_scan~link5(L3-15 승인 쌍). 관절 1이 움직이기 전에 모두 10 mm 이상으로 떨어졌다.
+- 한계:
+  - 서보 추종 오차·처짐(P 서보)과 끝 보정(≤30 tick)은 모형에 넣지 않았다.
+  - ±tick 섭동 조합은 계산하지 않았다.
+  - F 실행 시 기록된 smooth_arm_move SHA는 eea3b61d…(S 반영 전)다. 경로를 정하는 `phases_from`·`to_tick`·`TARGETS`는 S 반영본과 같다(S 변경은 감시·종료·입력만).
+
+## L (make_demo_launch)
+- **L1**
+  - 덮어쓰기 블록에 실제 한계 목록, 새 `LIMITS_SHA256` = **3856c7fc987d071f5f38b7d2de5c65abcaa6f604f54a1291f10d84db4f846b8b**, `ENVELOPE_ID = 'demo_pick_wide'`를 넣었다.
+  - `limits_sha()`도 다시 정의해 실제 목록으로 계산하고, assert로 확인한다. 옛 기본 인자를 이용하던 우회는 없앴다.
+  - 기록은 `demo_bringup/limits_record.json`. 촬영 envelope SHA는 어디에도 주장하지 않는다.
+  - Pi에서 확인: `limits_sha()==LIMITS_SHA256` True, `raw_limits(실제 offsets)` 통과.
+- **L2**
+  - 한계 상자 = LIM_R6(URDF) ∪ front±.15 ∪ B±.15(front↔B 전이는 j1만 다르므로 포함됨). j1 위쪽은 모터 raw < π가 되도록 제한했다.
+  - 논리값: j1 [−2.8274, 2.3753], j2 [−1.7907, 1.12], j3 [−.9425, 1.2598], j4 [−1.3, .35]
+  - `require_arm_inside_limits='true'`는 유지했다(override에서 CAPTURE_PARAMS를 바꾸지 않음).
+  - 이 상자에 대해 확인한 것(raw_inside):
+    - 상자 안: front, B, 집기 IK 자세, B 출발 전이 [1.333, −.273, 0, 0]
+    - 상자 밖(켤 때 거부): 접힘 fold_0812(j3 1.39), fold_0EQ(j3 1.69)
+  - enforce false는 시연 한정이다.
+
+## T·5·6·(d) (search_spin)
+- **T1** `arm_xy()`에서 TF 프레임(end_effector_link, link5, camera_link, link4, link3)이 하나라도 없으면 Abort한다. link3를 추가했다.
+- **T2** 시작할 때 `ARM_IK_LIM`이 r6가 아니거나 `arm_ik.LIM is not LIM_R6`면 종료 2.
+- **5**
+  - 회전 여유 기본값을 .05로 바꿨다. 팔 점 반지름은 camera_link .06, 나머지 .04.
+  - 회전할 때마다 ".132 m 아래 물체는 라이다가 못 봄 — 눈으로 확인" 문구를 출력한다.
+- **6** 
+  - arm_to의 dur는 3×max|Δq| 이상이 되도록 늘린다(Δq/dur×.15 ≤ .05).
+  - effort를 못 받으면 dur ≥3 s.
+  - 각 팔 동작마다 joint_states 주기 중앙값과 최대 전류를 `reports/pick_*.json`에 남긴다.
+- **(d)**
+  - `--item`이 있고 standing이며 꼭대기 ≥ .118인 물품만 집는다. 아니면 종료 7.
+  - `--bin`은 실행하지 않는다(종료 7).
+  - 그리퍼 G3:
+    - 목표 간격 = 폭 − 10 mm. 사용자 실측 선형 매핑(관절 .019 = 72.5 mm, −.010 = 17 mm)을 쓴다.
+    - 위치가 .4 s 정체되면 접촉으로 보고 그 위치로 hold.
+    - 성공 = 접촉 ∧ 간격 ∈ [폭−6, 폭+2] mm.
+    - 위에서 잡는 높이의 폭: 콜라 52.5 → 목표 42.5, 포켓볼 뚜껑 23 → 닫힘 한계 17, 초코에몽 37 → 27.
+  - arm_to 중 팔 effort(overlay v2t = XM430 present current mA)가 900을 넘으면 hold 후 Abort.
+  - 첫 회는 `--keep` 없이 실행한다(기본).
+- **못 한 것(보고)**
+  - 배터리 전압은 OpenCR sensor state에만 있고 broadcaster가 없어 토픽이 없다. 그래서 실행 중 11.5 V 정지는 불가하고, 출력과 기록에 명시한다.
+  - 그리퍼 전류도 state가 없어서 접촉은 위치 정체로만 판단한다.
+- `--move` 후진: Pi `pi_exec_cont.py` SHA df5e4ec782aaa7b8…가 PC와 같다. rear 섹터(180°±20°) BLOCK .30 m를 확인했다.
+
+## 기타
+- Pi `unfold_only.sh` 뜻 변경을 다음 4개 명령서에 정정했다: ORBIT_V2T_COMMANDS, ORBIT_SIMPLE, ORBIT_MULTI_V1_COMMANDS, CRUSHED_CAPTURE_COMMANDS.
+  - 촬영 펴기 명령 → `unfold_only_v13m.sh`로 바꾸고, 맨 위에 정정 문구를 넣었다.
+  - 옛 검토 요청서·STATUS 이력은 원문을 유지했다.
+- `TRACKED_CHANGES.md`에 무엇·어떻게·왜·되돌림을 기록했다.
+- 시험:
+  - pyflakes 경고 0(.py 7개).
+  - 가짜 OpenCR 4경우: front·capture 도달, j2 고착 hold, 마지막 관절 25 tick 모자람 → S1 hold.
+  - L 가짜 HOME 생성 시험, Pi 설치본 import·SHA 확인.
+  - ROS 통합 모의는 하지 않았다.
+
+## 확인 요청
+1. (a)·(e)·(c)·(b)를 순서대로 허용하는지.
+2. 첫 회를 `--mode sequential`로 할지, F를 통과했으니 overlap으로 할지.
+3. 배터리 실행 중 감시가 없는 상태에서 (d)를 허용하는지.
+
+## Lv3 확인 (12-08) — 조건부 승인
+- F 기록 보충: F 실행 때 기록된 smooth_arm_move는 eea3b61d…이다. 경로를 정하는 함수(`phases_from`·`to_tick`·`TARGETS`)는 f353f831…과 같고, S 반영에서는 감시 부분만 바뀌었다. 그래서 F 결과는 f353f831에도 유효하다(Lv3 대조 확인).
+- 순서와 조건은 `DEMO_TONIGHT_COMMANDS.md` §E에 정리했다:
+  - 순서 (a)→(e)→(b)→(c)→(d)
+  - 첫 회는 sequential, vel 12. overlap은 2회째부터(≤700 mA, 끝 오차 ≤12 tick)이고, vel 16은 불허
+  - (d) 1회는 직전 전압 ≥12.0 V, 앞 단계 hold 0, 받침 대기가 조건

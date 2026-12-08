@@ -1,5 +1,7 @@
 # 단순 원주 촬영 `orbit_simple.py` (2026-12-07, 「VLA261201 1」 새로 작성)
 
+> **12-08 정정(Lv3 DEMO-FRONT-SMOOTH-01):** Pi `~/p3_capture_runtime_v13l/unfold_only.sh`는 이제 **정면 자세(과제용)** 펴기다. 촬영 B 펴기는 원래 도구 보관본 `unfold_only_v13m.sh`(아래 명령, 검토된 v13m) 또는 시연용 `unfold_only_capture.sh`(새 부드러운 펴기, Lv3 조건부)를 쓴다.
+
 ## 왜 새로 만들었나
 이전 녹화기(`orbit_capture_ros.py` 외, v13l)는 팔 joint1을 매 주기 따라 돌리는 Pi 프로토콜(probe·lease·ack)과
 프레임마다 수십 가지 정지 조건(0.2 s 신선도, K·SHA·offsets 일치, 시작 자세 0.01 rad, 색 히스토그램 등)을 걸어
@@ -7,7 +9,7 @@
 대상은 움직이지 않으므로 **팔은 촬영 자세로 고정하고 차체만 odom으로 원을 돌면** 카메라가 대상을 계속 본다.
 
 ## 무엇을 그대로 쓰나 (다른 AI가 만든 것)
-- 팔 펴기: `~/p3_capture_runtime_v13l/unfold_only.sh`(v13m `r6_capture_move.py`, 감시 모드)
+- 팔 펴기: `~/p3_capture_runtime_v13l/unfold_only_v13m.sh`(v13m `r6_capture_move.py`, 감시 모드)
 - 토크 유지 촬영 launch: `~/p3_capture_runtime_v13l/start_capture.sh`(overlay, 정지·종료 때 팔 토크 유지)
 - 새 녹화기는 팔에 명령을 보내지 않는다. 바퀴는 `/robot_task` twist(Pi lease 0.6 s)만.
 
@@ -51,7 +53,7 @@ scp ~/waffle-mpx-lyrical/lessons/13-react/orbit_simple.py ~/waffle-mpx-lyrical/l
 ```
 터미널 1 (Pi): 팔 펴기(이미 펴져 있으면 생략)
 ```bash
-bash ~/p3_capture_runtime_v13l/unfold_only.sh
+bash ~/p3_capture_runtime_v13l/unfold_only_v13m.sh
 ```
 터미널 1 (Pi): 펴기가 끝나면 촬영 launch
 ```bash

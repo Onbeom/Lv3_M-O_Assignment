@@ -1,5 +1,7 @@
 # 찌그러진 물품 실물 촬영 명령 (12-07, `orbit_multi_v1.py` — Lv3 ORBIT-MULTI-01 승인 범위 그대로)
 
+> **12-08 정정(Lv3 DEMO-FRONT-SMOOTH-01):** Pi `~/p3_capture_runtime_v13l/unfold_only.sh`는 이제 **정면 자세(과제용)** 펴기다. 촬영 B 펴기는 원래 도구 보관본 `unfold_only_v13m.sh`(아래 명령, 검토된 v13m) 또는 시연용 `unfold_only_capture.sh`(새 부드러운 펴기, Lv3 조건부)를 쓴다.
+
 > 원본 명령서와 조건은 [ORBIT_MULTI_V1_COMMANDS.md](ORBIT_MULTI_V1_COMMANDS.md)다. 이 파일은 찌그러진 물품만 찍는 순서다. 옵션은 바꾸지 않았다.
 > - 사용자가 "로봇 사용 가능"이라고 한 뒤 사용자가 실행한다.
 > - **펴기 1회당 2회**까지 찍고, **10분 안**에 끝낸다.
@@ -20,7 +22,7 @@ scp ~/waffle-mpx-lyrical/lessons/13-react/orbit_multi_v1.py pa23@pa23.local:~/p3
 
 ## 1. 펴기·launch (Pi, 묶음마다 처음부터)
 ```bash
-bash ~/p3_capture_runtime_v13l/unfold_only.sh
+bash ~/p3_capture_runtime_v13l/unfold_only_v13m.sh
 ```
 ```bash
 bash ~/p3_capture_runtime_v13l/start_capture_v2t.sh

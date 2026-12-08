@@ -22,6 +22,12 @@ ITEM_TOP = {   # 물품 꼭대기 높이(m) — TRACK_ITEMS_MEASURED / AGENTS �
     'chocoemong190_choco': dict(standing=0.118, lying=0.045),
     'chocoemong190_matcha': dict(standing=0.118, lying=0.045),
 }
+ITEM_GRIP_W = {   # 위에서 잡는 높이(꼭대기 −.012)의 물품 폭(m): 콜라 지름, 포켓볼 뚜껑, 초코에몽 얇은 면
+    'coke250': 0.0525, 'pokeball_soda220_label': 0.023, 'pokeball_soda220_nolabel': 0.023,
+    'chocoemong190_choco': 0.037, 'chocoemong190_matcha': 0.037,
+}
+GRIP_OPEN, GRIP_CLOSED = 0.019, -0.010                 # 관절값
+GAP_OPEN, GAP_CLOSED = 0.0725, 0.017                   # 그 때 손끝 간격(m, 사용자 12-07 실측)
 FOOT = (-0.205, 0.077, -0.155, 0.155)   # waffle 차체 바닥 사각형(base_footprint x 최소·최대, y 최소·최대)
 BIN_HALF_DEPTH = 0.098   # 튜터값 깊이 .196의 절반: 보이는 점 중앙 ≈ 수거함 중심으로 보고 앞 끝 = 중심 - 이만큼(카메라 쪽)
 from orbit_simple_ctl import pi_front  # noqa: E402
@@ -49,7 +55,7 @@ def main():
     ap.add_argument('--top-tol', type=float, default=0.035, help='물품 꼭대기 높이 허용 오차(m)')
     ap.add_argument('--turn', type=float, default=None, help='제자리 회전만 하고 끝(도, +왼쪽/−오른쪽)')
     ap.add_argument('--move', type=float, default=None, help='직진만 하고 끝(m, −는 후진)')
-    ap.add_argument('--sweep-margin', type=float, default=0.03, help='제자리 회전 때 차체·팔 끝과 라이다 점 최소 여유(m)')
+    ap.add_argument('--sweep-margin', type=float, default=0.05, help='제자리 회전 때 차체·팔 끝과 라이다 점 최소 여유(m)')
     a = ap.parse_args()
 
     import rclpy
@@ -80,6 +86,8 @@ def main():
                 S[k].append(m)
             else:
                 S[k] = m
+            if k == 'js':
+                S.setdefault('js_t', deque(maxlen=40)).append(time.monotonic())
             S['t'][k] = time.monotonic()
         return f
     node.create_subscription(Image, '/camera/color/image_raw', put('color'), qos_profile_sensor_data)
@@ -197,13 +205,17 @@ def main():
         x, y = r[ok] * np.cos(ang[ok]), r[ok] * np.sin(ang[ok])
         return T[0][0] * x + T[0][1] * y + T[0][3], T[1][0] * x + T[1][1] * y + T[1][3]
 
+    ARM_PTS = (('end_effector_link', .04), ('link5', .04), ('camera_link', .06), ('link4', .04), ('link3', .04))
+
     def arm_xy():
+        """팔 점 (x, y, 반지름). TF 프레임 하나라도 없으면 Abort(fail-closed, Lv3 T1)."""
         out = []
-        for f in ('end_effector_link', 'link5', 'camera_link', 'link4'):
+        for f, rad in ARM_PTS:
             try:
-                p = tf_pt('base_footprint', f, (0.0, 0.0, 0.0)); out.append((p[0], p[1]))
-            except Exception:
-                pass
+                p = tf_pt('base_footprint', f, (0.0, 0.0, 0.0))
+            except Exception as e:
+                raise Abort(f'TF {f} 없음 → 회전 검사 불가, 회전 안 함 ({e.__class__.__name__})')
+            out.append((p[0], p[1], rad))
         return out
 
     def sweep_gap(deg):
@@ -212,23 +224,25 @@ def main():
         X, Y = scan_xy()
         own = (X > FOOT[0] - .01) & (X < FOOT[1] + .01) & (Y > FOOT[2] - .01) & (Y < FOOT[3] + .01)
         X, Y = X[~own], Y[~own]
+        arms = arm_xy()
         if not len(X):
             return float('inf'), 0.0
-        arms = arm_xy(); best = (float('inf'), 0.0)
+        best = (float('inf'), 0.0)
         for t in np.radians(np.append(np.arange(0.0, abs(deg), 3.0), abs(deg))) * (1 if deg >= 0 else -1):
             c, s_ = math.cos(-t), math.sin(-t)
             x, y = c * X - s_ * Y, s_ * X + c * Y
             dx = np.maximum(np.maximum(FOOT[0] - x, x - FOOT[1]), 0.0)
             dy = np.maximum(np.maximum(FOOT[2] - y, y - FOOT[3]), 0.0)
             d = np.hypot(dx, dy)
-            for ax, ay in arms:
-                d = np.minimum(d, np.hypot(x - ax, y - ay) - 0.04)
+            for ax, ay, rad in arms:
+                d = np.minimum(d, np.hypot(x - ax, y - ay) - rad)
             m = float(d.min())
             if m < best[0]:
                 best = (m, math.degrees(t))
         return best
 
     def rotate(deg):
+        print(f'제자리 {deg:+.0f}° 회전 — 라이다는 바닥 위 .132 m 아래 물체(누운 물품·세운 초코에몽)를 못 봅니다. 주변을 눈으로 확인하세요(이상하면 Ctrl+C).', flush=True)
         gap, at = sweep_gap(deg)
         if gap < a.sweep_margin:
             raise Abort(f'{deg:.0f}° 돌면 {at:.0f}° 지점에서 차체·팔과 라이다 점이 {gap:.2f} m → 제자리 회전 안 함(여유 {a.sweep_margin} m)')
@@ -268,6 +282,8 @@ def main():
 
     # ---------------- 집기 ----------------
     import arm_ik
+    if os.environ.get('ARM_IK_LIM', 'r6').lower() != 'r6' or arm_ik.LIM is not arm_ik.LIM_R6:
+        print('ARM_IK_LIM이 r6가 아님 → 중단(launch 한계를 넓혔으므로 R6는 IK만 지킴, Lv3 T2)'); return 2
     poses = json.load(open(os.path.expanduser('~/arm_poses.json')))
     OFF = [float(poses['_j1_front'])] + [float(v) for v in poses['_offsets']]
     B_REF = [1.333, -0.27303, 1.10982, -0.80752]
@@ -292,6 +308,20 @@ def main():
         arm_to(q0, 2.5, label, tol=0.15)
     ARM_J = ['joint1', 'joint2', 'joint3', 'joint4']
 
+    EFFORT_OK = [False]
+    RUNLOG = []
+
+    def effort_ma():
+        m = S['js']
+        if m is None or len(m.effort) != len(m.name):
+            return None
+        e = dict(zip(m.name, m.effort))
+        v = [e.get(j) for j in ARM_J]
+        if any(x is None or not math.isfinite(x) for x in v):
+            return None
+        EFFORT_OK[0] = True
+        return v
+
     def logical_now():
         m = dict(zip(S['js'].name, S['js'].position))
         return [m[j] - o for j, o in zip(ARM_J, OFF)], m.get('gripper_left_joint')
@@ -299,19 +329,37 @@ def main():
     def dmsg(t):
         return DurMsg(sec=int(t), nanosec=int((t - int(t)) * 1e9))
 
+    def js_period():
+        ts = list(S.get('js_t', []))
+        if len(ts) < 5:
+            return None
+        d = sorted(b - a for a, b in zip(ts, ts[1:]))
+        return round(d[len(d) // 2], 3)
+
     def arm_to(q, dur, label, tol=0.15):
         raw = [v + o for v, o in zip(q, OFF)]
         if any(abs(v) > math.pi - 0.05 for v in raw):
             raise Abort(f'{label}: 모터 범위 밖 {raw}')
-        print(f'  팔 {label}: 논리 {[round(v, 3) for v in q]} ({dur:.1f}s)', flush=True)
+        cur0, _ = logical_now(); effort_ma()
+        need = 3.0 * max(abs(x - y) for x, y in zip(q, cur0))      # Lv3 6: Δq/dur × .15 s ≤ .05 rad
+        if need > dur:
+            dur = need
+        dur = max(dur, 3.0) if not EFFORT_OK[0] else dur          # effort 못 받으면 dur ≥ 3 s
+        print(f'  팔 {label}: 논리 {[round(v, 3) for v in q]} ({dur:.1f}s, joint_states 주기 {js_period()} s)', flush=True)
         ARM_FREE[0] = True
         arm_pub.publish(JointTrajectory(joint_names=ARM_J, points=[JointTrajectoryPoint(
             positions=raw, velocities=[0.0] * 4, time_from_start=dmsg(dur))]))
-        t0 = time.monotonic()
+        t0 = time.monotonic(); peak = 0.0
         while time.monotonic() - t0 < dur + 0.8:
             spin(0.05)
             if time.monotonic() - S['t'].get('js', 0) > 1.0:
                 raise Abort('joint_states 끊김')
+            ma = effort_ma()
+            if ma is not None:
+                peak = max(peak, max(abs(x) for x in ma))
+                if peak > 900:
+                    hold(); raise Abort(f'{label}: 팔 전류 {[round(x) for x in ma]} mA > 900 → 그 자리 유지')
+        RUNLOG.append(dict(arm=label, dur=round(dur, 2), peak_ma=round(peak) if EFFORT_OK[0] else None, js_period_s=js_period()))
         cur, _ = logical_now()
         err = max(abs(x - y) for x, y in zip(cur, q))
         print(f'    도착 오차 최대 {err:.3f} rad, 현재 {[round(v, 3) for v in cur]}', flush=True)
@@ -333,6 +381,41 @@ def main():
         spin(wait)
         return logical_now()[1]
 
+    def gap_to_joint(gap):
+        return GRIP_CLOSED + (gap - GAP_CLOSED) / (GAP_OPEN - GAP_CLOSED) * (GRIP_OPEN - GRIP_CLOSED)
+
+    def joint_to_gap(v):
+        return GAP_CLOSED + (v - GRIP_CLOSED) / (GRIP_OPEN - GRIP_CLOSED) * (GAP_OPEN - GAP_CLOSED)
+
+    def grip_close_g3(width):
+        """Lv3 G3: 목표 = 물품 폭 −10 mm(닫힘 한계 아래면 닫힘). 닫는 동안 그리퍼 위치가 .4 s 정체 = 접촉 → 그 자리 hold.
+        성공 = 접촉했고 손끝 간격 ∈ [폭−6, 폭+2] mm. 그리퍼 전류는 안 나옴(위치 정체로만 판단)."""
+        tgt = max(GRIP_CLOSED, gap_to_joint(width - 0.010))
+        print(f'  그리퍼 닫기(G3): 물품 폭 {width * 1000:.1f} mm → 목표 간격 {joint_to_gap(tgt) * 1000:.1f} mm (관절 {tgt:.4f}), 2.0 s', flush=True)
+        grip_pub.publish(JointTrajectory(joint_names=['gripper_left_joint'], points=[JointTrajectoryPoint(
+            positions=[tgt], velocities=[0.0], time_from_start=dmsg(2.0))]))
+        t0 = time.monotonic(); last = logical_now()[1]; last_t = t0; contact = False; moved = False
+        while time.monotonic() - t0 < 3.0:
+            spin(0.05); g = logical_now()[1]
+            if g is None:
+                continue
+            if abs(g - last) > 0.0003:
+                last, last_t = g, time.monotonic(); moved = True
+            elif moved and time.monotonic() - last_t > 0.4 and g > tgt + 0.002:
+                contact = True; break
+            if abs(g - tgt) < 0.0005:
+                break
+        g = logical_now()[1]
+        if contact:      # 접촉: 지금 위치를 목표로 고정(더 조이지 않음)
+            grip_pub.publish(JointTrajectory(joint_names=['gripper_left_joint'], points=[JointTrajectoryPoint(
+                positions=[g], velocities=[0.0], time_from_start=dmsg(0.2))]))
+            spin(0.3)
+        gap = joint_to_gap(g)
+        ok = contact and width - 0.006 <= gap <= width + 0.002
+        print(f'  그리퍼 {g:.4f} (간격 {gap * 1000:.1f} mm), 접촉 {contact} → {"잡음" if ok else "잡음 아님"}', flush=True)
+        RUNLOG.append(dict(grip=round(g, 4), gap_mm=round(gap * 1000, 1), contact=contact, held=ok))
+        return ok
+
     def tf_pt(target, source, p):
         T = tf_to_mat(buf.lookup_transform(target, source, Time(), timeout=Duration(seconds=0.5)))
         return [T[i][0] * p[0] + T[i][1] * p[1] + T[i][2] * p[2] + T[i][3] for i in range(3)]
@@ -343,6 +426,9 @@ def main():
         if t is None or not tops:
             print('대상 좌표 없음'); return 3
         top = float(np.median(tops))
+        exp_top = ITEM_TOP.get(a.item, {}).get(a.orientation) if a.item else None
+        if exp_top is None or a.orientation != 'standing' or exp_top < 0.118 or a.item not in ITEM_GRIP_W:
+            print(f'집기는 세운 물품만(꼭대기 ≥ .118 m, --item 필요) — Lv3 DEMO-FRONT-SMOOTH-01 (d). 지금: {a.item} {a.orientation} → 집기 안 함'); return 7
         q0, g0 = logical_now()
         if home_of(q0) is None:
             print(f'팔이 정면·B 자세가 아님 {[round(v, 3) for v in q0]} → 집기 안 함'); return 7
@@ -383,9 +469,7 @@ def main():
             grip_to(0.019, '열기')
             arm_to(jp, 3.0, '3/물품 위', tol=0.2)
             arm_to(jg, 2.5, '4/내리기', tol=0.25)
-            g = grip_to(-0.010, '닫기', wait=2.0)
-            held = g is not None and g > -0.0075
-            print(f'  그리퍼 {g:.4f} → {"잡음" if held else "놓침(빈손)"}', flush=True)
+            held = grip_close_g3(ITEM_GRIP_W[a.item])
             arm_to(jl, 2.5, '5/들기', tol=0.25)
             print('*** 들어 올림: ' + ('물품 잡음' if held else '빈손') + ' ***', flush=True)
             spin(3.0)
@@ -553,6 +637,8 @@ def main():
         else:
             print('센서 없음 — 촬영 launch가 떠 있는지 확인'); return 2
         arm0 = arm()
+        if a.bin:
+            print('--bin(수거함 운반·넣기)은 Lv3 DEMO-FRONT-SMOOTH-01에서 불허(후진 뒤 확인 없음·미검토) → 실행 안 함'); return 7
         if a.turn is not None:
             x0, y0, w0 = pose(); rotate(a.turn)
             print(f'회전 끝: {math.degrees(math.remainder(pose()[2] - w0, 2 * math.pi)):.1f}°'); return 0
@@ -608,6 +694,12 @@ def main():
     finally:
         try:
             stop()
+            if RUNLOG:
+                rec = dict(t=time.strftime('%Y-%m-%dT%H:%M:%S'), argv=sys.argv[1:], effort_available=EFFORT_OK[0], steps=RUNLOG)
+                out = os.path.expanduser('~/p3_demo_search/reports'); os.makedirs(out, exist_ok=True)
+                fn = os.path.join(out, time.strftime('pick_%Y%m%dT%H%M%S.json'))
+                open(fn, 'w').write(json.dumps(rec, indent=1, ensure_ascii=False))
+                print(f'실행 기록 {fn} (팔 전류 {"받음" if EFFORT_OK[0] else "못 받음 → dur ≥3 s 유지"}; 배터리 전압 토픽 없음 → 실행 중 11.5 V 감시 불가)')
         finally:
             node.destroy_node(); rclpy.shutdown()
 

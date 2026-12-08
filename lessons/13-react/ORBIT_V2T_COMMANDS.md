@@ -1,10 +1,12 @@
 # 원주 촬영 명령(새 드라이버 v2t, 12-07) — Lv3 ORBIT-V2T 조건부 승인, 각 1회
+
+> **12-08 정정(Lv3 DEMO-FRONT-SMOOTH-01):** Pi `~/p3_capture_runtime_v13l/unfold_only.sh`는 이제 **정면 자세(과제용)** 펴기다. 촬영 B 펴기는 원래 도구 보관본 `unfold_only_v13m.sh`(아래 명령, 검토된 v13m) 또는 시연용 `unfold_only_capture.sh`(새 부드러운 펴기, Lv3 조건부)를 쓴다.
 앞 단계가 성공하지 않으면 멈춘다. 같은 명령을 다시 실행하지 않는다. 펴기 성공부터 접기까지 10분 안.
 이상(경보·비활성)이면: 움직이는 중이면 터미널 2에서 Ctrl+C → 팔을 아래에서 받치고 → 전원 끄기.
 
 1. 펴기 (터미널 1 = Pi, 팔 아래 푹신한 받침). `capture_pose_reached`가 나와야 다음.
 ```bash
-bash ~/p3_capture_runtime_v13l/unfold_only.sh
+bash ~/p3_capture_runtime_v13l/unfold_only_v13m.sh
 ```
 2. 감시 (새 터미널 = PC)
 ```bash

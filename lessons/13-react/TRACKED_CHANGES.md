@@ -79,3 +79,10 @@ colcon build --packages-select turtlebot3_manipulation_hardware && source instal
 - 팔 목표와 그리퍼 목표·실행 바이트를 한 번에 쓰기(주소 200~221, 22 B): 팔이 움직일 때 왕복 4번 → 1번. `opencr.cpp` 수정 필요.
 - 펌웨어 루프 줄이기(20 ms마다 하는 토크 읽기 7번 줄이기, 모터 Return Delay 0): 왕복 1번이 몇 ms로 → 40~50 Hz 가능하지만 펌웨어 다시 빌드·플래시가 필요해 위험이 큼.
 - `hardware_controller_manager.yaml`의 `update_rate` 50을 실제 속도(15~20)에 맞추기: 처리량은 안 늘고 오버런 경고만 줄어듦.
+
+## 12-08 Pi 실행 폴더 `~/p3_capture_runtime_v13l/unfold_only.sh` 뜻 변경 (Lv3 DEMO-FRONT-SMOOTH-01, 저장소 추적 파일 아님)
+- **무엇:** Pi `unfold_only.sh`가 v13m 촬영 B 펴기에서 **정면 자세 펴기**(`~/p3_demo_search/smooth_arm_move.py --to front`)로 바뀜. `unfold_only_capture.sh`(같은 도구 `--to capture`) 새로 추가.
+- **어떻게:** PC `lessons/13-react/demo_nav_pick_test_20261207/pi/install_to_pi.sh`가 원본을 처음 한 번 `unfold_only_v13m.sh`로 보관(`cp -p`, 내용 검사)한 뒤 새 파일로 교체.
+- **왜:** 사용자 12-08 지시(과제 때 팔은 정면, 촬영용은 capture로 분리, 멈칫 없는 펴기).
+- **문서 정정:** ORBIT_V2T_COMMANDS / ORBIT_SIMPLE / ORBIT_MULTI_V1_COMMANDS / CRUSHED_CAPTURE_COMMANDS의 촬영 펴기 명령을 `unfold_only_v13m.sh`로 바꾸고 맨 위에 정정 문구를 넣음. 옛 검토 요청서·STATUS 이력은 원문 유지.
+- **되돌림:** Pi에서 `cp -p ~/p3_capture_runtime_v13l/unfold_only_v13m.sh ~/p3_capture_runtime_v13l/unfold_only.sh && rm ~/p3_capture_runtime_v13l/unfold_only_capture.sh`, 위 문서 4개는 `unfold_only_v13m.sh`→`unfold_only.sh` 되돌리고 정정 문구 삭제.

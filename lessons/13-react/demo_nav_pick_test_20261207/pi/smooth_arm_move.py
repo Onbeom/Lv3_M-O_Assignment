@@ -13,6 +13,13 @@ v13m과 다른 점(멈칫 제거):
   예상 속도의 2.5배 초과(시간 기반 모드 대비), 통신 오류(쓰기 중단), Ctrl+C.
 쓰지 않는 것: 토크(149/199), 바퀴(150-170), 그리퍼 커밋(221). 영수증·state 잠금은 쓰지 않는다(사용자 12-08 시연 지시).
 현재 위치가 이미 목표면 아무 관절도 움직이지 않고 끝난다. B ↔ 정면 전환도 같은 도구(j1만 움직임).
+Lv3 DEMO-FRONT-SMOOTH-01 조건(12-08):
+  S1 끝 오차: 보정 뒤 모든 관절 |목표−현재| ≤ 12 tick이 아니면 hold·stopped·종료 2.
+  S2 Drive Mode: ~/p3_demo_search/drive_mode_evidence.json(v13m 실물 breakaway 표)에서 관절 4개 모두 velocity_based여야 커밋.
+  S3 시작 전 사람이 배터리 전압을 입력(≥12.0 V), 보고서에 기록.
+  S4 stopped가 나면 reports/SMOOTH_STOPPED.lock을 만들고, 이 파일이 있으면 실행 거부(재시도 금지, Lv3 판단 뒤 사람이 지움).
+     수동 대체는 보관본 unfold_only_v13m.sh만.
+  첫 실물 vel 12·acc 4. --mode overlap(75%)은 F 경로 FCL 통과 때만, 아니면 sequential(앞 관절 ≤12 tick 도착 즉시 다음, dwell 0).
 """
 import argparse, json, math, sys, time
 from pathlib import Path
@@ -116,7 +123,22 @@ class Arm:
                 raise self.R.Fault('gripper goal changed unexpectedly')
 
 
-def run(arm, R, off, target_q, vel, acc, limit_ma, log):
+DEMO = Path.home() / 'p3_demo_search'
+STOP_LOCK = DEMO / 'reports' / 'SMOOTH_STOPPED.lock'
+END_TOL = 12
+
+
+def drive_mode_ok():
+    p = DEMO / 'drive_mode_evidence.json'
+    try:
+        d = json.loads(p.read_text())
+    except Exception as e:  # noqa: BLE001
+        return False, f'근거 파일 없음/읽기 실패 {p}: {e!r}'
+    bad = [j for j in '1234' if not (d.get('joints', {}).get(j) or {}).get('velocity_based')]
+    return (not bad), (f'관절 {bad} 속도 기반 근거 없음' if bad else 'joints 1-4 velocity_based')
+
+
+def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential'):
     if arm.bus.read(14, 1) != 0:
         raise R.Fault('firmware debug_mode on')
     if arm.bus.read(16, 1) != 1:
@@ -178,7 +200,8 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log):
             if k + 1 < len(ph):
                 s = started[k]; span = s['t'] - s['s']
                 done = (p[s['j']] - s['s']) / span if span else 1.0
-                if done >= .75 or abs(s['t'] - p[s['j']]) <= 40:
+                go = (done >= .75 or abs(s['t'] - p[s['j']]) <= 40) if mode == 'overlap' else abs(s['t'] - p[s['j']]) <= END_TOL
+                if go:
                     k += 1; start_phase(k, p)
             else:
                 err = [t - x for t, x in zip(target, p[:4])]
@@ -194,6 +217,9 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log):
         if any(abs(e) > 8 for e in err):
             g2 = [t + (max(-30, min(30, e)) if abs(e) > 8 else 0) for t, e in zip(target, err)]
             arm.commit(g2); log('sag_correction', err=err, goal=g2); time.sleep(1.0); p = arm.present()
+        err = [t - x for t, x in zip(target, p[:4])]
+        if any(abs(e) > END_TOL for e in err):          # S1: 막혀 모자란 채 '도착' 처리 금지
+            hold(f'end error {err} ticks > {END_TOL} after one sag correction')
         log('done', present=p[:4], err=[t - x for t, x in zip(target, p[:4])],
             logical=[round(to_logical(t, o), 4) for t, o in zip(p[:4], off)], current_ma=[round(x * MA_PER_UNIT) for x in arm.currents()])
         return p
@@ -204,13 +230,27 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--to', choices=sorted(TARGETS), required=True)
-    ap.add_argument('--vel', type=int, default=16, help='서보 프로파일 속도(0.229 rpm 단위, 16≈22°/s; v13m은 8)')
+    ap.add_argument('--vel', type=int, default=12, help='서보 프로파일 속도(0.229 rpm 단위, 12≈16°/s; v13m은 8). Lv3: 첫 실물 12')
+    ap.add_argument('--mode', choices=['sequential', 'overlap'], default='sequential',
+                    help='sequential: 앞 관절 ≤12 tick 도착 즉시 다음(dwell 0). overlap: 75%%에서 다음(F 경로 FCL 통과 때만)')
     ap.add_argument('--acc', type=int, default=4, help='서보 프로파일 가속(214.6 rev/min² 단위; v13m은 3)')
     ap.add_argument('--current-limit-ma', type=float, default=900.)
     ap.add_argument('--device', default='/dev/opencr')
     a = ap.parse_args(argv)
-    if not (4 <= a.vel <= 24 and 2 <= a.acc <= 8):
-        raise SystemExit('vel 4..24, acc 2..8 만 허용')
+    if not (4 <= a.vel <= 16 and 2 <= a.acc <= 6):
+        raise SystemExit('vel 4..16, acc 2..6 만 허용')
+    if STOP_LOCK.exists():
+        raise SystemExit(f'이전 실행이 정지로 끝남({STOP_LOCK}). 재시도 금지: 보고서를 Lv3에 보내 판단을 받은 뒤 사람이 이 파일을 지우세요. '
+                         '수동 대체는 unfold_only_v13m.sh만.')
+    ok, why = drive_mode_ok()
+    if not ok:
+        raise SystemExit('Drive Mode 근거 부족 → 쓰지 않음: ' + why)
+    try:
+        volt = float(input('배터리 전압(V)을 멀티미터/충전기 표시로 확인해 입력: ').strip())
+    except (ValueError, EOFError):
+        raise SystemExit('전압 입력 없음 → 중단')
+    if volt < 12.0:
+        raise SystemExit(f'배터리 {volt} V < 12.0 V → 충전 뒤 실행')
     import r6_capture_move as RCM
     from r6_pose_operator import idle_robot, load_reviewed_sdk
     from opencr_readonly import serial_users, exclusive
@@ -226,7 +266,7 @@ def main(argv=None):
     def log(kind, **kw):
         events.append(dict(t=round(time.monotonic(), 3), kind=kind, **kw)); print(kind, json.dumps(kw, ensure_ascii=False), flush=True)
 
-    print(f'팔 → {a.to} {TARGETS[a.to]} (vel {a.vel}, acc {a.acc}). 이상하면 Ctrl+C = 그 자리 정지(토크 유지).', flush=True)
+    print(f'팔 → {a.to} {TARGETS[a.to]} (vel {a.vel}, acc {a.acc}, {a.mode}). Drive Mode: {why}. 이상하면 Ctrl+C = 그 자리 정지(토크 유지).', flush=True)
     port = None; locked = False; status = 'failed'; err = None
     try:
         port = sdk.PortHandler(device)
@@ -234,7 +274,7 @@ def main(argv=None):
             raise RuntimeError('serial open/baud failed')
         exclusive(port, True); locked = True
         bus = RCM.Bus(port, sdk.PacketHandler(2.0))
-        run(Arm(bus, RCM, log), RCM, off, TARGETS[a.to], a.vel, a.acc, a.current_limit_ma, log)
+        run(Arm(bus, RCM, log), RCM, off, TARGETS[a.to], a.vel, a.acc, a.current_limit_ma, log, a.mode)
         status = 'reached'
     except BaseException as e:  # noqa: BLE001
         err = repr(e); status = 'stopped'
@@ -247,10 +287,14 @@ def main(argv=None):
                 port.closePort()
     out = Path.home() / 'p3_demo_search' / 'reports'; out.mkdir(parents=True, exist_ok=True)
     path = out / time.strftime(f'smooth_{a.to}_%Y%m%dT%H%M%S.json')
-    path.write_text(json.dumps(dict(status=status, error=err, to=a.to, vel=a.vel, acc=a.acc, events=events), indent=1, ensure_ascii=False))
+    path.write_text(json.dumps(dict(status=status, error=err, to=a.to, vel=a.vel, acc=a.acc, mode=a.mode, battery_v_operator=volt,
+                                    drive_mode=why, events=events), indent=1, ensure_ascii=False))
+    if status != 'reached':
+        STOP_LOCK.write_text(json.dumps(dict(report=str(path), error=err, t=time.strftime('%Y-%m-%dT%H:%M:%S')), ensure_ascii=False))
     print(json.dumps(dict(status=status, error=err, report=str(path)), ensure_ascii=False))
     if status != 'reached':
-        print('완료 안 됨. 팔은 토크 ON으로 그 자리를 유지합니다. 전원·토크를 끄지 말고 받칠 준비를 한 뒤 원인을 확인하세요.')
+        print('완료 안 됨. 팔은 토크 ON으로 그 자리를 유지합니다. 전원·토크를 끄지 말고 받칠 준비를 하세요. '
+              f'재시도 금지: 보고서 {path}를 Lv3에 보내 판단을 받습니다(잠금 {STOP_LOCK}).')
     return 0 if status == 'reached' else 2
 
 
