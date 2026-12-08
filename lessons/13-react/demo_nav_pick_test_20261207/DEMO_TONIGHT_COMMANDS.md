@@ -58,10 +58,16 @@ cd ~/waffle-mpx-lyrical && P3_PI=pa23@pa23.local python3 lessons/13-react/demo_n
 stopped/hold/Abort가 한 번이라도 나면 그 자리에서 멈추고, 보고서를 Lv3에 보낸 뒤 판단을 받는다.
 `~/p3_demo_search/reports/SMOOTH_STOPPED.lock`은 Lv3 판단 뒤에 사람이 지운다.
 
-- Pi 설치(PC): `bash ~/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/install_to_pi.sh` (12-08 설치함)
+- **12-08 (a) 1회째 정지 뒤 재실행 순서(Lv3 조건부 승인):**
+  1. PC: `bash ~/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/install_to_pi.sh` (주소가 바뀌었으면 앞에 `P3_PI=pa23@<IP>`)
+  2. Pi: `sha256sum ~/p3_demo_search/smooth_arm_move.py` → 앞자리 `153c8a73c5e7`인지 확인
+  3. PC: 실패 보고서 가져오기 `mkdir -p ~/waffle-mpx-lyrical/artifacts/demo_smooth_runs && scp pa23@pa23.local:p3_demo_search/reports/smooth_front_20261208T112027.json ~/waffle-mpx-lyrical/artifacts/demo_smooth_runs/`
+  4. Pi: `rm ~/p3_demo_search/reports/SMOOTH_STOPPED.lock`
+  5. Pi: `bash ~/p3_capture_runtime_v13l/unfold_only.sh` 1회(sequential, vel 12). 또 멈추면 그대로 두고 보고.
+  - 끝에 나오는 `요약:` 줄(battery_raw, sag_bias, peak_current, end_err)을 알려 준다.
 - (a) 정면 펴기(Pi, launch 꺼진 상태): `bash ~/p3_capture_runtime_v13l/unfold_only.sh`
   - 기본값이 sequential·vel 12·acc 4다. 배터리 전압은 묻지 않고 OpenCR에서 직접 읽는다(12-08 사용자 결정).
-    - 시작할 때 12.0 V 미만이면 아무것도 움직이지 않고 거부한다.
+    - 시작할 때 값이 9.0~13.0 V 밖(읽기 불가)이거나 12.0 V 미만이면 아무것도 움직이지 않고 거부한다(잠금 없음).
     - 움직이는 중에는 0.5 s마다 읽어서 11.5 V 미만이면 그 자리에서 멈춘다.
   - 2회째부터 `--mode overlap` 허용. 조건: 1회째가 reached이고 최대 전류 ≤700 mA, 끝 오차 ≤12 tick.
   - vel 16은 불허(별도 요청 필요).

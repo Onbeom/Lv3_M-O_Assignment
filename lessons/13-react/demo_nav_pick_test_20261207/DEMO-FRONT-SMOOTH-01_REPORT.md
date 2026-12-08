@@ -169,3 +169,16 @@ Pi에서 생성된 파일:
 1. 잠금 `SMOOTH_STOPPED.lock`을 사람이 지우는 것을 허용하는지.
 2. 수정본으로 (a)를 다시 실행하는 것(sequential, vel 12, acc 4, 현재 처진 자세에서 시작)을 허용하는지. 시작값은 held goal −60 tick 검사를 통과해야만 움직인다.
 3. 배터리를 사람 입력 대신 OpenCR 42 읽기로 바꾼 것을 S3 대체로 인정하는지.
+
+## Lv3 회신 반영 (12-08, (a) 재실행 조건부 승인)
+- 배터리 시작 검사를 fail-closed로 바꿨다. 값이 3S 범위 9.0~13.0 V 밖이거나(읽기 불가 포함) 12.0 V 미만이면 refused다(쓰기 0, 잠금 없음). 이동 중 범위 밖 값은 `battery_unreadable_during_move`로 기록하고 계속한다.
+- 결과 보고용 기록을 추가했다:
+  - `phase_sag_bias`에 그 순간의 전류(mA)
+  - `done`에 peak_current_ma
+  - 끝에 `요약:` 줄(battery_raw, sag_bias(관절, 모자람, 최대 mA), peak, 끝 오차)
+- **smooth_arm_move 새 SHA 153c8a73c5e7.** 경로 함수는 바뀌지 않아 F v2가 그대로 유효하다.
+- 가짜 OpenCR `tests/test_smooth_fake_opencr.py` 11/11 통과. 추가 경우:
+  - raw 0 → refused
+  - 13.5 V → refused
+  - 이동 중 0 → 계속, reached
+- Pi 설치는 아직 못 했다(연결 안 됨). 실행 순서는 `DEMO_TONIGHT_COMMANDS.md` §E 맨 위에 적었다. 1회째 보고서는 Pi에 연결되면 가져와 SHA를 기록한다.

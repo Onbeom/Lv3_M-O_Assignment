@@ -17,7 +17,8 @@ Lv3 DEMO-FRONT-SMOOTH-01 조건(12-08):
   S1 끝 오차: 보정 뒤 모든 관절 |목표−현재| ≤ 12 tick이 아니면 hold·stopped·종료 2.
   S2 Drive Mode: ~/p3_demo_search/drive_mode_evidence.json(v13m 실물 breakaway 표)에서 관절 4개 모두 velocity_based여야 커밋.
   S3 배터리 전압: (12-08 사용자 결정) 사람 입력 없앰. 대신 OpenCR 제어표 42(int32, 0.01 V, 읽기만)를 읽는다.
-     시작 < 12.0 V면 쓰지 않고 중단, 이동 중 0.5 s마다 읽어 < 11.5 V면 hold. 값이 6~20 V 밖이면 '읽기 불가'로 기록하고 계속.
+     시작: 값이 3S 범위 9.0~13.0 V 밖(읽기 불가 포함)이거나 < 12.0 V면 refused(쓰기 0, 잠금 없음) — Lv3 12-08 fail-closed.
+     이동 중 0.5 s마다 읽어 < 11.5 V면 hold. 이동 중 범위 밖 값은 기록하고 계속.
   12-08 실물 1회째 수정: 순차에서 관절이 처짐으로 13~30 tick 모자라게 멈추면(0.3 s 정체) 그 관절 목표에
      모자란 만큼(≤30 tick) 더 주고 바로 다음 관절로 간다(전에는 ≤12를 끝없이 기다리다 42 s 뒤 시간 초과).
      단계별 시간 제한 = 사다리꼴 시간×2+3 s.
@@ -142,7 +143,7 @@ END_TOL = 12
 SAG_MAX = 30                 # 처짐으로 볼 최대 모자람(그 이상 정체는 고착 hold)
 SETTLE_S = .3                # 이 시간 동안 2 tick 미만 변화면 '멈춤'
 V_MIN_START, V_MIN_RUN = 12.0, 11.5
-V_PLAUSIBLE = (6.0, 20.0)
+V_PLAUSIBLE = (9.0, 13.0)    # 3S 배터리(Lv3 12-08)
 BATTERY_ADDR = 42            # OpenCR 제어표 battery_voltage {42,4}, 0.01 V (opencr_control_table.hpp)
 ACC_TICKS_PER_S2 = 214.577 * 4096 / 3600.0
 
@@ -168,7 +169,9 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential'):
         raise R.Fault('another heartbeat source is active (launch still running?)')
     raw_v = arm.bus.read(BATTERY_ADDR, 4); volt = arm.voltage()
     log('battery', volt=volt, raw=raw_v)
-    if volt is not None and volt < V_MIN_START:
+    if volt is None:
+        raise Refused(f'battery register {BATTERY_ADDR} raw={raw_v} ({raw_v * 0.01:.2f} V) outside {V_PLAUSIBLE} V → 읽기 불가, 움직이지 않음')
+    if volt < V_MIN_START:
         raise Refused(f'battery {volt} V < {V_MIN_START} V (OpenCR) → 충전 뒤 실행')
     p = arm.present(); g = arm.read_goals(); arm.gripper_goal = g[4]
     gap = [abs(a - b) for a, b in zip(g[:4], p[:4])]
@@ -204,10 +207,12 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential'):
         started[i]['until'] = now + started[i]['lim']
         log('phase', n=i + 1, joint=j + 1, frm=now_p[j], to=t)
 
-    def sag_bias(i, now_p):
+    imax = [0] * 4
+
+    def sag_bias(i, now_p, ma):
         s = started[i]; j = s['j']; rem = s['t'] - now_p[j]
         goal[j] = s['t'] + max(-SAG_MAX, min(SAG_MAX, rem)); arm.commit(goal)
-        log('phase_sag_bias', n=i + 1, joint=j + 1, present=now_p[j], target=s['t'], short=rem, goal=goal[j])
+        log('phase_sag_bias', n=i + 1, joint=j + 1, present=now_p[j], target=s['t'], short=rem, goal=goal[j], current_ma=ma[:4])
 
     def hold(reason):
         try:
@@ -223,11 +228,14 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential'):
         while True:
             p = arm.present(); c = arm.currents(); now = time.monotonic()
             ma = [round(x * MA_PER_UNIT) for x in c]
+            imax[:] = [max(a, abs(b)) for a, b in zip(imax, ma[:4])]
             if any(abs(x) > limit_ma for x in ma[:4]):
                 hold(f'current {ma} mA > {limit_ma}')
             if now >= next_v[0]:
                 v = arm.voltage(); next_v[0] = now + .5
-                if v is not None:
+                if v is None:
+                    log('battery_unreadable_during_move')
+                else:
                     vmin[0] = v if vmin[0] is None else min(vmin[0], v)
                     if v < V_MIN_RUN:
                         hold(f'battery {v} V < {V_MIN_RUN} V during move')
@@ -254,7 +262,7 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential'):
                 else:
                     go = abs(rem) <= END_TOL
                     if not go and abs(rem) <= SAG_MAX and settled:      # 처짐으로 멈춤: 모자란 만큼 더 주고 바로 다음
-                        sag_bias(k, p); go = True
+                        sag_bias(k, p, ma); go = True
                 if go:
                     k += 1; start_phase(k, p)
                 elif now > s['until']:
@@ -276,7 +284,7 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential'):
         err = [t - x for t, x in zip(target, p[:4])]
         if any(abs(e) > END_TOL for e in err):          # S1: 막혀 모자란 채 '도착' 처리 금지
             hold(f'end error {err} ticks > {END_TOL} after one sag correction')
-        log('done', present=p[:4], err=[t - x for t, x in zip(target, p[:4])], battery_min_v=vmin[0],
+        log('done', present=p[:4], err=[t - x for t, x in zip(target, p[:4])], battery_min_v=vmin[0], peak_current_ma=imax,
             logical=[round(to_logical(t, o), 4) for t, o in zip(p[:4], off)], current_ma=[round(x * MA_PER_UNIT) for x in arm.currents()])
         return p
     except KeyboardInterrupt:
@@ -344,6 +352,12 @@ def main(argv=None):
                                     drive_mode=why, events=events), indent=1, ensure_ascii=False))
     if status == 'stopped':
         STOP_LOCK.write_text(json.dumps(dict(report=str(path), error=err, t=time.strftime('%Y-%m-%dT%H:%M:%S')), ensure_ascii=False))
+    bat = next((e for e in events if e['kind'] == 'battery'), {})
+    bias = [(e['joint'], e['short'], max(e['current_ma'])) for e in events if e['kind'] == 'phase_sag_bias']
+    done = next((e for e in events if e['kind'] == 'done'), {})
+    print('요약:', json.dumps(dict(battery_raw=bat.get('raw'), battery_v=bat.get('volt'), battery_min_v=done.get('battery_min_v'),
+                                 sag_bias_joint_short_maxmA=bias, peak_current_ma=done.get('peak_current_ma'), end_err=done.get('err')),
+                            ensure_ascii=False))
     print(json.dumps(dict(status=status, error=err, report=str(path)), ensure_ascii=False))
     if status == 'refused':
         print('시작 거부(아무 관절도 움직이지 않음): ' + str(err))
