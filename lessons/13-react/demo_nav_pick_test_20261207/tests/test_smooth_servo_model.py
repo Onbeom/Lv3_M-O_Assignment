@@ -13,10 +13,10 @@ class CommFault(Fault): pass
 R.Fault, R.CommFault = Fault, CommFault
 K_MA, BASE = 8.8, (0, 100, 250, 50)
 class Bus:
-    def __init__(s, p, zone=None, stick=None, sag=(4,10,18,8), volt=1206):
+    def __init__(s, p, zone=None, stick=None, sag=(4,10,18,8), volt=1206, base=BASE, k=K_MA):
         s.reg = {14:0,16:1,199:1,15:0,19:0}
         s.pos = [float(x) for x in p]; s.ref = [float(x) for x in p]; s.goal = list(p); s.mail = list(p)
-        s.t = s.t0 = time.monotonic(); s.vel=8; s.acc_r=3; s.zone=zone; s.stick=stick; s.sag=sag; s.volt=volt; s.commits=0
+        s.t = s.t0 = time.monotonic(); s.vel=8; s.acc_r=3; s.zone=zone; s.stick=stick; s.sag=sag; s.volt=volt; s.commits=0; s.base=base; s.k=k
     def adv(s):
         now = time.monotonic(); dt = now - s.t; s.t = now
         v = s.vel * S.TICKS_PER_S_PER_VEL
@@ -31,7 +31,7 @@ class Bus:
             s.pos[j] += max(-vmax*dt, min(vmax*dt, e))
     def cur(s, j):
         e = abs(s.ref[j] - s.pos[j])
-        return int((BASE[j] + K_MA * max(0, e - s.sag[j])) / S.MA_PER_UNIT) * (-1 if s.ref[j] < s.pos[j] else 1)
+        return int((s.base[j] + s.k * max(0, e - s.sag[j])) / S.MA_PER_UNIT) * (-1 if s.ref[j] < s.pos[j] else 1)
     def read(s, a, n):
         s.adv()
         if a == 42: return s.volt
@@ -62,10 +62,12 @@ cases = [
  ('j3 stuck 2.5 s then moves (v13m-like stiction)', dict(zone=ZONE, stick=(2, 2.5)), dict(), 'reached', ''),
  ('j3 stuck forever -> stall hold', dict(zone=ZONE, stick=(2, 999)), dict(), 'hold', 'stalled'),
  ('slower zone 20 tick/s', dict(zone=(2, 3470, 20.0)), dict(), 'reached', ''),
+ ('j3 creeps 6 tick/s at 750 mA, final goal already sent -> cumulative 8 s hold (Lv3 C2)',
+  dict(zone=(2, 3300, 6.0), base=(0, 100, 750, 50), k=0.0), dict(start=[3417, 708, 3415, 2510, 2022]), 'hold', 'cumulative'),
 ]
 bad = 0
 for name, bk, rk, want, why_has in cases:
-    b = Bus(RUN2, **bk); ev=[]; log=lambda k, **k2: ev.append((k, k2))
+    b = Bus(rk.pop('start', RUN2), **bk); ev=[]; log=lambda k, **k2: ev.append((k, k2))
     mode = rk.pop('mode', 'sequential'); t0 = time.monotonic()
     try:
         S.run(S.Arm(b, R, log), R, off, S.TARGETS['front'], 12, 4, 900, log, mode, **rk); res='reached'; why=''
@@ -77,4 +79,20 @@ for name, bk, rk, want, why_has in cases:
     print(('PASS' if ok else 'FAIL'), name, '|', res, why[:90], f'| {time.monotonic()-t0:.1f}s commits {b.commits}',
           '| peak mA', pk, '| throttled', sum(k == 'lead_throttled' for k, _ in ev),
           '| bias', [k2['joint'] for k, k2 in ev if k == 'phase_sag_bias'], '| err', [t - round(x) for t, x in zip(T, b.pos)])
+
+# Lv3 C2: 디스크 여유 검사·fsync 쓰기
+import shutil, tempfile, os, collections
+DU = collections.namedtuple('DU', 'total used free')
+orig = shutil.disk_usage
+shutil.disk_usage = lambda p: DU(15 << 30, 14 << 30, 453 << 20)
+try:
+    S.main(['--to', 'front']); r = 'no exit'
+except SystemExit as e:
+    r = str(e)
+shutil.disk_usage = orig
+ok = '디스크 여유 453 MB < 500' in r; bad += not ok
+print(('PASS' if ok else 'FAIL'), 'disk 453 MB -> refused before any write |', r)
+d = tempfile.mkdtemp(); f = os.path.join(d, 'x.json'); S.write_synced(f, '{"a": 1}')
+ok = open(f).read() == '{"a": 1}'; bad += not ok
+print(('PASS' if ok else 'FAIL'), 'write_synced writes and fsyncs')
 print('FAILS', bad)

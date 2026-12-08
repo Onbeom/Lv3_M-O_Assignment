@@ -1,7 +1,10 @@
-PASS run2 replay, old one-shot goal (lead 5000) | hold current [0, 100, -917, 48] mA > 900 | 0.6s commits 2 | peak mA [0, 100, 917, 48] | throttled 0 | bias [] | err [-876, 1178, -332, -970]
-PASS run2 start, lead 60 (new default) | reached  | 20.8s commits 282 | peak mA [0, 100, 597, 48] | throttled 0 | bias [3, 3] | err [-4, 0, 0, -8]
-PASS run2 start, lead 60, overlap | reached  | 17.7s commits 280 | peak mA [0, 100, 597, 48] | throttled 0 | bias [] | err [-4, 0, 0, -8]
-PASS j3 stuck 2.5 s then moves (v13m-like stiction) | reached  | 23.3s commits 282 | peak mA [0, 100, 619, 48] | throttled 0 | bias [3, 3] | err [-4, 0, 0, -8]
+PASS run2 replay, old one-shot goal (lead 5000) | hold current [0, 100, -912, 48] mA > 900 | 0.6s commits 2 | peak mA [0, 100, 912, 48] | throttled 0 | bias [] | err [-876, 1178, -332, -970]
+PASS run2 start, lead 60 (new default) | reached  | 20.9s commits 275 | peak mA [0, 100, 600, 48] | throttled 0 | bias [3, 3] | err [-4, 0, 0, -8]
+PASS run2 start, lead 60, overlap | reached  | 17.8s commits 275 | peak mA [0, 100, 600, 48] | throttled 0 | bias [] | err [-4, 0, 0, -8]
+PASS j3 stuck 2.5 s then moves (v13m-like stiction) | reached  | 23.2s commits 275 | peak mA [0, 100, 619, 48] | throttled 0 | bias [3, 3] | err [-4, 0, 0, -8]
 PASS j3 stuck forever -> stall hold | hold joint3 stalled -168 ticks from target 3.0s (goal 3473, current -619 mA) | 3.0s commits 2 | peak mA [0, 100, 619, 48] | throttled 0 | bias [] | err [-876, 1178, -355, -970]
-PASS slower zone 20 tick/s | reached  | 22.5s commits 281 | peak mA [0, 100, 611, 48] | throttled 0 | bias [3, 3] | err [-4, 0, 0, -8]
+PASS slower zone 20 tick/s | reached  | 22.5s commits 275 | peak mA [0, 100, 611, 48] | throttled 0 | bias [3, 3] | err [-4, 0, 0, -8]
+PASS j3 creeps 6 tick/s at 750 mA, final goal already sent -> cumulative 8 s hold (Lv3 C2) | hold joint3 above 700.0 mA for 8.0s cumulative > 8.0s (now -748 mA) | 8.0s commits 73 | peak mA [0, 100, 748, 48] | throttled 0 | bias [3] | err [-876, 1178, -189, -162]
+PASS disk 453 MB -> refused before any write | 시작 거부(쓰기 0): Pi 디스크 여유 453 MB < 500 MB → 먼저 정리
+PASS write_synced writes and fsyncs
 FAILS 0

@@ -30,7 +30,7 @@ Lv3 DEMO-FRONT-SMOOTH-01 조건(12-08):
      수동 대체는 보관본 unfold_only_v13m.sh만.
   첫 실물 vel 12·acc 4. --mode overlap(75%)은 F 경로 FCL 통과 때만, 아니면 sequential(앞 관절 ≤12 tick 도착 즉시 다음, dwell 0).
 """
-import argparse, json, math, sys, time
+import argparse, json, math, os, shutil, sys, time
 from pathlib import Path
 
 V13M = Path.home() / 'p3_capture_release_v13m'
@@ -79,6 +79,7 @@ class Arm:
     def __init__(self, bus, RCM, log):
         self.bus, self.R, self.log = bus, RCM, log
         self.gripper_goal = None
+        self.commit_s = []
 
     def voltage(self):
         """OpenCR 배터리 전압(V), 읽기만. 범위 밖이면 None."""
@@ -130,6 +131,13 @@ class Arm:
             raise R.Fault(f'profile not applied acc={got_a} vel={got_v}')
 
     def commit(self, goal, verify=True):
+        t_c = time.monotonic()
+        try:
+            self._commit(goal, verify)
+        finally:
+            self.commit_s.append(time.monotonic() - t_c)
+
+    def _commit(self, goal, verify=True):
         for a, v in zip(self.R.GOAL[:4], goal):
             self.bus.write(a, 4, int(v))
         t0 = self.window(); self.bus.write(220, 1, 1); self.in_window(t0)
@@ -147,11 +155,24 @@ END_TOL = 12
 SAG_MAX = 30                 # 처짐으로 볼 최대 모자람(그 이상 정체는 고착 hold)
 SETTLE_S = .3                # 이 시간 동안 2 tick 미만 변화면 '멈춤'
 STALL_S = 3.0                # 목표까지 30 tick 넘게 남았는데 이 시간 동안 2 tick 미만 변화 → 고착 hold
+SOFT_CUM_S = 8.0             # 한 관절이 soft 전류를 넘은 누적 시간 상한(Lv3 C2) → hold
+MIN_FREE_MB = 500            # 시작 때 디스크 여유(Lv3 C2) 미만이면 refused
 ROLL_STEP = 10               # 앞선 목표를 이만큼 이상 앞당길 때만 다시 커밋
 V_MIN_START, V_MIN_RUN = 12.0, 11.5
 V_PLAUSIBLE = (9.0, 13.0)    # 3S 배터리(Lv3 12-08)
 BATTERY_ADDR = 42            # OpenCR 제어표 battery_voltage {42,4}, 0.01 V (opencr_control_table.hpp)
 ACC_TICKS_PER_S2 = 214.577 * 4096 / 3600.0
+
+
+def write_synced(path, text):
+    """쓰고 flush·fsync, 폴더도 fsync(12-08 1회째 보고서가 재부팅으로 0 바이트가 된 일 방지, Lv3 C2)."""
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(text); f.flush(); os.fsync(f.fileno())
+    fd = os.open(str(Path(path).parent), os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 def drive_mode_ok():
@@ -236,6 +257,13 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential', lead=
             s['final_sent'] = new == s['t']
 
     imax = [0] * 4
+    soft_cum = [0.0] * 4
+    t_prev = [time.monotonic()]
+
+    def commit_stats():
+        c = sorted(arm.commit_s)
+        return dict(n=len(c), median_ms=round(c[len(c) // 2] * 1000, 1) if c else None, max_ms=round(c[-1] * 1000, 1) if c else None,
+                    soft_cum_s=[round(x, 2) for x in soft_cum])
 
     def sag_bias(i, now_p, ma):
         s = started[i]; j = s['j']; rem = s['t'] - now_p[j]
@@ -245,7 +273,7 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential', lead=
     def hold(reason):
         try:
             cur = arm.present()[:4]; arm.commit(cur)
-            log('held_at_present', reason=reason, present=cur, goal_before=list(goal), peak_current_ma=list(imax), lead_commits=rolls[0])
+            log('held_at_present', reason=reason, present=cur, goal_before=list(goal), peak_current_ma=list(imax), lead_commits=rolls[0], commits=commit_stats())
         except R.CommFault:
             raise
         except Exception as e:  # noqa: BLE001
@@ -253,13 +281,19 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential', lead=
         raise Hold(reason)
 
     try:
-        start_phase(0, p)
+        start_phase(0, p); t_prev[0] = time.monotonic()
         while True:
             p = arm.present(); c = arm.currents(); now = time.monotonic()
             ma = [round(x * MA_PER_UNIT) for x in c]
             imax[:] = [max(a, abs(b)) for a, b in zip(imax, ma[:4])]
             if any(abs(x) > limit_ma for x in ma[:4]):
                 hold(f'current {ma} mA > {limit_ma}')
+            dt_loop = now - t_prev[0]; t_prev[0] = now
+            for j in range(4):
+                if abs(ma[j]) > soft_ma:
+                    soft_cum[j] += dt_loop
+                    if soft_cum[j] > SOFT_CUM_S:
+                        hold(f'joint{j + 1} above {soft_ma} mA for {soft_cum[j]:.1f}s cumulative > {SOFT_CUM_S}s (now {ma[j]} mA)')
             if now >= next_v[0]:
                 v = arm.voltage(); next_v[0] = now + .5
                 if v is None:
@@ -315,7 +349,7 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential', lead=
         err = [t - x for t, x in zip(target, p[:4])]
         if any(abs(e) > END_TOL for e in err):          # S1: 막혀 모자란 채 '도착' 처리 금지
             hold(f'end error {err} ticks > {END_TOL} after one sag correction')
-        log('done', present=p[:4], err=[t - x for t, x in zip(target, p[:4])], battery_min_v=vmin[0], peak_current_ma=imax, lead_commits=rolls[0],
+        log('done', present=p[:4], err=[t - x for t, x in zip(target, p[:4])], battery_min_v=vmin[0], peak_current_ma=imax, lead_commits=rolls[0], commits=commit_stats(),
             logical=[round(to_logical(t, o), 4) for t, o in zip(p[:4], off)], current_ma=[round(x * MA_PER_UNIT) for x in arm.currents()])
         return p
     except KeyboardInterrupt:
@@ -341,6 +375,9 @@ def main(argv=None):
     if STOP_LOCK.exists():
         raise SystemExit(f'이전 실행이 정지로 끝남({STOP_LOCK}). 재시도 금지: 보고서를 Lv3에 보내 판단을 받은 뒤 사람이 이 파일을 지우세요. '
                          '수동 대체는 unfold_only_v13m.sh만.')
+    free_mb = shutil.disk_usage(str(Path.home())).free / 2**20
+    if free_mb < MIN_FREE_MB:
+        raise SystemExit(f'시작 거부(쓰기 0): Pi 디스크 여유 {free_mb:.0f} MB < {MIN_FREE_MB} MB → 먼저 정리')
     ok, why = drive_mode_ok()
     if not ok:
         raise SystemExit('Drive Mode 근거 부족 → 쓰지 않음: ' + why)
@@ -383,10 +420,11 @@ def main(argv=None):
                 port.closePort()
     out = Path.home() / 'p3_demo_search' / 'reports'; out.mkdir(parents=True, exist_ok=True)
     path = out / time.strftime(f'smooth_{a.to}_%Y%m%dT%H%M%S.json')
-    path.write_text(json.dumps(dict(status=status, error=err, to=a.to, vel=a.vel, acc=a.acc, mode=a.mode, battery_v_opencr=[e for e in events if e['kind'] == 'battery'][:1],
-                                    drive_mode=why, events=events), indent=1, ensure_ascii=False))
+    write_synced(path, json.dumps(dict(status=status, error=err, to=a.to, vel=a.vel, acc=a.acc, mode=a.mode, lead=a.lead, soft_ma=a.soft_ma,
+                                       battery_v_opencr=[e for e in events if e['kind'] == 'battery'][:1],
+                                       free_mb_at_start=round(free_mb), drive_mode=why, events=events), indent=1, ensure_ascii=False))
     if status == 'stopped':
-        STOP_LOCK.write_text(json.dumps(dict(report=str(path), error=err, t=time.strftime('%Y-%m-%dT%H:%M:%S')), ensure_ascii=False))
+        write_synced(STOP_LOCK, json.dumps(dict(report=str(path), error=err, t=time.strftime('%Y-%m-%dT%H:%M:%S')), ensure_ascii=False))
     bat = next((e for e in events if e['kind'] == 'battery'), {})
     bias = [(e['joint'], e['short'], max(e['current_ma'])) for e in events if e['kind'] == 'phase_sag_bias']
     done = next((e for e in events if e['kind'] == 'done'), {})
@@ -394,7 +432,8 @@ def main(argv=None):
     print('요약:', json.dumps(dict(battery_raw=bat.get('raw'), battery_v=bat.get('volt'), battery_min_v=done.get('battery_min_v'),
                                  sag_bias_joint_short_maxmA=bias, peak_current_ma=done.get('peak_current_ma') or held.get('peak_current_ma'),
                                  lead_commits=done.get('lead_commits', held.get('lead_commits')),
-                                 throttled=sum(e['kind'] == 'lead_throttled' for e in events), end_err=done.get('err')),
+                                 throttled=sum(e['kind'] == 'lead_throttled' for e in events),
+                                 commits=done.get('commits') or held.get('commits'), end_err=done.get('err')),
                             ensure_ascii=False))
     print(json.dumps(dict(status=status, error=err, report=str(path)), ensure_ascii=False))
     if status == 'refused':

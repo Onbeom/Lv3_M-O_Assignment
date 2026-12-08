@@ -232,3 +232,24 @@ Pi에서 생성된 파일:
 1. 잠금 삭제와 수정본(4715da1c)으로 (a) 1회 재실행(sequential, vel 12, acc 4, lead 60, soft 700) 허용 여부.
 2. 고착 3.0 s와 soft 700 mA가 적정한지.
 3. 1회째 보고서가 빈 파일인 점은 기록으로만 남겨도 되는지. Pi 디스크 97%는 정리가 필요해 보인다(사용자 결정).
+
+## Lv3 2회째 회신 반영 (12-08, C1~C4)
+- **C2 반영 → smooth_arm_move d7dbc3159cb2**(Pi 설치, SHA 일치, 이전 4715da1c):
+  - 보고서·잠금을 쓴 뒤 flush, fsync, 폴더 fsync를 한다(`write_synced`).
+  - 시작 때 홈 디스크 여유가 500 MB 미만이면 장치를 열기 전에 거부한다(쓰기 0, 잠금 없음).
+  - 한 관절이 soft(700 mA)를 넘은 누적 시간이 8 s를 넘으면 hold한다.
+  - 커밋마다 걸린 시간을 재서 hold/done 기록과 요약 줄에 `commits`(n, median_ms, max_ms, soft_cum_s)로 남긴다(C3).
+- **시험:**
+  - 서보 모형 `tests/test_smooth_servo_model.py` 260ab595 9/9 통과. 추가한 경우:
+    - j3가 750 mA로 6 tick/s 기어가고 최종 목표는 이미 보낸 상태 → 누적 8.0 s hold
+    - 디스크 453 MB → 시작 거부
+    - write_synced
+  - 기존 `test_smooth_fake_opencr.py` 11/11 통과.
+- **C1:** 13:28 재부팅 원인을 사용자에게 묻는 중이다. 답을 받기 전에는 실행하지 않는다.
+- **디스크:** Pi 여유가 453 MB라 지금은 새 검사에 걸려 시작이 거부된다. 크게 차지하는 것:
+  - journal 558 MB, /var/cache/apt 119 MB
+  - ~/pick_demos 664 MB(11-27~30)
+  - ~/orbit_runs 471 MB. 이 중 coke 두 회차는 PC에 1파일씩만 있으니 지우면 안 된다.
+  - 사용자에게 `sudo journalctl --vacuum-size=100M`, `sudo apt clean`(약 570 MB 확보)을 안내했다. 사용자 데이터는 건드리지 않는다.
+- **1회째 빈 보고서:** 기록만 남긴다(0 바이트, 13:28 재부팅 전에 SD에 반영 안 됨, 사용자 터미널 출력으로 대체).
+- **C4:** 이번에도 stopped/hold가 나면 3회째 수정 없이, v13m step으로 되돌릴지부터 판단을 요청한다.
