@@ -18,11 +18,13 @@ for d in $DIRS; do
   n_pi=$(ssh "$PI" "cd ~/p3_demo_search/photos/$d && find . -type f | wc -l")
   # 정렬은 양쪽 모두 LC_ALL=C (12-08: Pi·PC 정렬 규칙이 달라 같은 파일인데 "내용 다름"으로 나옴)
   sum_pi=$(ssh "$PI" "cd ~/p3_demo_search/photos/$d && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum" | sha256sum | cut -c1-16)
-  sum_pc=$(cd "$DST/$d" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum | sha256sum | cut -c1-16)
+  sum_pc=$(cd "$DST/$d" && find . -type f ! -name "*_depth_color.jpg" -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum | sha256sum | cut -c1-16)
   if [ "$sum_pi" != "$sum_pc" ]; then echo "$d: 내용 다름(Pi $sum_pi / PC $sum_pc) → Pi에서 안 지움"; continue; fi
   if [ "$RUNNING" = yes ]; then echo "$d: PC로 복사 확인($n_pi개), launch가 켜져 있어 Pi에서 안 지움"; continue; fi
   ssh "$PI" "rm -r -- \"\$HOME/p3_demo_search/photos/$d\""
   echo "$d: PC로 옮김($n_pi개, 확인 $sum_pc) → Pi에서 지움"
 done
 [ "$RUNNING" = yes ] || ssh "$PI" 'rm -f ~/p3_demo_search/photos/CURRENT'
+# 보기용 컬러 depth(_depth_color.jpg)는 PC에만 만든다(위 sha 비교·Pi 삭제가 끝난 뒤라 비교에 영향 없음)
+for d in $DIRS; do python3 "$(dirname "$0")/../depth_color.py" "$DST/$d" || true; done
 echo "PC 위치: $DST"
