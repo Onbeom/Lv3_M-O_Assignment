@@ -1,6 +1,6 @@
-diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp r6_capture_overlay_v3r4/src/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp
---- r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp	2026-12-07 13:48:46.746602371 +0900
-+++ r6_capture_overlay_v3r4/src/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp	2026-12-08 09:19:07.184814698 +0900
+diff -ruN artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp artifacts/r6_capture_overlay_v3r4/src/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp
+--- artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp	2026-12-07 13:48:46.746602371 +0900
++++ artifacts/r6_capture_overlay_v3r4/src/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp	2026-12-08 09:19:07.184814698 +0900
 @@ -65,6 +65,14 @@
  
    bool is_locked() const {return locked_;}
@@ -24,9 +24,9 @@ diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardw
    std::mutex sdk_handler_m_;
  
    uint8_t id_;
-diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp r6_capture_overlay_v3r4/src/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp
---- r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp	2026-12-07 13:42:47.888179379 +0900
-+++ r6_capture_overlay_v3r4/src/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp	2026-12-08 09:19:07.184814698 +0900
+diff -ruN artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp artifacts/r6_capture_overlay_v3r4/src/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp
+--- artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp	2026-12-07 13:42:47.888179379 +0900
++++ artifacts/r6_capture_overlay_v3r4/src/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp	2026-12-08 09:19:07.184814698 +0900
 @@ -131,6 +131,9 @@
    bool ping_checked(uint16_t & model_number, int & comm_result, uint8_t & dxl_error);   // Codex B-R1 (v3 ext)
    bool imu_recalibration_no_reply(unsigned int quiet_ms);   // Lv3 0-EM R2 (v3 ext): tx only + quiet + clear
@@ -37,9 +37,9 @@ diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardw
  
  private:
    bool set_joints_variables(
-diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp r6_capture_overlay_v3r4/src/p3_capture_hardware/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp
---- r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp	2026-12-07 12:49:38.464621101 +0900
-+++ r6_capture_overlay_v3r4/src/p3_capture_hardware/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp	2026-12-08 09:20:39.085315549 +0900
+diff -ruN artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp artifacts/r6_capture_overlay_v3r4/src/p3_capture_hardware/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp
+--- artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp	2026-12-07 12:49:38.464621101 +0900
++++ artifacts/r6_capture_overlay_v3r4/src/p3_capture_hardware/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp	2026-12-08 09:20:39.085315549 +0900
 @@ -110,6 +110,17 @@
    // B4: profile written inside a fresh heartbeat window, then read back (306/330 with a sentinel) and compared.
    bool read_back_profiles(std::array<int32_t, 4> & acc, std::array<int32_t, 4> & vel, bool & fresh);
@@ -58,9 +58,9 @@ diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/include/p3_capture_hardw
    bool verify_goal_readback_{false};  // diagnostic: sentinel -> 222 -> compare after each joint commit
    uint64_t single_commits_{0}, double_commits_{0}, readback_checks_{0}, readback_mismatch_{0}, readback_retry_ok_{0};
  
-diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp r6_capture_overlay_v3r4/src/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp
---- r6_capture_overlay_v3/src/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp	2026-12-07 13:48:51.375699259 +0900
-+++ r6_capture_overlay_v3r4/src/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp	2026-12-08 09:19:07.184814698 +0900
+diff -ruN artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp artifacts/r6_capture_overlay_v3r4/src/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp
+--- artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp	2026-12-07 13:48:51.375699259 +0900
++++ artifacts/r6_capture_overlay_v3r4/src/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp	2026-12-08 09:19:07.184814698 +0900
 @@ -20,6 +20,12 @@
  #include <iostream>
  #include <string>
@@ -118,9 +118,9 @@ diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/src/dynamixel_sdk_wrappe
  bool DynamixelSDKWrapper::set_baud_rate(const uint32_t & baud_rate)
  {
    packet_handler_ = p3dxl::PacketHandler::getPacketHandler(2.0);
-diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/src/opencr_v3_ext.cpp r6_capture_overlay_v3r4/src/p3_capture_hardware/src/opencr_v3_ext.cpp
---- r6_capture_overlay_v3/src/p3_capture_hardware/src/opencr_v3_ext.cpp	2026-12-07 13:42:47.888179379 +0900
-+++ r6_capture_overlay_v3r4/src/p3_capture_hardware/src/opencr_v3_ext.cpp	2026-12-08 09:19:07.184814698 +0900
+diff -ruN artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/src/opencr_v3_ext.cpp artifacts/r6_capture_overlay_v3r4/src/p3_capture_hardware/src/opencr_v3_ext.cpp
+--- artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/src/opencr_v3_ext.cpp	2026-12-07 13:42:47.888179379 +0900
++++ artifacts/r6_capture_overlay_v3r4/src/p3_capture_hardware/src/opencr_v3_ext.cpp	2026-12-08 09:19:07.184814698 +0900
 @@ -28,5 +28,21 @@
  {
    return dxl_sdk_wrapper_->is_locked();
@@ -143,9 +143,9 @@ diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/src/opencr_v3_ext.cpp r6
 +}
  }  // namespace p3_capture_hardware
  }  // namespace robotis
-diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp r6_capture_overlay_v3r4/src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp
---- r6_capture_overlay_v3/src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp	2026-12-07 13:48:46.747602392 +0900
-+++ r6_capture_overlay_v3r4/src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp	2026-12-08 09:27:40.561416685 +0900
+diff -ruN artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp artifacts/r6_capture_overlay_v3r4/src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp
+--- artifacts/r6_capture_overlay_v3/src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp	2026-12-07 13:48:46.747602392 +0900
++++ artifacts/r6_capture_overlay_v3r4/src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp	2026-12-08 09:59:55.686589536 +0900
 @@ -24,6 +24,7 @@
  #include <memory>
  #include <stdexcept>
@@ -212,7 +212,7 @@ diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/src/turtlebot3_manipulat
    if (opencr_->is_connect_manipulator()) {
      RCLCPP_INFO(logger, "Connected manipulator");
    } else {
-@@ -284,7 +322,22 @@
+@@ -284,8 +322,25 @@
    const rclcpp_lifecycle::State & /*previous_state*/)
  {
    RCLCPP_INFO(logger, "Ready for start");
@@ -225,6 +225,7 @@ diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/src/turtlebot3_manipulat
 +  // Any failure: activation refused, no torque change. Fake-firmware tests only; no real braking/identity claim.
 +  std::array<int32_t, 4> r4_present{};
 +  uint8_t r4_torque = 0;
++  const auto r4_t_pre = R4Clock::now();
 +  if (!r4_wait_disconnected(kR4DisconnectDeadlineS, "P3 pre") || !r4_wheels_still("P3 pre") ||
 +    !r4_wheel_cmd_zero("P3 pre") || r4_arm_check("P4 pre", r4_present, r4_torque) != 0 ||
 +    !r4_heartbeat_connect("P5 pre") || (r4_torque == 1 && !r4_arm_hold(r4_present, "P5 pre")) ||
@@ -234,12 +235,15 @@ diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/src/turtlebot3_manipulat
 +    return hardware_interface::CallbackReturn::ERROR;
 +  }
  
++  const auto r4_t_imu = R4Clock::now();
    RCLCPP_INFO(logger, "Wait for IMU re-calibration");
    // Lv3 0-EN R2: tx-only write, wait 5.5 s (> firmware calibrationGyro cap 5000 ms, see dynamixel_sdk_wrapper.cpp),
-@@ -294,6 +347,19 @@
+   // empty the port, then a Model Number read must match the on_init ping (else the bus is LOCKED).
+@@ -294,6 +349,27 @@
        opencr_->bus_locked());
      return hardware_interface::CallbackReturn::ERROR;
    }
++  const auto r4_t_imu_end = R4Clock::now();
 +  // Lv3 S2: 5.5 s without a heartbeat -> the connection has lapsed; resynchronise before anything else.
 +  if (!r4_wait_disconnected(kR4DisconnectDeadlineS, "S2 post-IMU") || !r4_wheels_still("S2 post-IMU") ||
 +    !r4_heartbeat_connect("S2 post-IMU") || r4_arm_check("S2 post-IMU", r4_present, r4_torque) != 0 ||
@@ -248,15 +252,22 @@ diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/src/turtlebot3_manipulat
 +    RCLCPP_FATAL(logger, "P3_R4 activation refused after IMU (bus locked=%d); torque unchanged", opencr_->bus_locked());
 +    return hardware_interface::CallbackReturn::ERROR;
 +  }
-+  // the checks above take > 500 ms with 26 ms per packet: open a fresh heartbeat window for the original steps (their
-+  // goal write would otherwise be dropped by the firmware connection gate, as already happened in v3 after the IMU wait)
-+  opencr_->send_heartbeat(heartbeat_++);
-+  last_heartbeat_t_ = R4Clock::now();
-+  RCLCPP_WARN(logger, "P3_R4 recovery checks passed (heartbeat now %u)", static_cast<unsigned>(heartbeat_));
++  // Lv3 R4 check (12-08) change 1: the checks above take > 500 ms with 26 ms per packet, so open a fresh heartbeat window
++  // for the original steps (their goal write would otherwise be dropped by the firmware connection gate, as already
++  // happened in v3 after the IMU wait). Same rule as P5 (read 19 -> +1 with uint8 wrap) and 15 == 1 must be confirmed
++  // BEFORE any original-step write; if it is not, activation is refused (torque unchanged).
++  const auto r4_t_post = R4Clock::now();
++  if (!r4_heartbeat_connect("pre-original")) {
++    RCLCPP_FATAL(logger, "P3_R4 activation refused: fresh heartbeat before the original steps not confirmed (locked=%d); torque unchanged",
++      opencr_->bus_locked());
++    return hardware_interface::CallbackReturn::ERROR;
++  }
++  RCLCPP_WARN(logger, "P3_R4 recovery checks passed: pre-IMU checks %.0f ms, post-IMU checks %.0f ms (heartbeat now %u)",
++    r4_ms(r4_t_pre, r4_t_imu), r4_ms(r4_t_imu_end, r4_t_post), static_cast<unsigned>(heartbeat_));
  
    if (!opencr_->read_all()) {
      return hardware_interface::CallbackReturn::ERROR;
-@@ -418,6 +484,214 @@
+@@ -418,6 +494,216 @@
    return on_deactivate(state);
  }
  
@@ -338,6 +349,8 @@ diff -ruN r6_capture_overlay_v3/src/p3_capture_hardware/src/turtlebot3_manipulat
 +
 +bool TurtleBot3ManipulationSystemHardware::r4_wheels_still(const char * stage)
 +{
++  // Lv3 R4 check (12-08) change 2: repeated samples instead of one look (a wheel that was moving needs time to slow
++  // down). Limits unchanged and FAIL-CLOSED: |v| <= 2 units twice in a row within 3 s, otherwise activation is refused.
 +  // samples every 100 ms for up to kR4DisconnectDeadlineS: every sample must be disconnected with millis strictly rising
 +  // over the previous one (loop runs); pass when |v| <= 2 units on both wheels in TWO consecutive samples (wheels that
 +  // were moving need time to slow down). No heartbeat is sent here. Any read failure or a connect/millis violation fails.
