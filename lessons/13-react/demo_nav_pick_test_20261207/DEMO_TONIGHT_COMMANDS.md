@@ -58,6 +58,13 @@ cd ~/waffle-mpx-lyrical && P3_PI=pa23@pa23.local python3 lessons/13-react/demo_n
 stopped/hold/Abort가 한 번이라도 나면 그 자리에서 멈추고, 보고서를 Lv3에 보낸 뒤 판단을 받는다.
 `~/p3_demo_search/reports/SMOOTH_STOPPED.lock`은 Lv3 판단 뒤에 사람이 지운다.
 
+- **12-08 15시 반 수정판(Lv3 승인, Pi 설치·SHA 확인 끝): smooth `fa4717b31b7a`, search `f70b2e5c780d`**
+  - launch를 켰는데 바퀴가 안 움직이고 "subscriber is inactive"가 나오면, 그리퍼가 열림 한계 .019 끝이라 활성화가 거부된 것이다.
+    1. launch를 끈다.
+    2. `bash ~/p3_capture_runtime_v13l/unfold_only.sh`를 1회 실행한다. 그리퍼만 .018로 조금 닫히고, 정면이면 팔은 커밋 0이다.
+    3. `bash ~/p3_demo_search/start_pick_demo.sh`
+  - 이제 집기의 열기·놓기는 .018까지만 한다.
+  - odom 끊김 판정은 0.3 s 더 받아 본 뒤에 한다.
 - **12-08 15시 판(Lv3 3회째 후속 승인 1·2·4, --bin 보류) — Pi 설치·SHA 확인 끝:**
   - Pi SHA: `smooth_arm_move.py` 앞자리 `ceb97be0826e`, `search_spin.py` 앞자리 `210740da34ce`
   - 바뀐 점:

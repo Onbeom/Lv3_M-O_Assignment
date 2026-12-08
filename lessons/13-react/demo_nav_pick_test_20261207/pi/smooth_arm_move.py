@@ -250,6 +250,48 @@ def drive_mode_ok():
     return (not bad), (f'관절 {bad} 속도 기반 근거 없음' if bad else 'joints 1-4 velocity_based')
 
 
+GRIP_ADDR_PRESENT, GRIP_GOAL_ADDR, GRIP_COMMIT_ADDR = 240, 216, 221   # opencr_control_table.hpp (gripper present/goal/write)
+
+
+def grip_m(tick):
+    """그리퍼 tick → URDF 관절값(m): rad(tick) × −0.015 (opencr_definitions RAD_TO_METER)."""
+    return (tick - 2048) * 2 * math.pi / 4096 * -0.015
+
+
+def grip_tick(m):
+    return int(round(2048 - m / 0.015 * 4096 / (2 * math.pi)))
+
+
+GRIP_LAUNCH_MAX = 0.0185     # URDF 상한 .019 — 이보다 열려 있으면 launch 활성화가 거부됨(12-08 14:47 실물)
+GRIP_SAFE_OPEN = 0.018     # 상한 .019보다 .001 안쪽(약 43 tick)
+
+
+def grip_inside(arm, R, log, g):
+    """12-08: 그리퍼가 열림 한계(.019) 끝이면 .018로 조금 닫아 둠(launch 켤 때 범위 검사 통과용). 닫힘 쪽은 손대지 않음.
+    쓰는 것: 216(그리퍼 목표)·19/15(heartbeat 창)·221(그리퍼 커밋). 222 되읽기로 확인, 3 s 안에 present ±15 tick."""
+    t_now = arm.bus.read(GRIP_ADDR_PRESENT, 4); m = grip_m(t_now)
+    log('gripper', present_tick=t_now, present_m=round(m, 4))
+    if m <= GRIP_LAUNCH_MAX:
+        return g
+    want = grip_tick(GRIP_SAFE_OPEN)
+    arm.bus.write(GRIP_GOAL_ADDR, 4, want)
+    t0 = arm.window(); arm.bus.write(GRIP_COMMIT_ADDR, 1, 1); arm.in_window(t0)
+    g2 = arm.read_goals()
+    if g2[4] != want or g2[:4] != g[:4]:
+        raise R.Fault(f'gripper commit not reflected / arm goals changed: wanted g[4]={want} arm {g[:4]} got {g2}')
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < 3.0:
+        t_now = arm.bus.read(GRIP_ADDR_PRESENT, 4)
+        if abs(t_now - want) <= 15:
+            break
+        time.sleep(.1)
+    log('gripper_closed_to_safe', goal_tick=want, present_tick=t_now, present_m=round(grip_m(t_now), 4))
+    if abs(t_now - want) > 15:
+        raise R.Fault(f'gripper did not reach {want} (present {t_now})')
+    arm.gripper_goal = want
+    return g2
+
+
 def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential', lead=60, soft_ma=700.):
     if arm.bus.read(14, 1) != 0:
         raise R.Fault('firmware debug_mode on')
@@ -269,6 +311,7 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential', lead=
     gap = [abs(a - b) for a, b in zip(g[:4], p[:4])]
     if max(gap) > 60:
         raise R.Fault(f'held goal far from present {gap} ticks; writing nothing')
+    g = grip_inside(arm, R, log, g)
     target = [to_tick(q, o) for q, o in zip(target_q, off)]
     ph = phases_from(p, target, off)
     log('start', present=p[:4], held_goal=g[:4], target=target, phases=[(j + 1, t) for j, t in ph])
@@ -475,6 +518,7 @@ def main(argv=None):
             raise RuntimeError('serial open/baud failed')
         exclusive(port, True); locked = True
         RCM.READ[BATTERY_ADDR] = 4          # 이 프로세스 안에서만 읽기 허용 추가(v13m 파일은 그대로)
+        RCM.WRITE[GRIP_COMMIT_ADDR] = 1     # 12-08: 그리퍼 커밋(221)만 이 프로세스에 추가(그리퍼가 .019 끝일 때만 씀)
         bus = RCM.Bus(port, sdk.PacketHandler(2.0))
         run(Arm(bus, RCM, log), RCM, off, TARGETS[a.to], a.vel, a.acc, a.current_limit_ma, log, a.mode, a.lead, a.soft_ma)
         status = 'reached'

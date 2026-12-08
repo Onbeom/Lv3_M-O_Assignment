@@ -27,6 +27,7 @@ ITEM_GRIP_W = {   # 위에서 잡는 높이(꼭대기 −.012)의 물품 폭(m):
     'chocoemong190_choco': 0.037, 'chocoemong190_matcha': 0.037,
 }
 GRIP_OPEN, GRIP_CLOSED = 0.019, -0.010                 # 관절값
+GRIP_OPEN_CMD = 0.018    # 12-08: 실제로 열 때는 URDF 상한 .019보다 .001 안쪽(1222 tick=.01901로 읽혀 다음 launch 활성화 거부됨)
 GAP_OPEN, GAP_CLOSED = 0.0725, 0.017                   # 그 때 손끝 간격(m, 사용자 12-07 실측)
 FOOT = (-0.205, 0.077, -0.155, 0.155)   # waffle 차체 바닥 사각형(base_footprint x 최소·최대, y 최소·최대)
 ITEM_HALF_DEPTH = {'coke250': 0.02625, 'pokeball_soda220_label': 0.0264, 'pokeball_soda220_nolabel': 0.0264,
@@ -98,12 +99,13 @@ def main():
                 S.setdefault('js_t', deque(maxlen=40)).append(time.monotonic())
             S['t'][k] = time.monotonic()
         return f
-    node.create_subscription(Image, '/camera/color/image_raw', put('color'), qos_profile_sensor_data)
-    node.create_subscription(Image, '/camera/aligned_depth_to_color/image_raw', put('depth'), qos_profile_sensor_data)
-    node.create_subscription(CameraInfo, '/camera/color/camera_info', put('info'), qos_profile_sensor_data)
+    # 12-08: 가벼운 odom·js·scan을 먼저 등록(실행기가 먼저 처리). 영상이 먼저면 찾기 중 odom 처리가 밀려 '끊김'으로 오판됨
     node.create_subscription(Odometry, '/odom', put('odom'), qos_profile_sensor_data)
     node.create_subscription(JointState, '/joint_states', put('js'), qos_profile_sensor_data)
     node.create_subscription(LaserScan, '/scan', put('scan'), qos_profile_sensor_data)
+    node.create_subscription(Image, '/camera/color/image_raw', put('color'), qos_profile_sensor_data)
+    node.create_subscription(Image, '/camera/aligned_depth_to_color/image_raw', put('depth'), qos_profile_sensor_data)
+    node.create_subscription(CameraInfo, '/camera/color/camera_info', put('info'), qos_profile_sensor_data)
 
     def spin(sec):
         end = time.monotonic() + sec
@@ -135,10 +137,17 @@ def main():
         pass
 
     def check():
+        lims = (('odom', .5), ('js', 1.0), ('scan', .6))
         now = time.monotonic()
-        for k, lim in (('odom', .5), ('js', 1.0), ('scan', .6)):
-            if now - S['t'].get(k, 0) > lim:
-                raise Abort(f'{k} 끊김')
+        stale = [k for k, lim in lims if now - S['t'].get(k, 0) > lim]
+        if stale:   # 12-08: 영상 처리로 콜백이 밀렸을 수 있음 → 0.3 s 받아 본 뒤 다시 판단(바퀴 명령은 그대로, Pi가 0.5 s 무명령이면 멈춤)
+            gaps = {k: round(now - S['t'].get(k, 0), 2) for k in stale}
+            spin(0.3)
+            now = time.monotonic()
+            still = [k for k, lim in lims if now - S['t'].get(k, 0) > lim]
+            RUNLOG.append(dict(stale=gaps, recovered=not still))
+            if still:
+                raise Abort(f'{still[0]} 끊김(마지막 받은 지 {now - S["t"].get(still[0], 0):.2f} s)')
         if not ARM_FREE[0] and max(abs(x - y) for x, y in zip(arm(), arm0)) > 0.05:
             raise Abort('팔 관절이 시작보다 0.05 rad 넘게 바뀜')
 
@@ -280,7 +289,7 @@ def main():
             print(f'[{kind}] {rnd + 1}바퀴째: 계속 돌며 찾기({a.search_wz} rad/s)', flush=True)
             tr = Turn(); last = None; t0 = time.monotonic(); frames = 0
             while abs(tr.done()) < 2 * math.pi and time.monotonic() - t0 < 2 * math.pi / a.search_wz * 2.5 + 30:
-                spin(0.02); check()
+                spin(0.05); check()
                 guard_turn(math.degrees(2 * math.pi - tr.done()), tr.done())
                 send(0, a.search_wz)
                 r = with_limits(kind, lambda: one_frame(last))
@@ -648,7 +657,7 @@ def main():
             print(f'IK 실패: link1 앞 {gx:.3f} m·높이 {gz:.3f} m는 R6 관절 범위 밖(서 있는 물품은 약 .37 m, 누운 물품은 약 .32 m까지) → 팔 안 움직임'); return 8
         try:
             leave_home(q0)
-            grip_to(0.019, '열기')
+            grip_to(GRIP_OPEN_CMD, '열기')
             arm_to(jp, 3.0, '3/물품 위', tol=0.2)
             arm_to(jg, 2.5, '4/내리기', tol=0.25)
             held = grip_close_g3(ITEM_GRIP_W[a.item])
@@ -664,7 +673,7 @@ def main():
             if a.keep:
                 print('--keep: 든 채 끝냄. 팔을 받칠 준비를 하세요.'); return 0 if held else 9
             arm_to(jg, 2.5, '6/내려놓기', tol=0.25)
-            grip_to(0.019, '놓기')
+            grip_to(GRIP_OPEN_CMD, '놓기')
             arm_to(jp, 2.0, '7/위로', tol=0.25)
             go_home(q0, '8/시작 자세 복귀')
             print('집기 시도 끝: ' + ('잡았다가 내려놓음' if held else '놓침') + ', 팔 복귀', flush=True)
@@ -742,7 +751,7 @@ def main():
                 arm_to(j, 2.5, '넣기/앞으로 밀기', tol=0.25)
             elif inside < 0.03:
                 raise Abort(f'팔을 더 못 뻗고 물품이 앞 끝 안쪽 {inside:.3f} m뿐 → 든 채 정지(사용자 개입)')
-        grip_to(0.019, '넣기/놓기', wait=1.5)
+        grip_to(GRIP_OPEN_CMD, '넣기/놓기', wait=1.5)
         # 5) 팔을 위로 빼고, 차체 후진, 팔 B 복귀
         arm_to([0.0, q0[1], 0.0, 0.0], 3.0, '넣기/팔 빼기', tol=0.2)
         forward_back(0.25)

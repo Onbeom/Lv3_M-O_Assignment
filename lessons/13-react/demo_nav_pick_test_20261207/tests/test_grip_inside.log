@@ -1,0 +1,5 @@
+PASS grip 1222 (.01901, 실물 거부값) → 1266(.018) ('wrote', 1266) m 0.01901
+PASS grip 1244 (.0185) → 안 씀 ('none', 1244) m 0.0185
+PASS grip 2022 (닫힌 쪽) → 안 씀 ('none', 2022) m 0.0006
+PASS grip 1222 커밋 안 먹음 → Fault ('fault', 'gripper commit not reflected / arm goals changed: wanted g[4') m 0.01901
+tick .018 = 1266 FAILS 0
