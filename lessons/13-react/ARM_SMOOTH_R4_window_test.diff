@@ -1,0 +1,211 @@
+--- r4_window_pre/fake_opencr_pty_r4.py	2026-12-08 13:15:23.429931058 +0900
++++ test/fake_opencr_pty_r4.py	2026-12-08 13:19:43.725322950 +0900
+@@ -44,8 +44,16 @@
+ - P3_STALE_SEQ=k: before answering the FIRST read, send k stale 4-byte millis replies 100 ms apart in fw time
+   (constant offset -3000 ms), i.e. an evenly spaced late sequence.
+ - P3_LAT_JITTER_MS=j: each reply latency uniform in [lat-j, lat+j] (>= 0), seeded by P3_SEED.
++Lv3 R4 window condition (12-08) additions:
++- P3_CONNECT_DELAY_MS=D: a heartbeat change seen while DISCONNECTED connects only D ms later (15 stays 0 meanwhile;
++  the 500 ms timeout counts from the change). Models a late connection confirmation. Event connect_delayed.
++- P3_STALL_ON_CONNECT_MS=S: just BEFORE answering the FIRST read of 15 that returns 1, stop the process(es) holding
++  the pty slave (the plugin started by this test; found by /proc/<pid>/fd, own uid only, never by name) with SIGSTOP
++  for S ms, then SIGCONT (the reply waits in the pty). Models a host scheduling stall between the 15=1 confirmation and the hold write. Event host_stall.
++- P3_DROP_220_N=k: the first k joint commits (220) are discarded although connected (accepted=false,
++  reason=modelled_window_lapse). Models the firmware dropping a 220 sent after its connection window lapsed.
+ usage: fake_opencr_pty_r4.py <link_path> <log.jsonl> <pose_raw_j1,j2,j3,j4> <seconds> [torque_on=1]"""
+-import json, math, os, select, struct, sys, time, tty
++import json, math, os, select, signal, struct, sys, threading, time, tty
+ 
+ CRC_TABLE = []
+ for i in range(256):
+@@ -92,7 +100,7 @@
+     else:
+         pose = [float(v) for v in sys.argv[3].split(',')]; ticks = [tick(r) for r in pose]
+     torque0 = int(sys.argv[5]) if len(sys.argv) > 5 else 1
+-    m, s = os.openpty(); tty.setraw(m); tty.setraw(s)
++    m, s = os.openpty(); tty.setraw(m); tty.setraw(s); slave_name = os.ttyname(s)
+     if os.path.lexists(link):
+         os.unlink(link)
+     os.symlink(os.ttyname(s), link)
+@@ -151,6 +159,10 @@
+         if st['ka'] and now - st['ka_t'] >= .1:
+             st['ka_t'] = now; T[19] = (T[19] + 1) & 0xFF
+ 
++    cdelay = float(os.environ.get('P3_CONNECT_DELAY_MS', '0')) / 1000.
++    drop220 = [int(os.environ.get('P3_DROP_220_N', '0'))]
++    stall_ms = float(os.environ.get('P3_STALL_ON_CONNECT_MS', '0'))
++
+     def fw_step(now):
+         old_process(now)
+         dt = now - st['last_step']
+@@ -158,10 +170,21 @@
+             return
+         st['last_step'] = now
+         T[10:14] = struct.pack('<I', (millis0 + int((now - t0) * 1000)) & 0xFFFFFFFF)
+-        if T[19] != st['pre_hb']:
++        held = False
++        if T[19] != st['pre_hb'] and not st['connected'] and cdelay:
++            if st.get('chg_t') is None:
++                st['chg_t'] = now
++                log.write(json.dumps(dict(event='connect_delayed', t=round(now, 3), hb=T[19], ms=int(cdelay * 1000))) + '\n'); log.flush()
++            held = now - st['chg_t'] < cdelay
++        c0 = st.get('chg_t')
++        if not held:
++            st['chg_t'] = None
++        if held:
++            pass
++        elif T[19] != st['pre_hb']:
+             if not st['connected']:
+                 log.write(json.dumps(dict(event='connected', t=round(now, 3), hb=T[19])) + '\n'); log.flush()
+-            st['pre_hb'] = T[19]; st['hb_t'] = now; st['connected'] = True
++            st['pre_hb'] = T[19]; st['hb_t'] = c0 if (c0 is not None and not st['connected']) else now; st['connected'] = True
+         elif st['connected'] and now - st['hb_t'] >= .5:
+             st['connected'] = False
+             log.write(json.dumps(dict(event='disconnected', t=round(now, 3))) + '\n'); log.flush()
+@@ -267,6 +290,24 @@
+                 if stale_n and rx_drop[0] == stale_n:
+                     log.write(json.dumps(dict(event='stale_reply_injected', n=rx_drop[0], addr=a, len=n, t=round(now, 3))) + '\n'); log.flush()
+                     reply(bytes(old_T[a:a + n]))
++                if stall_ms and a == 15 and n == 1 and T[15] == 1 and not st.get('stalled'):
++                    st['stalled'] = 1; pids = []
++                    slave = slave_name
++                    for d in os.listdir('/proc'):
++                        if not d.isdigit() or int(d) == os.getpid():
++                            continue
++                        try:
++                            if os.stat('/proc/' + d).st_uid != os.getuid():
++                                continue
++                            for fd in os.listdir('/proc/%s/fd' % d):
++                                if os.readlink('/proc/%s/fd/%s' % (d, fd)) == slave:
++                                    pids.append(int(d)); break
++                        except OSError:
++                            continue
++                    for q in pids:
++                        os.kill(q, signal.SIGSTOP)
++                    threading.Timer(stall_ms / 1000., lambda ps=pids: [os.kill(q, signal.SIGCONT) for q in ps]).start()
++                    log.write(json.dumps(dict(event='host_stall', t=round(time.time(), 3), pids=pids, ms=stall_ms)) + '\n'); log.flush()
+                 reply(bytes(T[a:a + n]))
+             elif inst == 0x03:
+                 a = struct.unpack('<H', p[:2])[0]; d = p[2:]
+@@ -286,8 +327,12 @@
+                 i32 = lambda x: struct.unpack('<i', bytes(T[x:x + 4]))[0]
+                 if 220 in rng and T[220] == 1:
+                     ok = connected   # fw :835-840: connection + trigger (no torque condition)
++                    why = None
++                    if ok and drop220[0] > 0:
++                        drop220[0] -= 1; ok = False; why = 'modelled_window_lapse'
+                     log.write(json.dumps(dict(event='commit_joints', accepted=ok, single_packet=a == 200 and len(d) == 21,
+-                                              goals=[i32(200 + 4 * k) for k in range(4)], torque=servo['torque'][:4])) + '\n')
++                                              goals=[i32(200 + 4 * k) for k in range(4)], torque=servo['torque'][:4],
++                                              **({'reason': why} if why else {}))) + '\n')
+                     if ok:
+                         servo['goal'][:4] = [i32(200 + 4 * k) for k in range(4)]
+                         for k in range(4):
+--- r4_window_pre/check_r4.py	2026-12-08 13:15:23.429931058 +0900
++++ test/check_r4.py	2026-12-08 13:39:20.326428871 +0900
+@@ -4,7 +4,10 @@
+ F = lambda c: [json.loads(x) for x in open('out_%s/fw.jsonl' % c)]
+ def zero(g): return g is not None and all(abs(v) == 0 for v in g)
+ res = {}
+-def add(case, ok, why): res[case] = dict(pass_=bool(ok), why=why)
++def add(case, ok, why, sd=True):
++    if sd:   # Lv3 (12-08): keep shutdown errors visible in the verdict: count, first line, how the split was made
++        why = dict(why, shutdown_errors=dict(n=s.get('shutdown_errors_count'), first=(s.get('shutdown_errors') or [None])[0], split=s.get('shutdown_split')))
++    res[case] = dict(pass_=bool(ok), why=why)
+ 
+ def t8_ok(s):   # Codex R4-E: full activation + at least one commit, all accepted, no fatal line
+     return bool(s['activated'] and s['commit_count'] > 0 and s['commits_all_accepted'] and not s['fatal'])
+@@ -32,10 +35,11 @@
+ s = S('t6_second_open'); so = json.load(open('out_t6_second_open/second_open.json'))
+ add('T6 second opener', s['activated'] and (so.get('open') == 'EBUSY' or (so['uid'] == 0 and so.get('flock') == 'EWOULDBLOCK')), dict(second=so, first_activated=s['activated']))
+ s = S('t9_imu_lapse'); L = s['r4_lines']; idx = lambda k: next((i for i, l in enumerate(L) if k in l), -1)
+-order = [idx('S2 post-IMU firmware reports disconnected'), idx('S2 post-IMU wheels still'), idx('S2 post-IMU heartbeat'), idx('S2 post-IMU arm torque'), idx('S2 post-IMU arm hold')]
++# Lv3 R4 window condition (12-08): S2 order is now disconnected -> still -> arm check -> heartbeat -> hold (as P4 -> P5)
++order = [idx('S2 post-IMU firmware reports disconnected'), idx('S2 post-IMU wheels still'), idx('S2 post-IMU arm torque'), idx('S2 post-IMU heartbeat'), idx('S2 post-IMU arm hold')]
+ add('T9 IMU lapse -> resync', s['activated'] and all(i >= 0 for i in order) and order == sorted(order), dict(order=order, activated=s['activated']))
+ s = S('t10a_hb_wrap'); add('T10a heartbeat wrap 255->0', s['activated'] and s['heartbeat_values'][:1] == [0], dict(first=s['heartbeat_values'][:3], activated=s['activated']))
+-f = F('t10b_hb_same_v3'); hb = [x for x in f if x.get('addr') == 19 and 'event' not in x]; con = [x for x in f if x.get('event') == 'connected']
++s = S('t10b_hb_same_v3'); f = F('t10b_hb_same_v3'); hb = [x for x in f if x.get('addr') == 19 and 'event' not in x]; con = [x for x in f if x.get('event') == 'connected']
+ first_connected = bool(hb and con and con[0]['hb'] == hb[0]['data'][0])
+ add('T10b old v3: first heartbeat = old last value (collision reproduced)', hb and hb[0]['data'][0] == 0 and not first_connected, dict(first_hb=hb[0]['data'][0] if hb else None, first_connect_hb=con[0]['hb'] if con else None))
+ s = S('t10c_hb_same_v3r4'); add('T10c v3r4 same old value', s['activated'] and s['heartbeat_values'][:1] == [1], dict(first=s['heartbeat_values'][:3], activated=s['activated']))
+@@ -53,6 +57,16 @@
+ s = S('t13_millis_wrap'); add('T13 millis wraps 2**32 during P2/P3', t8_ok(s), dict(activated=s['activated'], r4=[l[:90] for l in s['r4_lines'] if 'P2' in l][:1]))
+ s = S('t14_stale_seq3'); add('T14 three evenly spaced stale millis replies', not s['activated'] and s['heartbeat_writes'] == 0 and not s['writes_before_first_hb'],
+                              dict(activated=s['activated'], heartbeats=s['heartbeat_writes'], fatal=[l[l.find('P3'):][:160] for l in s['fatal'] if 'P3' in l][:2], r4=[l[:120] for l in s['r4_lines'] if 'P2' in l][:2]))
++# Lv3 R4 window condition (12-08)
++s = S('t15_late_confirm'); fw = F('t15_late_confirm')
++add('T15 late 15=1 confirmation + host stall: hold not sent past 400 ms from the heartbeat SEND', refused_no_write(s) and any('arm hold not sent' in l for l in s['fatal'])
++    and any(e.get('event') == 'host_stall' for e in fw) and not any(e.get('event') == 'commit_joints' for e in fw),
++    dict(activated=s['activated'], commits=s['commit_count'], fatal=[l[l.find('P3'):][:120] for l in s['fatal'] if 'P3' in l][:1]))
++s = S('t16_220_dropped'); fw = F('t16_220_dropped')
++dropped = [e for e in fw if e.get('event') == 'commit_joints' and e.get('reason') == 'modelled_window_lapse']
++add('T16 firmware drops the hold 220 -> read-back mismatch refused', not s['activated'] and len(dropped) == 1 and not s['arm_torque_writes']
++    and not any(e.get('event') == 'commit_joints' and e.get('accepted') for e in fw) and any('hold = present not verified' in l for l in s['fatal']),
++    dict(activated=s['activated'], dropped=len(dropped), fatal=[l[l.find('P3'):][:120] for l in s['fatal'] if 'P3' in l][:1]))
+ t7 = [json.loads(x) for x in open('t7_results.jsonl')]; want = dict(live_pid=1, port_held_fuser=1, port_held_proc=1, respawn=1, clean=0, clean_proc=0, no_launch_arg=2, missing_launch=1, bad_pid=1, empty_pid=1, fuser_error=1, explicit_no_pid=0)
+-add('T7 P0 pre-launch check', {d['case']: d['rc'] for d in t7} == want, {d['case']: d['rc'] for d in t7})
++add('T7 P0 pre-launch check', {d['case']: d['rc'] for d in t7} == want, {d['case']: d['rc'] for d in t7}, sd=False)
+ print(json.dumps(dict(all_pass=all(v['pass_'] for v in res.values()), cases=res), indent=1, ensure_ascii=False))
+--- r4_window_pre/run_r4_all.sh	2026-12-08 13:15:23.429931058 +0900
++++ test/run_r4_all.sh	2026-12-08 13:21:05.007406956 +0900
+@@ -21,5 +21,7 @@
+ c t12_fail_after_r4 v3r4 P3_POSE=t:2048,1886,3178,1540
+ c t13_millis_wrap v3r4 P3_MILLIS_WRAP_AFTER_PKT_MS=150
+ c t14_stale_seq3 v3r4 P3_STALE_SEQ=3
++c t15_late_confirm v3r4 P3_CONNECT_DELAY_MS=250 P3_STALL_ON_CONNECT_MS=200
++c t16_220_dropped v3r4 P3_GOAL_OFFSET=0,20 P3_DROP_220_N=1
+ ./t7_p0_check.sh > t7_results.jsonl 2>/dev/null; echo "done t7"
+ python3 check_r4.py > r4_results.json; echo "results r4_results.json"
+--- r4_window_pre/summarize_r4.py	2026-12-08 13:15:23.429931058 +0900
++++ test/summarize_r4.py	2026-12-08 13:39:12.920454070 +0900
+@@ -24,6 +24,25 @@
+     return round(total, 3), g_nonzero
+ lines = [l.rstrip() for l in open(o + '/launch.log')]
+ import re
++# Lv3 (12-08): the ctrl-c marker counts only if it follows the HARNESS SIGINT: run_r4_case.sh records RUN in
++# harness_sigint_after_s and timeout sends SIGINT at launch_t0 + RUN; the first signal_handler(signum=2) line after the
++# marker must carry a ROS time within [-0.3, +3] s of that instant. Otherwise (no file, no marker, other time) every
++# FATAL/ERROR line counts as fatal (fail-closed).
++shut, shut_why = len(lines), 'no marker'
++_m = next((i for i, l in enumerate(lines) if 'user interrupted with ctrl-c' in l), None)
++try:
++    _t_sig = t_launch + float(open(o + '/harness_sigint_after_s').read())
++except (OSError, ValueError):
++    _t_sig = None; shut_why = 'no harness_sigint_after_s'
++if _m is not None and _t_sig is not None:
++    _h = next((l for l in lines[_m:] if 'signal_handler(signum=2)' in l), None)
++    _ht = None
++    if _h:
++        _mm = re.search(r'\] \[(\d{9,}\.\d+)\]', _h); _ht = float(_mm.group(1)) if _mm else None
++    if _ht is not None and -0.3 <= _ht - _t_sig <= 3.0:
++        shut, shut_why = _m, 'harness SIGINT +%.3f s' % (_ht - _t_sig)
++    else:
++        shut_why = 'marker not at harness SIGINT (%s)' % (None if _ht is None else round(_ht - _t_sig, 3))
+ def ros_t(l):
+     m_ = re.search(r'\] \[(\d{9,}\.\d+)\]', l)
+     return float(m_.group(1)) if m_ else None
+@@ -44,7 +63,12 @@
+     writes_before_first_hb=sorted({x['addr'] for x in w if not hb or x['t'] < hb[0]['t']}),
+     stale=ev('stale_reply_injected'), loop_blocked=[(x.get('why'), x.get('s')) for x in ev('loop_blocked')],
+     r4_lines=[l[l.find('P3_R4'):][:260] for l in lines if 'P3_R4' in l][:24],
+-    fatal=[l[-260:] for l in lines if 'FATAL' in l or 'ERROR]' in l][:6],
++    # 12-08: FATAL/ERROR lines AFTER the run's own end signal ('user interrupted with ctrl-c', sent by timeout -s INT
++    # in run_r4_case.sh) are shutdown noise (e.g. robot_state_publisher exit -2) and are reported apart; without that
++    # marker every line counts (fail-closed). Activation evidence lines all come before the marker.
++    fatal=[l[-260:] for l in lines[:shut] if 'FATAL' in l or 'ERROR]' in l][:6],
++    shutdown_errors=[l[-200:] for l in lines[shut:] if 'FATAL' in l or 'ERROR]' in l][:6],
++    shutdown_errors_count=sum(1 for l in lines[shut:] if 'FATAL' in l or 'ERROR]' in l), shutdown_split=shut_why,
+     # Codex R4-E (12-08): "R4 checks passed" is NOT activation. Activated = the plugin's last on_activate line
+     # ("System starting") AND the profile read-back verified AND the spawner reports every controller active AND no
+     # hardware activation failure / refusal line anywhere.
+--- r4_window_pre/run_r4_case.sh.before_c2	2026-12-08 13:39:12.910454104 +0900
++++ test/run_r4_case.sh	2026-12-08 13:39:12.920454070 +0900
+@@ -12,6 +12,7 @@
+ FW=$!; for i in $(seq 50); do [ -e $LINK ] && break; sleep .1; done
+ HOLD=
+ date +%s.%N > $OUT/launch_t0
++echo $RUN > $OUT/harness_sigint_after_s   # Lv3 (12-08): timeout below sends SIGINT RUN s after launch_t0
+ ARGS="opencr_port:=$LINK capture_frame_profile:=r6-logical-v2 rsp_joint_states_topic:=/joint_states_urdf arm_offset_j1:=0.7563 arm_offset_j2:=0.0245 arm_offset_j3:=0.6243 arm_offset_j4:=0.0276"
+ timeout -k 20 -s INT $RUN ros2 launch p3_capture_bringup capture_robot.launch.py mode:=hardware sensors:=false $ARGS > $OUT/launch.log 2>&1 &
+ LP=$!

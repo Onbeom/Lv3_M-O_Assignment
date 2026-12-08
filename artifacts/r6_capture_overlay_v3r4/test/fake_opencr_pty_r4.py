@@ -32,8 +32,28 @@ ARM-SMOOTH R4 (v3r4, Lv3 12-08) — this file is a COPY of overlay v3 fake_openc
   start with millis - 3000 (late reply to a dead process).
 - P3_BLOCK_AT_START_MS=N: the loop is blocked for N ms at start (old process wrote 59 just before dying).
 - P3_GOAL_OFFSET=j,ticks: servo goal of joint j (0-based) = present + ticks (unfinished goal).
+Codex R4 review (12-08) additions:
+- 220 is accepted on connection + trigger only (fw :835-840, no torque condition). Per-servo torque P3_TORQUE_MIX=
+  "1,1,0,1,1" (j1..j4, gripper): 199 = AND (fw get_torque); a 199 write sets every servo; only servos with torque on
+  move to a committed goal (present = goal), a torque-on servo with goal != present at start moves there at 20 ticks
+  per 20 ms loop step only with P3_SERVO_MOVE=ticks (default 0 = goal held, not reached) (event servo_moving).
+- P3_GRIPPER_GOAL_OFFSET=ticks: gripper servo goal = present + ticks at start.
+- P3_WHEEL_INIT_CM=v is now a straight goal [v, v] (was [v, 0]).
+- P3_MILLIS_START=N: millis at start (wrap test near 2**32). P3_MILLIS_WRAP_AFTER_PKT_MS=N: at the first packet, set
+  millis so that it wraps 2**32 -> 0 N ms later (puts the wrap inside P2/P3 whatever the launch time).
+- P3_STALE_SEQ=k: before answering the FIRST read, send k stale 4-byte millis replies 100 ms apart in fw time
+  (constant offset -3000 ms), i.e. an evenly spaced late sequence.
+- P3_LAT_JITTER_MS=j: each reply latency uniform in [lat-j, lat+j] (>= 0), seeded by P3_SEED.
+Lv3 R4 window condition (12-08) additions:
+- P3_CONNECT_DELAY_MS=D: a heartbeat change seen while DISCONNECTED connects only D ms later (15 stays 0 meanwhile;
+  the 500 ms timeout counts from the change). Models a late connection confirmation. Event connect_delayed.
+- P3_STALL_ON_CONNECT_MS=S: just BEFORE answering the FIRST read of 15 that returns 1, stop the process(es) holding
+  the pty slave (the plugin started by this test; found by /proc/<pid>/fd, own uid only, never by name) with SIGSTOP
+  for S ms, then SIGCONT (the reply waits in the pty). Models a host scheduling stall between the 15=1 confirmation and the hold write. Event host_stall.
+- P3_DROP_220_N=k: the first k joint commits (220) are discarded although connected (accepted=false,
+  reason=modelled_window_lapse). Models the firmware dropping a 220 sent after its connection window lapsed.
 usage: fake_opencr_pty_r4.py <link_path> <log.jsonl> <pose_raw_j1,j2,j3,j4> <seconds> [torque_on=1]"""
-import json, math, os, select, struct, sys, time, tty
+import json, math, os, select, signal, struct, sys, threading, time, tty
 
 CRC_TABLE = []
 for i in range(256):
@@ -80,7 +100,7 @@ def main():
     else:
         pose = [float(v) for v in sys.argv[3].split(',')]; ticks = [tick(r) for r in pose]
     torque0 = int(sys.argv[5]) if len(sys.argv) > 5 else 1
-    m, s = os.openpty(); tty.setraw(m); tty.setraw(s)
+    m, s = os.openpty(); tty.setraw(m); tty.setraw(s); slave_name = os.ttyname(s)
     if os.path.lexists(link):
         os.unlink(link)
     os.symlink(os.ttyname(s), link)
@@ -105,16 +125,25 @@ def main():
         st['connected'] = True; st['hb_t'] = t0 - float(os.environ['P3_HB_RECENT_MS']) / 1000.; hb_t = st['hb_t']
     vcm = os.environ.get('P3_WHEEL_INIT_CM')
     if vcm:
-        st['goal'] = [float(vcm) / 100., 0.]; st['v'] = [float(vcm) / 100., float(vcm) / 100.]
+        st['goal'] = [float(vcm) / 100., float(vcm) / 100.]; st['v'] = [float(vcm) / 100., float(vcm) / 100.]
         T[150:154] = struct.pack('<i', int(float(vcm)))
     go = os.environ.get('P3_GOAL_OFFSET')
     if go:
         j, off = [int(x) for x in go.split(',')]
         servo['goal'][j] += off; T[200 + 4 * j:204 + 4 * j] = struct.pack('<i', servo['goal'][j])
+    ggo = os.environ.get('P3_GRIPPER_GOAL_OFFSET')
+    if ggo:
+        servo['goal'][4] += int(ggo); T[216:220] = struct.pack('<i', servo['goal'][4])
+    tmix = os.environ.get('P3_TORQUE_MIX')
+    servo['torque'] = [int(x) for x in tmix.split(',')] if tmix else [torque0] * 5
+    T[199] = int(all(servo['torque']))
     V_UNIT = 0.229 * 2 * math.pi * 0.033 / 60.   # m/s per 0.229 rpm unit (XL430, r 33 mm)
     SEP = 0.287
-    T[10:14] = struct.pack('<I', 100000)   # millis offset (fw has been up a while)
-    millis0 = 100000
+    millis0 = int(os.environ.get('P3_MILLIS_START', '100000')) & 0xFFFFFFFF   # fw has been up a while
+    T[10:14] = struct.pack('<I', millis0)
+    import random; rng_j = random.Random(int(os.environ.get('P3_SEED', '1')))
+    jit = float(os.environ.get('P3_LAT_JITTER_MS', '0')) / 1000.
+    mv_rate = int(os.environ.get('P3_SERVO_MOVE', '0'))   # ticks per 20 ms toward an unfinished goal (0 = held/stuck)
 
     def set_goal(lin, ang, reason, now):
         new = [lin - ang * SEP / 2, lin + ang * SEP / 2]
@@ -130,6 +159,10 @@ def main():
         if st['ka'] and now - st['ka_t'] >= .1:
             st['ka_t'] = now; T[19] = (T[19] + 1) & 0xFF
 
+    cdelay = float(os.environ.get('P3_CONNECT_DELAY_MS', '0')) / 1000.
+    drop220 = [int(os.environ.get('P3_DROP_220_N', '0'))]
+    stall_ms = float(os.environ.get('P3_STALL_ON_CONNECT_MS', '0'))
+
     def fw_step(now):
         old_process(now)
         dt = now - st['last_step']
@@ -137,10 +170,21 @@ def main():
             return
         st['last_step'] = now
         T[10:14] = struct.pack('<I', (millis0 + int((now - t0) * 1000)) & 0xFFFFFFFF)
-        if T[19] != st['pre_hb']:
+        held = False
+        if T[19] != st['pre_hb'] and not st['connected'] and cdelay:
+            if st.get('chg_t') is None:
+                st['chg_t'] = now
+                log.write(json.dumps(dict(event='connect_delayed', t=round(now, 3), hb=T[19], ms=int(cdelay * 1000))) + '\n'); log.flush()
+            held = now - st['chg_t'] < cdelay
+        c0 = st.get('chg_t')
+        if not held:
+            st['chg_t'] = None
+        if held:
+            pass
+        elif T[19] != st['pre_hb']:
             if not st['connected']:
                 log.write(json.dumps(dict(event='connected', t=round(now, 3), hb=T[19])) + '\n'); log.flush()
-            st['pre_hb'] = T[19]; st['hb_t'] = now; st['connected'] = True
+            st['pre_hb'] = T[19]; st['hb_t'] = c0 if (c0 is not None and not st['connected']) else now; st['connected'] = True
         elif st['connected'] and now - st['hb_t'] >= .5:
             st['connected'] = False
             log.write(json.dumps(dict(event='disconnected', t=round(now, 3))) + '\n'); log.flush()
@@ -153,6 +197,14 @@ def main():
             st['v'][k] += (st['goal'][k] - st['v'][k]) * a
             if abs(st['v'][k]) < 1e-4 and st['goal'][k] == 0:
                 st['v'][k] = 0.
+        for k in range(5):
+            pa = 224 + 4 * k if k < 4 else 240
+            pr = struct.unpack('<i', T[pa:pa + 4])[0]
+            if mv_rate and servo['torque'][k] and pr != servo['goal'][k]:
+                step = max(-mv_rate, min(mv_rate, servo['goal'][k] - pr)); T[pa:pa + 4] = struct.pack('<i', pr + step)
+                if not st.get('mv%d' % k):
+                    st['mv%d' % k] = 1
+                    log.write(json.dumps(dict(event='servo_moving', t=round(now, 3), servo=k, present=pr, goal=servo['goal'][k])) + '\n'); log.flush()
         T[128:132] = struct.pack('<i', int(round(st['v'][0] / V_UNIT)))
         T[132:136] = struct.pack('<i', int(round(st['v'][1] / V_UNIT)))
 
@@ -169,8 +221,9 @@ def main():
     rb_mismatch_n = [0]; rx_drop = [0]; wx_drop = [0]
 
     def reply(params=b'', err=0):
-        if lat:
-            time.sleep(lat)
+        d = max(0., lat + (rng_j.uniform(-jit, jit) if jit else 0.))
+        if d:
+            time.sleep(d)
         body = bytes([200]) + struct.pack('<H', len(params) + 4) + bytes([0x55, err]) + params
         pkt = b'\xff\xff\xfd\x00' + stuff(body)
         os.write(m, pkt + struct.pack('<H', crc(pkt)))
@@ -195,6 +248,12 @@ def main():
             if crc(raw[:-2]) != struct.unpack('<H', raw[-2:])[0]:
                 log.write(json.dumps(dict(event='crc_error')) + '\n'); continue
             dev, inst = raw[4], raw[7]
+            wrap_n = os.environ.get('P3_MILLIS_WRAP_AFTER_PKT_MS')
+            if wrap_n and not st.get('wrap_set'):
+                st['wrap_set'] = 1; nowp = time.time()
+                millis0 = (2 ** 32 - int(wrap_n) - int((nowp - t0) * 1000)) & 0xFFFFFFFF
+                log.write(json.dumps(dict(event='millis_wrap_planned', t=round(nowp, 3), in_ms=int(wrap_n))) + '\n'); log.flush()
+                T[10:14] = struct.pack('<I', (millis0 + int((nowp - t0) * 1000)) & 0xFFFFFFFF)   # table now, not at the next step
             if st['ka']:
                 st['ka'] = False
                 log.write(json.dumps(dict(event='old_process_stopped', t=round(time.time(), 3), last_hb=T[19],
@@ -223,9 +282,32 @@ def main():
                     continue
                 sec = int(now); reads[sec] = reads.get(sec, 0) + 1
                 a, n = struct.unpack('<HH', p[:4])
+                sq = int(os.environ.get('P3_STALE_SEQ', '0'))
+                if sq and rx_drop[0] == 1:
+                    for q in range(sq):
+                        log.write(json.dumps(dict(event='stale_reply_injected', n=q, addr=10, len=4, seq=True, t=round(now, 3))) + '\n'); log.flush()
+                        reply(struct.pack('<I', (millis0 - 3000 + 100 * q) & 0xFFFFFFFF))
                 if stale_n and rx_drop[0] == stale_n:
                     log.write(json.dumps(dict(event='stale_reply_injected', n=rx_drop[0], addr=a, len=n, t=round(now, 3))) + '\n'); log.flush()
                     reply(bytes(old_T[a:a + n]))
+                if stall_ms and a == 15 and n == 1 and T[15] == 1 and not st.get('stalled'):
+                    st['stalled'] = 1; pids = []
+                    slave = slave_name
+                    for d in os.listdir('/proc'):
+                        if not d.isdigit() or int(d) == os.getpid():
+                            continue
+                        try:
+                            if os.stat('/proc/' + d).st_uid != os.getuid():
+                                continue
+                            for fd in os.listdir('/proc/%s/fd' % d):
+                                if os.readlink('/proc/%s/fd/%s' % (d, fd)) == slave:
+                                    pids.append(int(d)); break
+                        except OSError:
+                            continue
+                    for q in pids:
+                        os.kill(q, signal.SIGSTOP)
+                    threading.Timer(stall_ms / 1000., lambda ps=pids: [os.kill(q, signal.SIGCONT) for q in ps]).start()
+                    log.write(json.dumps(dict(event='host_stall', t=round(time.time(), 3), pids=pids, ms=stall_ms)) + '\n'); log.flush()
                 reply(bytes(T[a:a + n]))
             elif inst == 0x03:
                 a = struct.unpack('<H', p[:2])[0]; d = p[2:]
@@ -233,6 +315,8 @@ def main():
                 wdrop = os.environ.get('P3_WX_DROP_AFTER') and wx_drop[0] == int(os.environ['P3_WX_DROP_AFTER']) + 1
                 log.write(json.dumps(dict(t=round(now, 3), addr=a, data=list(d))) + '\n'); log.flush()
                 T[a:a + len(d)] = d          # registration order = address order here; triggers handled below
+                if a <= 199 < a + len(d):    # fw set_torque: every servo
+                    servo['torque'] = [int(T[199] != 0)] * 5
                 rng = range(a, a + len(d))
                 if 19 in rng:
                     st['last_step'] = 0; fw_step(now)   # the loop sees the new heartbeat value on its next pass
@@ -242,15 +326,24 @@ def main():
                     set_goal(lin, ang, 'cmd_vel_write(connected=%d)' % connected, now)
                 i32 = lambda x: struct.unpack('<i', bytes(T[x:x + 4]))[0]
                 if 220 in rng and T[220] == 1:
-                    ok = connected and T[199] == 1
+                    ok = connected   # fw :835-840: connection + trigger (no torque condition)
+                    why = None
+                    if ok and drop220[0] > 0:
+                        drop220[0] -= 1; ok = False; why = 'modelled_window_lapse'
                     log.write(json.dumps(dict(event='commit_joints', accepted=ok, single_packet=a == 200 and len(d) == 21,
-                                              goals=[i32(200 + 4 * k) for k in range(4)])) + '\n')
+                                              goals=[i32(200 + 4 * k) for k in range(4)], torque=servo['torque'][:4],
+                                              **({'reason': why} if why else {}))) + '\n')
                     if ok:
-                        servo['goal'][:4] = [i32(200 + 4 * k) for k in range(4)]; T[224:240] = T[200:216]
+                        servo['goal'][:4] = [i32(200 + 4 * k) for k in range(4)]
+                        for k in range(4):
+                            if servo['torque'][k]:
+                                T[224 + 4 * k:228 + 4 * k] = T[200 + 4 * k:204 + 4 * k]
                     T[220] = 0
                 if 221 in rng and T[221] == 1:
                     if connected:
-                        servo['goal'][4] = i32(216); T[240:244] = T[216:220]
+                        servo['goal'][4] = i32(216)
+                        if servo['torque'][4]:
+                            T[240:244] = T[216:220]
                     log.write(json.dumps(dict(event='commit_gripper', accepted=connected, goal=i32(216))) + '\n'); T[221] = 0
                 if a == 59 and d and d[0] == 1:   # real fw: callback calibrationGyro blocks (<=5000 ms), THEN status (slave.cpp:608-626)
                     cal = float(os.environ.get('P3_IMU_CAL_MS', '0')) / 1000.

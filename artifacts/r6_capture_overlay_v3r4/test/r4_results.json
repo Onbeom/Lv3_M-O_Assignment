@@ -5,20 +5,26 @@
    "pass_": true,
    "why": {
     "activated": true,
-    "commits": [
-     true,
-     true,
-     true,
-     true
-    ],
-    "t_first_hb": 2.225
+    "commit_count": 21,
+    "all_accepted": true,
+    "t_first_hb": 1.337,
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.002 s"
+    }
    }
   },
   "T1 wheels moving at restart (v3r4)": {
    "pass_": true,
    "why": {
-    "moving_s": 0.421,
-    "limit_s": 0.624,
+    "goal_nonzero_s": 0.503,
+    "limit_s": 0.515,
+    "last_hb_age_s": 0.025,
+    "t_wheels_still_pass": [
+     2.047,
+     8.035
+    ],
     "imu_wheel_goal": [
      [
       0.0,
@@ -26,22 +32,34 @@
      ]
     ],
     "first_hb_after_disconnect": true,
-    "activated": true
+    "activated": true,
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.001 s"
+    }
    }
   },
   "T2 old order hazard (v3, must reproduce)": {
    "pass_": true,
    "why": {
-    "moving_s": 5.061,
-    "limit_s": 0.623,
+    "goal_nonzero_s": 5.06,
+    "limit_s": 0.52,
+    "last_hb_age_s": 0.02,
+    "t_wheels_still_pass": [],
     "imu_wheel_goal": [
      [
       0.08,
-      0.0
+      0.08
      ]
     ],
     "first_hb_after_disconnect": false,
-    "activated": true
+    "activated": true,
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.001 s"
+    }
    }
   },
   "T3a stale reply at read 1": {
@@ -51,8 +69,13 @@
     "heartbeats": 0,
     "writes": [],
     "fatal": [
-     "P3_R4 P2 millis step 1: fw 4654 ms vs host 112.6 ms (allowed -30/+30, rising=1): stale or out-of-step reply -> initialis"
-    ]
+     "P3_R4 P2 millis step 1: fw 4022 ms vs host 114.3 ms (allowed -30/+30, rising=1): stale or out-of-step reply -> initialis"
+    ],
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.001 s"
+    }
    }
   },
   "T3b stale reply at read 3": {
@@ -62,8 +85,13 @@
     "heartbeats": 0,
     "writes": [],
     "fatal": [
-     "P3_R4 P2 millis step 2: fw 4294963028 ms vs host 110.8 ms (allowed -30/+30, rising=0): stale or out-of-step reply -> ini"
-    ]
+     "P3_R4 P2 millis step 2: fw 4294963280 ms vs host 111.2 ms (allowed -30/+30, rising=0): stale or out-of-step reply -> ini"
+    ],
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.003 s"
+    }
    }
   },
   "T3c stale reply at model read": {
@@ -72,7 +100,12 @@
     "activated": false,
     "heartbeats": 0,
     "writes": [],
-    "fatal": []
+    "fatal": [],
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.003 s"
+    }
    }
   },
   "T4 IMU blocking at start": {
@@ -82,7 +115,12 @@
     "heartbeats": 0,
     "fatal": [
      "P3_CAPTURE_V3 OpenCR ping failed (comm -3001, error 0, model 0): initialisation FAILED, nothing written"
-    ]
+    ],
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.001 s"
+    }
    }
   },
   "T5 unfinished arm goal 80 ticks": {
@@ -93,7 +131,12 @@
     "torque_writes": [],
     "fatal": [
      "P3_R4 P4 pre arm torque ON with an unfinished goal 80 ticks from present (> 60): refused"
-    ]
+    ],
+    "shutdown_errors": {
+     "n": 1,
+     "first": "'/opt/ros/lyrical/lib/robot_state_publisher/robot_state_publisher --ros-args --params-file /tmp/launch_params_okjqdcnl --params-file /tmp/launch_params_gcjr_8uc -r /joint_states:=/joint_states_urdf'].",
+     "split": "harness SIGINT +0.002 s"
+    }
    }
   },
   "T6 second opener": {
@@ -103,20 +146,30 @@
      "uid": 1000,
      "open": "EBUSY"
     },
-    "first_activated": true
+    "first_activated": true,
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.001 s"
+    }
    }
   },
   "T9 IMU lapse -> resync": {
    "pass_": true,
    "why": {
     "order": [
-     9,
      10,
      11,
      12,
-     13
+     13,
+     14
     ],
-    "activated": true
+    "activated": true,
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.002 s"
+    }
    }
   },
   "T10a heartbeat wrap 255->0": {
@@ -127,14 +180,24 @@
      1,
      2
     ],
-    "activated": true
+    "activated": true,
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.005 s"
+    }
    }
   },
   "T10b old v3: first heartbeat = old last value (collision reproduced)": {
    "pass_": true,
    "why": {
     "first_hb": 0,
-    "first_connect_hb": 1
+    "first_connect_hb": 1,
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.006 s"
+    }
    }
   },
   "T10c v3r4 same old value": {
@@ -145,7 +208,136 @@
      2,
      3
     ],
-    "activated": true
+    "activated": true,
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.002 s"
+    }
+   }
+  },
+  "T5b 199=0 (one servo off) with unfinished goal": {
+   "pass_": true,
+   "why": {
+    "activated": false,
+    "commits": 0,
+    "heartbeats": 0,
+    "fatal": [
+     "P3_R4 P4 pre arm torque flag (199, AND of all servos) = 0: not proof that every servo is off, unknown goals cannot be ex"
+    ],
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.003 s"
+    }
+   }
+  },
+  "T5c gripper goal 1000 ticks from present": {
+   "pass_": true,
+   "why": {
+    "activated": false,
+    "commits": 0,
+    "fatal": [
+     "P3_R4 P4 pre gripper goal 1000 ticks from present (> 60, unfinished/unknown): refused"
+    ],
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.005 s"
+    }
+   }
+  },
+  "T11 fd opened before the claim": {
+   "pass_": true,
+   "why": {
+    "activated": false,
+    "heartbeats": 0,
+    "first_packet": null,
+    "fatal": [
+     "P3_R4 P1b owner re-check after claim FAILED: initialisation FAILED, nothing sent"
+    ],
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.001 s"
+    }
+   }
+  },
+  "T12 R4 passes, original activation refused -> NOT activated": {
+   "pass_": true,
+   "why": {
+    "r4_passed": true,
+    "activated": false,
+    "fail": [
+     "[ros2_control_node-2] [FATAL] [1796705286.961034575] [p3_capture_hardware]: Refuse activation: joint1 present 0.00000 outside capture limits [1.82750, 2.35110]"
+    ],
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.001 s"
+    }
+   }
+  },
+  "T13 millis wraps 2**32 during P2/P3": {
+   "pass_": true,
+   "why": {
+    "activated": true,
+    "r4": [
+     "P3_R4 P2 sync ok: millis -150,-29,83 model 400"
+    ],
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.002 s"
+    }
+   }
+  },
+  "T14 three evenly spaced stale millis replies": {
+   "pass_": true,
+   "why": {
+    "activated": false,
+    "heartbeats": 0,
+    "fatal": [
+     "P3_R4 P2 millis step 1: fw 4064 ms vs host 113.7 ms (allowed -30/+30, rising=1): stale or out-of-step reply -> initialisation FAILED"
+    ],
+    "r4": [
+     "P3_R4 P2 millis step 1: fw 4064 ms vs host 113.7 ms (allowed -30/+30, rising=1): stale or out-of-step reply -> initialis"
+    ],
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.002 s"
+    }
+   }
+  },
+  "T15 late 15=1 confirmation + host stall: hold not sent past 400 ms from the heartbeat SEND": {
+   "pass_": true,
+   "why": {
+    "activated": false,
+    "commits": 0,
+    "fatal": [
+     "P3_R4 P5 pre arm hold not sent: 506 ms since the heartbeat send (> 400, 500 ms window): refused"
+    ],
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.008 s"
+    }
+   }
+  },
+  "T16 firmware drops the hold 220 -> read-back mismatch refused": {
+   "pass_": true,
+   "why": {
+    "activated": false,
+    "dropped": 1,
+    "fatal": [
+     "P3_R4 P5 pre arm hold = present not verified (got [3430,1886,3178,1540], locked=0): refused"
+    ],
+    "shutdown_errors": {
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.002 s"
+    }
    }
   },
   "T7 P0 pre-launch check": {
@@ -156,7 +348,13 @@
     "port_held_proc": 1,
     "respawn": 1,
     "clean": 0,
-    "clean_proc": 0
+    "clean_proc": 0,
+    "no_launch_arg": 2,
+    "missing_launch": 1,
+    "bad_pid": 1,
+    "empty_pid": 1,
+    "fuser_error": 1,
+    "explicit_no_pid": 0
    }
   }
  }

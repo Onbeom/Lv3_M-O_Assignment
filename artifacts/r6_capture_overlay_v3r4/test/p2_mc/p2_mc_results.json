@@ -1,0 +1,59 @@
+{
+ "model": "ARM-SMOOTH R4 P2 millis check: false-refusal model (pure computation, no device). Codex R4 (12-08) question 3.\nModel (candidate fw 50ecafe1): millis (addr 10) is refreshed every 20 ms at a random loop phase; the read request is\nprocessed after a one-way delay u (USB + waiting for the loop). The host stamps each request just BEFORE sending,\nreads 3 times 100 ms apart (sleep after the previous read returned). Check: host-30 <= d <= host+30 for both steps.\nd - host = delta(u) + quantisation (two 20 ms floors). Latency u = base + jitter: uniform(0, J) and optionally a rare\nspike (prob p, +S ms). Values are assumptions, not Pi measurements (real per-packet ~26 ms seen, jitter not measured).",
+ "rows": [
+  {
+   "jitter_ms": 0,
+   "spike": null,
+   "false_refusal": 0.0
+  },
+  {
+   "jitter_ms": 5,
+   "spike": null,
+   "false_refusal": 0.0
+  },
+  {
+   "jitter_ms": 10,
+   "spike": null,
+   "false_refusal": 0.0
+  },
+  {
+   "jitter_ms": 20,
+   "spike": null,
+   "false_refusal": 0.0111
+  },
+  {
+   "jitter_ms": 30,
+   "spike": null,
+   "false_refusal": 0.06117
+  },
+  {
+   "jitter_ms": 50,
+   "spike": null,
+   "false_refusal": 0.312375
+  },
+  {
+   "jitter_ms": 5,
+   "spike": {
+    "prob": 0.01,
+    "ms": 30
+   },
+   "false_refusal": 0.016935
+  },
+  {
+   "jitter_ms": 5,
+   "spike": {
+    "prob": 0.01,
+    "ms": 60
+   },
+   "false_refusal": 0.029635
+  },
+  {
+   "jitter_ms": 5,
+   "spike": {
+    "prob": 0.05,
+    "ms": 30
+   },
+   "false_refusal": 0.082105
+  }
+ ]
+}

@@ -17,4 +17,13 @@ python3 -c "import os,pty,time;m,s=pty.openpty();os.symlink(os.ttyname(s),'port2
 for i in $(seq 30); do [ -e port2.ready ] && break; sleep .1; done
 CASE=clean res $C dead.pid port2 $LAUNCH
 CASE=clean_proc res env P3_NO_FUSER=1 $C dead.pid port2 $LAUNCH
+# Codex R4-D (12-08) negative cases: input missing / check tool failure must NOT pass
+echo not-a-pid > bad.pid; : > empty.pid
+mkdir -p fakebin; printf '#!/bin/sh\necho "fuser: cannot stat" >&2\nexit 2\n' > fakebin/fuser; chmod +x fakebin/fuser
+CASE=no_launch_arg res $C dead.pid port2
+CASE=missing_launch res $C dead.pid port2 $D/does_not_exist.launch.py
+CASE=bad_pid res $C bad.pid port2 $LAUNCH
+CASE=empty_pid res $C empty.pid port2 $LAUNCH
+CASE=fuser_error res env PATH=$D/fakebin:$PATH $C dead.pid port2 $LAUNCH
+CASE=explicit_no_pid res $C - port2 $LAUNCH
 kill %2 2>/dev/null; kill $HP2 2>/dev/null; wait 2>/dev/null

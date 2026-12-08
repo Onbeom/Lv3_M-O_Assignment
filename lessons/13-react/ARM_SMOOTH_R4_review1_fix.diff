@@ -1,0 +1,341 @@
+diff -ru r4_review1_snapshot/src/turtlebot3_manipulation_system.cpp src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp
+--- r4_review1_snapshot/src/turtlebot3_manipulation_system.cpp	2026-12-08 09:59:55.686589536 +0900
++++ src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp	2026-12-08 10:28:18.989771091 +0900
+@@ -14,7 +14,11 @@
+ //
+ // Author: Darby Lim
+ 
++#include <dirent.h>
+ #include <dlfcn.h>
++#include <sys/stat.h>
++#include <unistd.h>
++#include <cerrno>
+ 
+ #include <algorithm>
+ #include <array>
+@@ -91,6 +95,9 @@
+ constexpr double kR4DisconnectDeadlineS = 3.0;                    // Lv3 S5
+ constexpr int32_t kR4WheelStillUnits = 2;                          // Lv3 S5 (0.229 rpm units), twice in a row
+ constexpr int32_t kR4GoalPresentMax = 60;                          // Lv3 S5 (ticks, joints 1..4)
++constexpr int32_t kR4GripperGoalPresentMax = 60;                   // Codex R4-B (12-08): gripper 216 vs 240, value for Lv3
++constexpr double kR4WindowMaxMs = 400.0;                           // Codex R4 (12-08): 220 only inside the 500 ms window
++constexpr uint16_t kR4AddrGoalGripper = 216, kR4AddrPresentGripper = 240;
+ using R4Clock = std::chrono::steady_clock;
+ double r4_ms(R4Clock::time_point a, R4Clock::time_point b)
+ {
+@@ -196,6 +203,14 @@
+       return hardware_interface::CallbackReturn::ERROR;
+     }
+     RCLCPP_WARN(logger, "P3_R4 P1 exclusive claim ok (flock + TIOCEXCL; root/other drivers not covered, P0 is the main check)");
++    // Codex R4-C (12-08): TIOCEXCL does not close an fd opened BEFORE the claim (e.g. between P0 and here). Re-run the
++    // owner check now, before the first bus transaction: no other process may hold the device and this process must
++    // hold exactly two fds (SDK + claim). Unreadable /proc of other users is a visibility limit (counted, logged);
++    // any other scan error refuses.
++    if (!r4_owner_recheck()) {
++      RCLCPP_FATAL(logger, "P3_R4 P1b owner re-check after claim FAILED: initialisation FAILED, nothing sent");
++      return hardware_interface::CallbackReturn::ERROR;
++    }
+     opencr_->clear_port();
+     std::this_thread::sleep_for(std::chrono::milliseconds(100));
+     opencr_->clear_port();
+@@ -324,8 +339,8 @@
+   RCLCPP_INFO(logger, "Ready for start");
+   // ARM-SMOOTH R4 (v3r4, Lv3 12-08): a restart is NOT a recovery by itself. Before the first heartbeat the firmware must
+   // report "disconnected" (old heartbeat lapsed -> wheel goal zeroed every 20 ms), its loop must be running (millis
+-  // rising) and the wheels must be still. The arm's previous goal is read and must be within 60 ticks of present when
+-  // its torque is on. Order: heartbeat -> arm hold = present -> wheels 0 -> IMU (blocks the loop) -> the heartbeat
++  // rising) and the wheels must be still. The arm torque flag (AND) must be 1 and the previous goals of joints 1..4 and
++  // the gripper must be within 60 ticks of present (Codex R4-A/B 12-08). Order: heartbeat -> arm hold = present -> wheels 0 -> IMU (blocks the loop) -> the heartbeat
+   // window has lapsed again -> re-check disconnected/still -> heartbeat -> arm check + hold again -> original steps.
+   // Any failure: activation refused, no torque change. Fake-firmware tests only; no real braking/identity claim.
+   std::array<int32_t, 4> r4_present{};
+@@ -333,7 +348,7 @@
+   const auto r4_t_pre = R4Clock::now();
+   if (!r4_wait_disconnected(kR4DisconnectDeadlineS, "P3 pre") || !r4_wheels_still("P3 pre") ||
+     !r4_wheel_cmd_zero("P3 pre") || r4_arm_check("P4 pre", r4_present, r4_torque) != 0 ||
+-    !r4_heartbeat_connect("P5 pre") || (r4_torque == 1 && !r4_arm_hold(r4_present, "P5 pre")) ||
++    !r4_heartbeat_connect("P5 pre") || !r4_arm_hold(r4_present, "P5 pre") ||
+     !r4_wheel_cmd_zero("P5 pre"))
+   {
+     RCLCPP_FATAL(logger, "P3_R4 activation refused before IMU (bus locked=%d); torque unchanged", opencr_->bus_locked());
+@@ -353,7 +368,7 @@
+   // Lv3 S2: 5.5 s without a heartbeat -> the connection has lapsed; resynchronise before anything else.
+   if (!r4_wait_disconnected(kR4DisconnectDeadlineS, "S2 post-IMU") || !r4_wheels_still("S2 post-IMU") ||
+     !r4_heartbeat_connect("S2 post-IMU") || r4_arm_check("S2 post-IMU", r4_present, r4_torque) != 0 ||
+-    (r4_torque == 1 && !r4_arm_hold(r4_present, "S2 post-IMU")))
++    !r4_arm_hold(r4_present, "S2 post-IMU"))
+   {
+     RCLCPP_FATAL(logger, "P3_R4 activation refused after IMU (bus locked=%d); torque unchanged", opencr_->bus_locked());
+     return hardware_interface::CallbackReturn::ERROR;
+@@ -495,6 +510,55 @@
+ }
+ 
+ // ---------------- ARM-SMOOTH R4 helpers (v3r4) ----------------
++bool TurtleBot3ManipulationSystemHardware::r4_owner_recheck()
++{
++  struct stat dev{};
++  if (::stat(usb_port_.c_str(), &dev) != 0 || !S_ISCHR(dev.st_mode)) {
++    RCLCPP_FATAL(logger, "P3_R4 P1b cannot stat %s as a character device (errno %d)", usb_port_.c_str(), errno);
++    return false;
++  }
++  DIR * proc = ::opendir("/proc");
++  if (!proc) {
++    RCLCPP_FATAL(logger, "P3_R4 P1b cannot open /proc (errno %d)", errno);
++    return false;
++  }
++  const std::string self = std::to_string(::getpid());
++  int own = 0, invisible = 0, scanned = 0;
++  std::string others, error;
++  while (struct dirent * e = ::readdir(proc)) {
++    const std::string pid = e->d_name;
++    if (pid.empty() || pid.find_first_not_of("0123456789") != std::string::npos) {continue;}
++    const std::string fdd = "/proc/" + pid + "/fd";
++    DIR * fds = ::opendir(fdd.c_str());
++    if (!fds) {
++      if (errno == EACCES || errno == EPERM) {invisible++;} else if (errno != ENOENT && errno != ESRCH) {
++        error += pid + ":opendir errno " + std::to_string(errno) + " ";
++      }
++      continue;
++    }
++    scanned++;
++    int held = 0;
++    while (struct dirent * f = ::readdir(fds)) {
++      if (f->d_name[0] == '.') {continue;}
++      struct stat st{};
++      if (::stat((fdd + "/" + f->d_name).c_str(), &st) != 0) {
++        if (errno == EACCES || errno == EPERM) {invisible++;} else if (errno != ENOENT) {
++          error += pid + "/" + f->d_name + ":stat errno " + std::to_string(errno) + " ";
++        }
++        continue;
++      }
++      if (S_ISCHR(st.st_mode) && st.st_rdev == dev.st_rdev) {held++;}
++    }
++    ::closedir(fds);
++    if (held && pid == self) {own = held;} else if (held) {others += pid + "(" + std::to_string(held) + ") ";}
++  }
++  ::closedir(proc);
++  RCLCPP_WARN(logger, "P3_R4 P1b owner re-check %s: own fds %d (need 2), other holders [%s], scanned %d, unreadable %d "
++    "(other users / root not visible without root), scan errors [%s]", usb_port_.c_str(), own, others.c_str(), scanned,
++    invisible, error.c_str());
++  return own == 2 && others.empty() && error.empty();
++}
++
+ bool TurtleBot3ManipulationSystemHardware::r4_read_u8(uint16_t addr, uint8_t & v)
+ {
+   return opencr_->read_block(addr, 1, &v);
+@@ -630,34 +694,52 @@
+ int TurtleBot3ManipulationSystemHardware::r4_arm_check(
+   const char * stage, std::array<int32_t, 4> & present, uint8_t & torque)
+ {
+-  // torque flag, present 224..236, previous goal: sentinel -> 222 (no connection gate) -> 200..212.
+-  uint8_t s[16];
+-  for (int k = 0; k < 4; k++) {put_i32(s + 4 * k, kGoalSentinel);}
+-  std::array<int32_t, 4> goal{};
++  // Codex R4-A (12-08): 199 is the AND of every servo's torque (open_manipulator_driver get_torque, a read failure also
++  // gives 0), so 0 is NOT proof that all servos are off: some may be on and still executing an unknown goal. Anything
++  // but 1 is refused here (all-off recovery needs per-servo evidence and its own reviewed procedure).
++  // Codex R4-B (12-08): the gripper (present 240, goal 216) is checked too; nothing is commanded to the gripper here.
++  // Order: torque flag, present 224..240, previous goal: sentinel 200..216 -> 222 (no connection gate) -> 200..216.
++  uint8_t s[20];
++  for (int k = 0; k < 5; k++) {put_i32(s + 4 * k, kGoalSentinel + k);}
++  std::array<int32_t, 5> goal{}, pres{};
+   if (!r4_read_u8(kR4AddrTorqueJoint, torque)) {return -1;}
++  if (torque != 1) {
++    RCLCPP_FATAL(logger, "P3_R4 %s arm torque flag (199, AND of all servos) = %u: not proof that every servo is off, "
++      "unknown goals cannot be excluded -> refused (no write)", stage, torque);
++    return -1;
++  }
+   for (uint16_t k = 0; k < 4; k++) {
+-    if (!r4_read_i32(static_cast<uint16_t>(kR4AddrPresent + 4 * k), present[k])) {return -1;}
++    if (!r4_read_i32(static_cast<uint16_t>(kR4AddrPresent + 4 * k), pres[k])) {return -1;}
+   }
++  if (!r4_read_i32(kR4AddrPresentGripper, pres[4])) {return -1;}
+   uint8_t one = 1;
+-  if (!opencr_->write_block(kR4AddrGoal, 16, s) || !opencr_->write_block(kAddrGoalRead, 1, &one)) {return -1;}
+-  int32_t maxdev = 0;
++  if (!opencr_->write_block(kR4AddrGoal, 20, s) || !opencr_->write_block(kAddrGoalRead, 1, &one)) {return -1;}
+   for (uint16_t k = 0; k < 4; k++) {
+     if (!r4_read_i32(static_cast<uint16_t>(kR4AddrGoal + 4 * k), goal[k])) {return -1;}
+-    if (goal[k] == kGoalSentinel) {
+-      RCLCPP_FATAL(logger, "P3_R4 %s previous goal read-back left the sentinel (joint%u): refused", stage, k + 1);
++  }
++  if (!r4_read_i32(kR4AddrGoalGripper, goal[4])) {return -1;}
++  int32_t maxdev = 0;
++  for (int k = 0; k < 5; k++) {
++    if (goal[k] == kGoalSentinel + k) {
++      RCLCPP_FATAL(logger, "P3_R4 %s previous goal read-back left the sentinel (%s%d): refused", stage,
++        k < 4 ? "joint" : "gripper", k < 4 ? k + 1 : 0);
+       return -1;
+     }
+-    maxdev = std::max(maxdev, std::abs(goal[k] - present[k]));
++    if (k < 4) {maxdev = std::max(maxdev, std::abs(goal[k] - pres[k]));}
+   }
+-  RCLCPP_WARN(logger, "P3_R4 %s arm torque=%u present=[%d,%d,%d,%d] previous goal=[%d,%d,%d,%d] max|goal-present|=%d",
+-    stage, torque, present[0], present[1], present[2], present[3], goal[0], goal[1], goal[2], goal[3], maxdev);
+-  if (torque == 1 && maxdev > kR4GoalPresentMax) {
++  const int32_t gdev = std::abs(goal[4] - pres[4]);
++  for (int k = 0; k < 4; k++) {present[k] = pres[k];}
++  RCLCPP_WARN(logger, "P3_R4 %s arm torque=%u present=[%d,%d,%d,%d] previous goal=[%d,%d,%d,%d] max|goal-present|=%d "
++    "gripper present=%d goal=%d |d|=%d", stage, torque, pres[0], pres[1], pres[2], pres[3], goal[0], goal[1], goal[2],
++    goal[3], maxdev, pres[4], goal[4], gdev);
++  if (maxdev > kR4GoalPresentMax) {
+     RCLCPP_FATAL(logger, "P3_R4 %s arm torque ON with an unfinished goal %d ticks from present (> %d): refused",
+       stage, maxdev, kR4GoalPresentMax);
+     return -1;
+   }
+-  if (torque != 0 && torque != 1) {
+-    RCLCPP_FATAL(logger, "P3_R4 %s arm torque flag %u unexpected: refused", stage, torque);
++  if (gdev > kR4GripperGoalPresentMax) {
++    RCLCPP_FATAL(logger, "P3_R4 %s gripper goal %d ticks from present (> %d, unfinished/unknown): refused",
++      stage, gdev, kR4GripperGoalPresentMax);
+     return -1;
+   }
+   return 0;
+@@ -669,6 +751,12 @@
+   for (int k = 0; k < 4; k++) {put_i32(g + 4 * k, present[k]);}
+   std::array<int32_t, 4> got{};
+   uint8_t one = 1;
++  const double since_hb = r4_ms(last_heartbeat_t_, R4Clock::now());
++  if (since_hb > kR4WindowMaxMs) {
++    RCLCPP_FATAL(logger, "P3_R4 %s arm hold not sent: %.0f ms since the confirmed heartbeat (> %.0f, 500 ms window): refused",
++      stage, since_hb, kR4WindowMaxMs);
++    return false;
++  }
+   if (!opencr_->write_block(kR4AddrGoal, 16, g) || !opencr_->write_block(220, 1, &one) ||
+     readback_goals(present, got) != 0)
+   {
+@@ -676,7 +764,8 @@
+       stage, got[0], got[1], got[2], got[3], opencr_->bus_locked());
+     return false;
+   }
+-  RCLCPP_WARN(logger, "P3_R4 %s arm hold = present verified [%d,%d,%d,%d]", stage, got[0], got[1], got[2], got[3]);
++  RCLCPP_WARN(logger, "P3_R4 %s arm hold = present verified [%d,%d,%d,%d] (220 sent %.0f ms, verified %.0f ms after heartbeat)",
++    stage, got[0], got[1], got[2], got[3], since_hb, r4_ms(last_heartbeat_t_, R4Clock::now()));
+   return true;
+ }
+ 
+diff -ru r4_review1_snapshot/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp src/p3_capture_hardware/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp
+--- r4_review1_snapshot/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp	2026-12-08 09:20:39.085315549 +0900
++++ src/p3_capture_hardware/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp	2026-12-08 10:28:18.991771092 +0900
+@@ -114,6 +114,7 @@
+   uint16_t r4_ping_model_{0};
+   bool r4_read_u8(uint16_t addr, uint8_t & v);
+   bool r4_read_i32(uint16_t addr, int32_t & v);
++  bool r4_owner_recheck();                                // P1b (after claim, before the first transaction)
+   bool r4_sync_probe();                                   // P2 (on_init, no writes)
+   bool r4_wait_disconnected(double deadline_s, const char * stage);   // P3-1
+   bool r4_wheels_still(const char * stage);               // P3-2 (millis rising x2, |v|<=2 x2)
+--- r4_review1_snapshot/pi/recover_check_v3r4.sh	2026-12-08 09:33:04.281509967 +0900
++++ pi/recover_check_v3r4.sh	2026-12-08 10:29:05.796807515 +0900
+@@ -1,41 +1,85 @@
+ #!/bin/bash
+-# ARM-SMOOTH R4 P0 (v3r4, Lv3 12-08): run BEFORE a new capture launch after a bus lock / crash. Reads only, sends nothing.
+-# usage: recover_check_v3r4.sh <old_pid_file|-> <opencr_port> <launch_file>...
+-#  1) the old PID recorded in <old_pid_file> must be gone (/proc/<pid>); no name search, nothing is killed
+-#  2) nobody may hold <opencr_port>: fuser when installed, else /proc/*/fd readlink (Lv3 S1: Pi may lack psmisc).
+-#     Limit: /proc/<pid>/fd of other users is unreadable without root -> such holders are invisible (reported as limit).
+-#  3) the launch files must not set respawn
+-# exit 0 = all pass (print PASS), 1 = refused (print each reason). Does not start anything.
+-PIDF=$1; PORT=$2; shift 2; FAIL=0
+-say(){ echo "$1"; }
+-if [ "$PIDF" != "-" ]; then
+-  if [ ! -r "$PIDF" ]; then say "REFUSE pid file unreadable: $PIDF"; FAIL=1
+-  else P=$(tr -dc 0-9 < "$PIDF"); if [ -n "$P" ] && [ -d /proc/$P ]; then say "REFUSE old PID $P still alive"; FAIL=1; else say "ok old PID ${P:-none} gone"; fi; fi
++# ARM-SMOOTH R4 P0 (v3r4, Lv3 12-08; Codex R4-D 12-08): run BEFORE a new capture launch after a bus lock / crash.
++# Reads only, sends nothing, starts nothing, kills nothing.
++# usage: recover_check_v3r4.sh <old_pid_file|-> <opencr_port> <launch_file> [launch_file...]
++#  1) the old PID recorded in <old_pid_file> must be gone (/proc/<pid>); no name search, nothing is killed.
++#     The file must hold exactly one decimal PID ("-" = no previous process recorded, said explicitly).
++#  2) nobody may hold <opencr_port>: fuser when installed, else /proc/*/fd (Lv3 S1: Pi may lack psmisc).
++#     "nobody found" and "could not check" are different: a fuser error (exit >1 or any stderr except the
++#     no-match case) or a /proc scan error refuses. Unreadable /proc/<pid>/fd of OTHER users is a visibility limit
++#     (counted and printed, not an error: needs root).
++#  3) every given launch file must exist and be readable, and must not contain "respawn". Pass the launch files
++#     that are actually started (the wrapper launch AND every included launch file).
++# exit 0 = all pass (prints PASS), 1 = refused (prints each reason), 2 = usage error. Each line: ok|REFUSE|LIMIT.
++FAIL=0; say(){ echo "$1"; }
++if [ $# -lt 3 ]; then say "REFUSE usage: $0 <old_pid_file|-> <opencr_port> <launch_file>..."; say REFUSED; exit 2; fi
++PIDF=$1; PORT=$2; shift 2
++# 1) old PID
++if [ "$PIDF" = "-" ]; then
++  say "ok old PID: none recorded (explicit -)"
++elif [ ! -f "$PIDF" ] || [ ! -r "$PIDF" ]; then
++  say "REFUSE pid file missing/unreadable: $PIDF"; FAIL=1
++else
++  P=$(tr -d ' \t\r\n' < "$PIDF")
++  if ! [[ "$P" =~ ^[1-9][0-9]{0,9}$ ]]; then say "REFUSE pid file content is not one PID: '$(head -c 40 "$PIDF")'"; FAIL=1
++  elif [ -e "/proc/$P" ]; then say "REFUSE old PID $P still alive"; FAIL=1
++  else say "ok old PID $P gone"; fi
+ fi
+-REAL=$(readlink -f "$PORT" 2>/dev/null)
+-if [ -z "$REAL" ] || [ ! -e "$REAL" ]; then say "REFUSE port $PORT not found"; FAIL=1
++# 2) port holders
++REAL=$(readlink -f -- "$PORT" 2>/dev/null)
++if [ -z "$REAL" ] || [ ! -c "$REAL" ]; then
++  say "REFUSE port $PORT not found as a character device"; FAIL=1
+ else
+   if [ -z "$P3_NO_FUSER" ] && command -v fuser >/dev/null 2>&1; then
+-    H=$(fuser "$REAL" 2>/dev/null | tr -s ' '); M=fuser
++    M=fuser; ERRF=$(mktemp); H=$(LC_ALL=C fuser "$REAL" 2>"$ERRF"); RC=$?
++    # fuser prints the file name (and access letters) on stderr; with no holder it exits 1 and prints nothing.
++    E=$(sed -e "s#^$REAL:##" -e 's/[[:space:]]//g' "$ERRF" | tr -d 'cefFrm'); rm -f "$ERRF"
++    if [ $RC -gt 1 ] || [ -n "$E" ]; then say "REFUSE port check failed (fuser rc=$RC, stderr '$E'): cannot tell"; FAIL=1; H=; CHECK_FAIL=1; fi
++    LIM="fuser sees only fds this user may read"
+   else
+     M=/proc
+-    H=$(python3 - "$REAL" <<'PY'
+-import os, sys
+-t = sys.argv[1]; out = []
+-for pid in filter(str.isdigit, os.listdir('/proc')):
++    OUT=$(python3 - "$REAL" <<'PY'
++import errno, os, sys
++dev = os.stat(sys.argv[1]).st_rdev; held, invisible, errs = [], 0, []
++try:
++    pids = [p for p in os.listdir('/proc') if p.isdigit()]
++except OSError as e:
++    print('ERR listdir /proc %s' % e); sys.exit(0)
++for pid in pids:
+     try:
+-        if any(os.path.realpath('/proc/%s/fd/%s' % (pid, fd)) == t for fd in os.listdir('/proc/%s/fd' % pid)):
+-            out.append(pid)
+-    except OSError:
++        fds = os.listdir('/proc/%s/fd' % pid)
++    except OSError as e:
++        if e.errno in (errno.EACCES, errno.EPERM): invisible += 1
++        elif e.errno not in (errno.ENOENT, errno.ESRCH): errs.append('%s:%s' % (pid, e.errno))
+         continue
+-print(' '.join(out))
++    for fd in fds:
++        try:
++            st = os.stat('/proc/%s/fd/%s' % (pid, fd))
++        except OSError as e:
++            if e.errno in (errno.EACCES, errno.EPERM): invisible += 1
++            elif e.errno != errno.ENOENT: errs.append('%s/%s:%s' % (pid, fd, e.errno))
++            continue
++        if os.major(st.st_rdev) == os.major(dev) and st.st_rdev == dev and (st.st_mode & 0o170000) == 0o020000:
++            held.append(pid); break
++print('HELD %s' % ' '.join(held)); print('INVISIBLE %d' % invisible); print('ERRORS %s' % ' '.join(errs))
+ PY
+-)
++); RC=$?
++    H=$(echo "$OUT" | sed -n 's/^HELD //p'); INV=$(echo "$OUT" | sed -n 's/^INVISIBLE //p'); ER=$(echo "$OUT" | sed -n 's/^ERRORS //p')
++    if [ $RC -ne 0 ] || echo "$OUT" | grep -q '^ERR ' || [ -n "$(echo $ER)" ] || [ -z "$INV" ]; then
++      say "REFUSE port check failed (/proc scan rc=$RC: $(echo "$OUT" | grep -E '^ERR|^ERRORS' | head -2 | tr '\n' ' ')): cannot tell"; FAIL=1; H=; CHECK_FAIL=1
++    fi
++    LIM="unreadable /proc/<pid>/fd: ${INV:-?} (other users, needs root)"
+   fi
+-  if [ -n "$(echo $H)" ]; then say "REFUSE port $REAL held by PID(s):$H (method $M)"; FAIL=1; else say "ok port $REAL free (method $M; other users' fds unreadable without root)"; fi
++  if [ -n "$(echo $H)" ]; then say "REFUSE port $REAL held by PID(s): $(echo $H) (method $M)"; FAIL=1
++  elif [ -z "$CHECK_FAIL" ]; then say "ok port $REAL: no holder found (method $M)"; say "LIMIT $LIM"; fi
+ fi
++# 3) launch files: exist, readable, no respawn
+ for L in "$@"; do
+-  if grep -n "respawn" "$L" >/dev/null 2>&1; then say "REFUSE respawn found in $L: $(grep -n respawn "$L" | head -1)"; FAIL=1; else say "ok no respawn in $L"; fi
++  if [ ! -f "$L" ] || [ ! -r "$L" ]; then say "REFUSE launch file missing/unreadable: $L"; FAIL=1; continue; fi
++  G=$(grep -n "respawn" -- "$L"); RC=$?
++  if [ $RC -eq 0 ]; then say "REFUSE respawn found in $L: $(echo "$G" | head -1)"; FAIL=1
++  elif [ $RC -eq 1 ]; then say "ok no respawn in $L"
++  else say "REFUSE respawn check failed on $L (grep rc=$RC)"; FAIL=1; fi
+ done
+ [ $FAIL = 0 ] && say PASS || say REFUSED
+ exit $FAIL

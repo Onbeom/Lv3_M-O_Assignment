@@ -1,0 +1,236 @@
+--- r4_review1_snapshot/fake_opencr_pty_r4.py	2026-12-08 09:41:26.975574650 +0900
++++ test/fake_opencr_pty_r4.py	2026-12-08 12:57:39.305632270 +0900
+@@ -32,6 +32,18 @@
+   start with millis - 3000 (late reply to a dead process).
+ - P3_BLOCK_AT_START_MS=N: the loop is blocked for N ms at start (old process wrote 59 just before dying).
+ - P3_GOAL_OFFSET=j,ticks: servo goal of joint j (0-based) = present + ticks (unfinished goal).
++Codex R4 review (12-08) additions:
++- 220 is accepted on connection + trigger only (fw :835-840, no torque condition). Per-servo torque P3_TORQUE_MIX=
++  "1,1,0,1,1" (j1..j4, gripper): 199 = AND (fw get_torque); a 199 write sets every servo; only servos with torque on
++  move to a committed goal (present = goal), a torque-on servo with goal != present at start moves there at 20 ticks
++  per 20 ms loop step only with P3_SERVO_MOVE=ticks (default 0 = goal held, not reached) (event servo_moving).
++- P3_GRIPPER_GOAL_OFFSET=ticks: gripper servo goal = present + ticks at start.
++- P3_WHEEL_INIT_CM=v is now a straight goal [v, v] (was [v, 0]).
++- P3_MILLIS_START=N: millis at start (wrap test near 2**32). P3_MILLIS_WRAP_AFTER_PKT_MS=N: at the first packet, set
++  millis so that it wraps 2**32 -> 0 N ms later (puts the wrap inside P2/P3 whatever the launch time).
++- P3_STALE_SEQ=k: before answering the FIRST read, send k stale 4-byte millis replies 100 ms apart in fw time
++  (constant offset -3000 ms), i.e. an evenly spaced late sequence.
++- P3_LAT_JITTER_MS=j: each reply latency uniform in [lat-j, lat+j] (>= 0), seeded by P3_SEED.
+ usage: fake_opencr_pty_r4.py <link_path> <log.jsonl> <pose_raw_j1,j2,j3,j4> <seconds> [torque_on=1]"""
+ import json, math, os, select, struct, sys, time, tty
+ 
+@@ -105,16 +117,25 @@
+         st['connected'] = True; st['hb_t'] = t0 - float(os.environ['P3_HB_RECENT_MS']) / 1000.; hb_t = st['hb_t']
+     vcm = os.environ.get('P3_WHEEL_INIT_CM')
+     if vcm:
+-        st['goal'] = [float(vcm) / 100., 0.]; st['v'] = [float(vcm) / 100., float(vcm) / 100.]
++        st['goal'] = [float(vcm) / 100., float(vcm) / 100.]; st['v'] = [float(vcm) / 100., float(vcm) / 100.]
+         T[150:154] = struct.pack('<i', int(float(vcm)))
+     go = os.environ.get('P3_GOAL_OFFSET')
+     if go:
+         j, off = [int(x) for x in go.split(',')]
+         servo['goal'][j] += off; T[200 + 4 * j:204 + 4 * j] = struct.pack('<i', servo['goal'][j])
++    ggo = os.environ.get('P3_GRIPPER_GOAL_OFFSET')
++    if ggo:
++        servo['goal'][4] += int(ggo); T[216:220] = struct.pack('<i', servo['goal'][4])
++    tmix = os.environ.get('P3_TORQUE_MIX')
++    servo['torque'] = [int(x) for x in tmix.split(',')] if tmix else [torque0] * 5
++    T[199] = int(all(servo['torque']))
+     V_UNIT = 0.229 * 2 * math.pi * 0.033 / 60.   # m/s per 0.229 rpm unit (XL430, r 33 mm)
+     SEP = 0.287
+-    T[10:14] = struct.pack('<I', 100000)   # millis offset (fw has been up a while)
+-    millis0 = 100000
++    millis0 = int(os.environ.get('P3_MILLIS_START', '100000')) & 0xFFFFFFFF   # fw has been up a while
++    T[10:14] = struct.pack('<I', millis0)
++    import random; rng_j = random.Random(int(os.environ.get('P3_SEED', '1')))
++    jit = float(os.environ.get('P3_LAT_JITTER_MS', '0')) / 1000.
++    mv_rate = int(os.environ.get('P3_SERVO_MOVE', '0'))   # ticks per 20 ms toward an unfinished goal (0 = held/stuck)
+ 
+     def set_goal(lin, ang, reason, now):
+         new = [lin - ang * SEP / 2, lin + ang * SEP / 2]
+@@ -153,6 +174,14 @@
+             st['v'][k] += (st['goal'][k] - st['v'][k]) * a
+             if abs(st['v'][k]) < 1e-4 and st['goal'][k] == 0:
+                 st['v'][k] = 0.
++        for k in range(5):
++            pa = 224 + 4 * k if k < 4 else 240
++            pr = struct.unpack('<i', T[pa:pa + 4])[0]
++            if mv_rate and servo['torque'][k] and pr != servo['goal'][k]:
++                step = max(-mv_rate, min(mv_rate, servo['goal'][k] - pr)); T[pa:pa + 4] = struct.pack('<i', pr + step)
++                if not st.get('mv%d' % k):
++                    st['mv%d' % k] = 1
++                    log.write(json.dumps(dict(event='servo_moving', t=round(now, 3), servo=k, present=pr, goal=servo['goal'][k])) + '\n'); log.flush()
+         T[128:132] = struct.pack('<i', int(round(st['v'][0] / V_UNIT)))
+         T[132:136] = struct.pack('<i', int(round(st['v'][1] / V_UNIT)))
+ 
+@@ -169,8 +198,9 @@
+     rb_mismatch_n = [0]; rx_drop = [0]; wx_drop = [0]
+ 
+     def reply(params=b'', err=0):
+-        if lat:
+-            time.sleep(lat)
++        d = max(0., lat + (rng_j.uniform(-jit, jit) if jit else 0.))
++        if d:
++            time.sleep(d)
+         body = bytes([200]) + struct.pack('<H', len(params) + 4) + bytes([0x55, err]) + params
+         pkt = b'\xff\xff\xfd\x00' + stuff(body)
+         os.write(m, pkt + struct.pack('<H', crc(pkt)))
+@@ -195,6 +225,12 @@
+             if crc(raw[:-2]) != struct.unpack('<H', raw[-2:])[0]:
+                 log.write(json.dumps(dict(event='crc_error')) + '\n'); continue
+             dev, inst = raw[4], raw[7]
++            wrap_n = os.environ.get('P3_MILLIS_WRAP_AFTER_PKT_MS')
++            if wrap_n and not st.get('wrap_set'):
++                st['wrap_set'] = 1; nowp = time.time()
++                millis0 = (2 ** 32 - int(wrap_n) - int((nowp - t0) * 1000)) & 0xFFFFFFFF
++                log.write(json.dumps(dict(event='millis_wrap_planned', t=round(nowp, 3), in_ms=int(wrap_n))) + '\n'); log.flush()
++                T[10:14] = struct.pack('<I', (millis0 + int((nowp - t0) * 1000)) & 0xFFFFFFFF)   # table now, not at the next step
+             if st['ka']:
+                 st['ka'] = False
+                 log.write(json.dumps(dict(event='old_process_stopped', t=round(time.time(), 3), last_hb=T[19],
+@@ -223,6 +259,11 @@
+                     continue
+                 sec = int(now); reads[sec] = reads.get(sec, 0) + 1
+                 a, n = struct.unpack('<HH', p[:4])
++                sq = int(os.environ.get('P3_STALE_SEQ', '0'))
++                if sq and rx_drop[0] == 1:
++                    for q in range(sq):
++                        log.write(json.dumps(dict(event='stale_reply_injected', n=q, addr=10, len=4, seq=True, t=round(now, 3))) + '\n'); log.flush()
++                        reply(struct.pack('<I', (millis0 - 3000 + 100 * q) & 0xFFFFFFFF))
+                 if stale_n and rx_drop[0] == stale_n:
+                     log.write(json.dumps(dict(event='stale_reply_injected', n=rx_drop[0], addr=a, len=n, t=round(now, 3))) + '\n'); log.flush()
+                     reply(bytes(old_T[a:a + n]))
+@@ -233,6 +274,8 @@
+                 wdrop = os.environ.get('P3_WX_DROP_AFTER') and wx_drop[0] == int(os.environ['P3_WX_DROP_AFTER']) + 1
+                 log.write(json.dumps(dict(t=round(now, 3), addr=a, data=list(d))) + '\n'); log.flush()
+                 T[a:a + len(d)] = d          # registration order = address order here; triggers handled below
++                if a <= 199 < a + len(d):    # fw set_torque: every servo
++                    servo['torque'] = [int(T[199] != 0)] * 5
+                 rng = range(a, a + len(d))
+                 if 19 in rng:
+                     st['last_step'] = 0; fw_step(now)   # the loop sees the new heartbeat value on its next pass
+@@ -242,15 +285,20 @@
+                     set_goal(lin, ang, 'cmd_vel_write(connected=%d)' % connected, now)
+                 i32 = lambda x: struct.unpack('<i', bytes(T[x:x + 4]))[0]
+                 if 220 in rng and T[220] == 1:
+-                    ok = connected and T[199] == 1
++                    ok = connected   # fw :835-840: connection + trigger (no torque condition)
+                     log.write(json.dumps(dict(event='commit_joints', accepted=ok, single_packet=a == 200 and len(d) == 21,
+-                                              goals=[i32(200 + 4 * k) for k in range(4)])) + '\n')
++                                              goals=[i32(200 + 4 * k) for k in range(4)], torque=servo['torque'][:4])) + '\n')
+                     if ok:
+-                        servo['goal'][:4] = [i32(200 + 4 * k) for k in range(4)]; T[224:240] = T[200:216]
++                        servo['goal'][:4] = [i32(200 + 4 * k) for k in range(4)]
++                        for k in range(4):
++                            if servo['torque'][k]:
++                                T[224 + 4 * k:228 + 4 * k] = T[200 + 4 * k:204 + 4 * k]
+                     T[220] = 0
+                 if 221 in rng and T[221] == 1:
+                     if connected:
+-                        servo['goal'][4] = i32(216); T[240:244] = T[216:220]
++                        servo['goal'][4] = i32(216)
++                        if servo['torque'][4]:
++                            T[240:244] = T[216:220]
+                     log.write(json.dumps(dict(event='commit_gripper', accepted=connected, goal=i32(216))) + '\n'); T[221] = 0
+                 if a == 59 and d and d[0] == 1:   # real fw: callback calibrationGyro blocks (<=5000 ms), THEN status (slave.cpp:608-626)
+                     cal = float(os.environ.get('P3_IMU_CAL_MS', '0')) / 1000.
+--- r4_review1_snapshot/summarize_r4.py	2026-12-08 09:41:34.925600743 +0900
++++ test/summarize_r4.py	2026-12-08 10:30:12.373860499 +0900
+@@ -10,8 +10,8 @@
+ goals = ev('wheel_goal'); disc = ev('disconnected')
+ pk = [x for x in L if 't' in x and ('addr' in x or x.get('event') in ('ping',))]
+ t_first_pkt = first(pk)
+-def moving_after(t):
+-    """seconds after t during which the wheel goal was non-zero (from the start goal and wheel_goal events)."""
++def goal_nonzero_after(t):
++    """seconds after t during which the fake WHEEL GOAL was non-zero (not a wheel speed / braking time) (from the start goal and wheel_goal events)."""
+     start = [x for x in L if x.get('event') == 'start'][0]
+     g_nonzero = bool(goals and goals[0]['reason'] == 'disconnected_motor_step')   # the first change zeroes a start goal
+     t_prev, total = t, 0.
+@@ -23,6 +23,10 @@
+         t_prev = x['t']; g_nonzero = any(abs(v) > 0 for v in x['goal'])
+     return round(total, 3), g_nonzero
+ lines = [l.rstrip() for l in open(o + '/launch.log')]
++import re
++def ros_t(l):
++    m_ = re.search(r'\] \[(\d{9,}\.\d+)\]', l)
++    return float(m_.group(1)) if m_ else None
+ r = dict(
+     case=o,
+     t_first_packet=round(t_first_pkt - t_launch, 3) if t_first_pkt else None,
+@@ -31,14 +35,26 @@
+     t_disconnected=[round(x['t'] - t_launch, 3) for x in disc],
+     t_imu=[round(x['t'] - t_launch, 3) for x in imu], imu_wheel_goal=[x.get('wheel_goal') for x in imu],
+     wheel_goal_events=[(round(x['t'] - t_launch, 3), x['goal'], x['reason']) for x in goals],
+-    wheel_moving_s_after_first_packet=moving_after(t_first_pkt) if t_first_pkt else None,
++    wheel_goal_nonzero_s_after_first_packet=goal_nonzero_after(t_first_pkt) if t_first_pkt else None,
++    t_wheels_still_pass=[round(ros_t(l) - t_launch, 3) for l in lines if 'wheels still:' in l and ros_t(l)][:2],
+     commits=[(round(x.get('t', 0) - t_launch, 3) if 't' in x else None, x['accepted'], x['goals']) for x in ev('commit_joints')][:4],
++    commit_count=len(ev('commit_joints')), commits_all_accepted=all(x['accepted'] for x in ev('commit_joints')),
++    servo_moving=ev('servo_moving'),
+     arm_torque_writes=[x['data'][0] for x in w if x['addr'] == 199],
+     writes_before_first_hb=sorted({x['addr'] for x in w if not hb or x['t'] < hb[0]['t']}),
+     stale=ev('stale_reply_injected'), loop_blocked=[(x.get('why'), x.get('s')) for x in ev('loop_blocked')],
+     r4_lines=[l[l.find('P3_R4'):][:260] for l in lines if 'P3_R4' in l][:24],
+     fatal=[l[-260:] for l in lines if 'FATAL' in l or 'ERROR]' in l][:6],
+-    activated=any('System starting' in l for l in lines) or any('P3_R4 recovery checks passed' in l for l in lines),
++    # Codex R4-E (12-08): "R4 checks passed" is NOT activation. Activated = the plugin's last on_activate line
++    # ("System starting") AND the profile read-back verified AND the spawner reports every controller active AND no
++    # hardware activation failure / refusal line anywhere.
++    r4_passed=any('P3_R4 recovery checks passed' in l for l in lines),
++    profile_verified=any('verified=1' in l and 'P3_CAPTURE_V3 profile' in l for l in lines),
++    controllers_active=any('Configured and activated' in l for l in lines),
++    activation_failure_lines=[l[-200:] for l in lines if any(k in l for k in ('Failed to activate', 'Refuse activation', 'activation refused', 'initialisation FAILED'))][:4],
++    activated=None,
+     launch_exit=[l for l in lines if l.startswith('launch_exit')],
+     end=dict((k, L[-1].get(k)) for k in ('wheel_goal', 'connected', 'torque_joints', 'torque_wheels')))
++r['activated'] = (any('System starting' in l for l in lines) and r['profile_verified'] and r['controllers_active']
++                  and not r['activation_failure_lines'])
+ json.dump(r, open(o + '/summary.json', 'w'), indent=1); print(json.dumps(r, indent=1, ensure_ascii=False))
+--- r4_review1_snapshot/check_r4.py	2026-12-08 09:41:26.974574646 +0900
++++ test/check_r4.py	2026-12-08 10:30:12.373860499 +0900
+@@ -6,14 +6,18 @@
+ res = {}
+ def add(case, ok, why): res[case] = dict(pass_=bool(ok), why=why)
+ 
+-s = S('t8_cold'); add('T8 cold start', s['activated'] and not [l for l in s['fatal'] if 'P3' in l] and all(c[1] for c in s['commits']),
+-                     dict(activated=s['activated'], commits=[c[1] for c in s['commits']], t_first_hb=s['t_first_heartbeat']))
++def t8_ok(s):   # Codex R4-E: full activation + at least one commit, all accepted, no fatal line
++    return bool(s['activated'] and s['commit_count'] > 0 and s['commits_all_accepted'] and not s['fatal'])
++s = S('t8_cold'); add('T8 cold start', t8_ok(s),
++                     dict(activated=s['activated'], commit_count=s['commit_count'], all_accepted=s['commits_all_accepted'], t_first_hb=s['t_first_heartbeat']))
+ for name, case in (('T1 wheels moving at restart (v3r4)', 't1_wheels_restart'), ('T2 old order hazard (v3, must reproduce)', 't2_oldorder_v3')):
+     s = S(case); f = F(case); stop = [x for x in f if x.get('event') == 'old_process_stopped'][0]
+     hb = [x for x in f if x.get('addr') == 19 and 'event' not in x]; disc = [x for x in f if x.get('event') == 'disconnected']
+-    mv = s['wheel_moving_s_after_first_packet'][0]; limit = stop['last_hb_age_s'] + .5 + .04
++    # Codex R4 (12-08): remaining heartbeat time at the first new packet = .5 - age (+ one 40 ms margin); metric is the
++    # fake wheel GOAL non-zero time, not a braking time
++    mv = s['wheel_goal_nonzero_s_after_first_packet'][0]; limit = .5 - stop['last_hb_age_s'] + .04
+     hb_after_disc = bool(hb and disc and disc[0]['t'] < hb[0]['t'])
+-    w = dict(moving_s=mv, limit_s=round(limit, 3), imu_wheel_goal=s['imu_wheel_goal'], first_hb_after_disconnect=hb_after_disc, activated=s['activated'])
++    w = dict(goal_nonzero_s=mv, limit_s=round(limit, 3), last_hb_age_s=stop['last_hb_age_s'], t_wheels_still_pass=s.get('t_wheels_still_pass'), imu_wheel_goal=s['imu_wheel_goal'], first_hb_after_disconnect=hb_after_disc, activated=s['activated'])
+     if case.startswith('t1'):
+         add(name, s['activated'] and hb_after_disc and all(zero(g) for g in s['imu_wheel_goal']) and mv <= limit, w)
+     else:
+@@ -35,6 +39,20 @@
+ first_connected = bool(hb and con and con[0]['hb'] == hb[0]['data'][0])
+ add('T10b old v3: first heartbeat = old last value (collision reproduced)', hb and hb[0]['data'][0] == 0 and not first_connected, dict(first_hb=hb[0]['data'][0] if hb else None, first_connect_hb=con[0]['hb'] if con else None))
+ s = S('t10c_hb_same_v3r4'); add('T10c v3r4 same old value', s['activated'] and s['heartbeat_values'][:1] == [1], dict(first=s['heartbeat_values'][:3], activated=s['activated']))
+-t7 = [json.loads(x) for x in open('t7_results.jsonl')]; want = dict(live_pid=1, port_held_fuser=1, port_held_proc=1, respawn=1, clean=0, clean_proc=0)
++# Codex R4 review (12-08) new cases
++def refused_no_write(s):
++    return not s['activated'] and s['commit_count'] == 0 and not s['arm_torque_writes']
++s = S('t5b_torque_mixed'); add('T5b 199=0 (one servo off) with unfinished goal', refused_no_write(s) and any('199, AND' in l for l in s['fatal']),
++                               dict(activated=s['activated'], commits=s['commit_count'], heartbeats=s['heartbeat_writes'], fatal=[l[l.find('P3'):][:120] for l in s['fatal'] if 'P3' in l][:1]))
++s = S('t5c_gripper_goal'); add('T5c gripper goal 1000 ticks from present', refused_no_write(s) and any('gripper goal' in l for l in s['fatal']),
++                               dict(activated=s['activated'], commits=s['commit_count'], fatal=[l[l.find('P3'):][:120] for l in s['fatal'] if 'P3' in l][:1]))
++s = S('t11_preclaim_holder'); add('T11 fd opened before the claim', not s['activated'] and s['heartbeat_writes'] == 0 and any('P1b' in l for l in s['fatal']),
++                                  dict(activated=s['activated'], heartbeats=s['heartbeat_writes'], first_packet=s['t_first_packet'], fatal=[l[l.find('P3'):][:160] for l in s['fatal'] if 'P3' in l][:2]))
++s = S('t12_fail_after_r4'); add('T12 R4 passes, original activation refused -> NOT activated', s['r4_passed'] and not s['activated'] and not t8_ok(s),
++                                dict(r4_passed=s['r4_passed'], activated=s['activated'], fail=s['activation_failure_lines'][:1]))
++s = S('t13_millis_wrap'); add('T13 millis wraps 2**32 during P2/P3', t8_ok(s), dict(activated=s['activated'], r4=[l[:90] for l in s['r4_lines'] if 'P2' in l][:1]))
++s = S('t14_stale_seq3'); add('T14 three evenly spaced stale millis replies', not s['activated'] and s['heartbeat_writes'] == 0 and not s['writes_before_first_hb'],
++                             dict(activated=s['activated'], heartbeats=s['heartbeat_writes'], fatal=[l[l.find('P3'):][:160] for l in s['fatal'] if 'P3' in l][:2], r4=[l[:120] for l in s['r4_lines'] if 'P2' in l][:2]))
++t7 = [json.loads(x) for x in open('t7_results.jsonl')]; want = dict(live_pid=1, port_held_fuser=1, port_held_proc=1, respawn=1, clean=0, clean_proc=0, no_launch_arg=2, missing_launch=1, bad_pid=1, empty_pid=1, fuser_error=1, explicit_no_pid=0)
+ add('T7 P0 pre-launch check', {d['case']: d['rc'] for d in t7} == want, {d['case']: d['rc'] for d in t7})
+ print(json.dumps(dict(all_pass=all(v['pass_'] for v in res.values()), cases=res), indent=1, ensure_ascii=False))
