@@ -20,7 +20,7 @@ for n in tree.body:   # 모듈 상수(FOOT 등)
 
 
 def ns_with(names, **env):
-    g = dict(math=math, np=np, time=types.SimpleNamespace(monotonic=env.pop('monotonic', lambda: 0.0)), **CONST, **env)
+    g = dict(math=math, np=np, RUNLOG=[], time=types.SimpleNamespace(monotonic=env.pop('monotonic', lambda: 0.0)), **CONST, **env)
     for nm in names:
         exec(compile(ast.Module([NESTED[nm]], []), str(SRC), 'exec'), g)
     return g

@@ -58,6 +58,20 @@ cd ~/waffle-mpx-lyrical && P3_PI=pa23@pa23.local python3 lessons/13-react/demo_n
 stopped/hold/Abort가 한 번이라도 나면 그 자리에서 멈추고, 보고서를 Lv3에 보낸 뒤 판단을 받는다.
 `~/p3_demo_search/reports/SMOOTH_STOPPED.lock`은 Lv3 판단 뒤에 사람이 지운다.
 
+- **12-08 15시 판(Lv3 3회째 후속 승인 1·2·4, --bin 보류) — Pi 설치·SHA 확인 끝:**
+  - Pi SHA: `smooth_arm_move.py` 앞자리 `ceb97be0826e`, `search_spin.py` 앞자리 `210740da34ce`
+  - 바뀐 점:
+    - 펴기는 관절 하나씩 보내 멈칫이 줄어야 한다.
+    - 찾기는 계속 돌다가 보이면 멈춰 확인한다(10장 중 5장).
+    - 회전 누적 결함을 고쳤다. 멈추면 걸린 점을 출력한다.
+    - 집기 전에 .42 m에서 한 번 더 잰다.
+    - 대화는 Y/n 없이 바로 실행한다(Ctrl+C로 정지).
+  - **수거함(--bin)은 아직 보류다.** 대화에서 "수거함에 놔"라고 하면 Pi가 종료 7로 거부한다.
+  - 순서:
+    1. (a) Pi: `bash ~/p3_capture_runtime_v13l/unfold_only.sh` → 끝 `요약:` 줄과 멈칫이 남았는지(눈) 알려 준다. 보고서의 `block_read`·`commits`는 Claude가 가져와 본다.
+    2. (b) Pi: `bash ~/p3_demo_search/start_pick_demo.sh`
+    3. (c)(d) PC: `cd ~/waffle-mpx-lyrical && python3 lessons/13-react/demo_nav_pick_test_20261207/llm_pick_item_test.py` → "왼쪽으로 360도 돌아", "세워진 콜라 집어"
+  - 좌우로 빗나가면 몇 cm인지 알려 준다. Claude가 `~/p3_demo_search/grasp_calib.json`에 `{"dy": ...}`를 쓴다(+는 왼쪽).
 - **12-08 (a) 1회째 정지 뒤 재실행 순서(Lv3 조건부 승인):**
   1. PC: `bash ~/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/install_to_pi.sh` (주소가 바뀌었으면 앞에 `P3_PI=pa23@<IP>`)
   2. Pi: `sha256sum ~/p3_demo_search/smooth_arm_move.py` → 앞자리 `153c8a73c5e7`인지 확인

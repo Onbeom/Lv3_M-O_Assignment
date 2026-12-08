@@ -266,6 +266,8 @@ def main():
                 key = (k, -c.get('dist', 9))
                 if best is None or key > best[0]:
                     best = (key, hits)
+        RUNLOG.append(dict(confirm=kind, same_spot=best[0][0] if best else 0, frames=len(fr), need=a.confirm_need,
+                           near=None if near is None else [round(near[0], 3), round(near[1], 3)], grip_zone=allow_grip_zone))
         if best is None or best[0][0] < a.confirm_need:
             return None, f'10장 중 같은 자리 {best[0][0] if best else 0}장(필요 {a.confirm_need})', fr
         res = [dict(ok=True, candidates=[h], cam_xy=f['cam_xy']) for h, f in zip(best[1], fr) if h is not None]
@@ -844,6 +846,8 @@ def main():
         else:
             print('센서 없음 — 촬영 launch가 떠 있는지 확인'); return 2
         arm0 = arm()
+        if a.bin:
+            print('--bin(수거함 운반·넣기)은 Lv3 보류(B1 운반 높이·라이다, B2 운영자 확인, B3 운반 조건 반영 전) → 실행 안 함'); return 7
         if a.turn is not None:
             got = rotate(a.turn)
             print(f'회전 끝: {got:.1f}° (명령 {a.turn:+.0f}°)'); return 0
