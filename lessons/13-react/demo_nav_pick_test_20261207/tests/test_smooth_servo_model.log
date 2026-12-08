@@ -1,0 +1,7 @@
+PASS run2 replay, old one-shot goal (lead 5000) | hold current [0, 100, -917, 48] mA > 900 | 0.6s commits 2 | peak mA [0, 100, 917, 48] | throttled 0 | bias [] | err [-876, 1178, -332, -970]
+PASS run2 start, lead 60 (new default) | reached  | 20.8s commits 282 | peak mA [0, 100, 597, 48] | throttled 0 | bias [3, 3] | err [-4, 0, 0, -8]
+PASS run2 start, lead 60, overlap | reached  | 17.7s commits 280 | peak mA [0, 100, 597, 48] | throttled 0 | bias [] | err [-4, 0, 0, -8]
+PASS j3 stuck 2.5 s then moves (v13m-like stiction) | reached  | 23.3s commits 282 | peak mA [0, 100, 619, 48] | throttled 0 | bias [3, 3] | err [-4, 0, 0, -8]
+PASS j3 stuck forever -> stall hold | hold joint3 stalled -168 ticks from target 3.0s (goal 3473, current -619 mA) | 3.0s commits 2 | peak mA [0, 100, 619, 48] | throttled 0 | bias [] | err [-876, 1178, -355, -970]
+PASS slower zone 20 tick/s | reached  | 22.5s commits 281 | peak mA [0, 100, 611, 48] | throttled 0 | bias [3, 3] | err [-4, 0, 0, -8]
+FAILS 0

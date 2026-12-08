@@ -1,0 +1,88 @@
+{
+ "status": "stopped",
+ "error": "Hold('current [0, 0, -1323, 51] mA > 900.0')",
+ "to": "front",
+ "vel": 12,
+ "acc": 4,
+ "mode": "sequential",
+ "battery_v_opencr": [
+  {
+   "t": 74.181,
+   "kind": "battery",
+   "volt": 12.06,
+   "raw": 1206
+  }
+ ],
+ "drive_mode": "joints 1-4 velocity_based",
+ "events": [
+  {
+   "t": 74.181,
+   "kind": "battery",
+   "volt": 12.06,
+   "raw": 1206
+  },
+  {
+   "t": 74.602,
+   "kind": "start",
+   "present": [
+    3417,
+    708,
+    3533,
+    2510
+   ],
+   "held_goal": [
+    3417,
+    708,
+    3534,
+    2510
+   ],
+   "target": [
+    2541,
+    1886,
+    3178,
+    1540
+   ],
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     2541
+    ]
+   ]
+  },
+  {
+   "t": 75.92,
+   "kind": "phase",
+   "n": 1,
+   "joint": 3,
+   "frm": 3533,
+   "to": 3365
+  },
+  {
+   "t": 77.045,
+   "kind": "held_at_present",
+   "reason": "current [0, 0, -1323, 51] mA > 900.0",
+   "present": [
+    3417,
+    710,
+    3486,
+    2506
+   ]
+  }
+ ]
+}

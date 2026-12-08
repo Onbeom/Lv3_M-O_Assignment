@@ -31,7 +31,7 @@ class Bus:
         if a in R.GOAL: return s.mailout[R.GOAL.index(a)]
         if a in R.ACC: return s.acc_r
         if a in R.VEL: return s.vel
-        if a == 15: return 1 if s.reg[19] else 0
+        if a == 15: return 1 if time.monotonic() - getattr(s, 'hbt', -9) < .5 else 0
         return s.reg.get(a, 0)
     def write(s, a, n, v):
         s.adv()
@@ -42,7 +42,7 @@ class Bus:
         elif a in R.ACC: s.atmp = v
         elif a == 304: s.vel = s.vtmp
         elif a == 328: s.acc_r = s.atmp
-        elif a == 19: s.reg[19] = v
+        elif a == 19: s.reg[19] = v; s.hbt = time.monotonic()
 off = [.7563,.0245,.6243,.0276]
 TODAY = [3411,709,3497,2553,2022]
 cases = [

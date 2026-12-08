@@ -21,7 +21,11 @@ Lv3 DEMO-FRONT-SMOOTH-01 조건(12-08):
      이동 중 0.5 s마다 읽어 < 11.5 V면 hold. 이동 중 범위 밖 값은 기록하고 계속.
   12-08 실물 1회째 수정: 순차에서 관절이 처짐으로 13~30 tick 모자라게 멈추면(0.3 s 정체) 그 관절 목표에
      모자란 만큼(≤30 tick) 더 주고 바로 다음 관절로 간다(전에는 ≤12를 끝없이 기다리다 42 s 뒤 시간 초과).
-     단계별 시간 제한 = 사다리꼴 시간×2+3 s.
+     단계별 시간 제한 = 사다리꼴 시간×3+6 s.
+  12-08 실물 2회째 수정(j3 깊은 접힘에서 목표를 168 tick 앞에 한 번에 줘서 서보 내부 목표만 앞서 가고 관절이 못 따라가
+     위치 오차→전류 1323 mA hold): 목표를 현재 위치에서 최대 --lead(기본 60) tick 앞에만 두고, 관절이 움직이는 대로
+     10 tick 이상 앞당길 때마다 다시 커밋(경유점 정지 없음). 그 관절 전류가 --soft-ma(기본 700) 넘으면 앞당기지 않음.
+     고착 판정은 3.0 s(v13m 깊은 접힘에서 3 s 단위로 풀린 기록).
   S4 stopped가 나면 reports/SMOOTH_STOPPED.lock을 만들고, 이 파일이 있으면 실행 거부(재시도 금지, Lv3 판단 뒤 사람이 지움).
      수동 대체는 보관본 unfold_only_v13m.sh만.
   첫 실물 vel 12·acc 4. --mode overlap(75%)은 F 경로 FCL 통과 때만, 아니면 sequential(앞 관절 ≤12 tick 도착 즉시 다음, dwell 0).
@@ -142,6 +146,8 @@ STOP_LOCK = DEMO / 'reports' / 'SMOOTH_STOPPED.lock'
 END_TOL = 12
 SAG_MAX = 30                 # 처짐으로 볼 최대 모자람(그 이상 정체는 고착 hold)
 SETTLE_S = .3                # 이 시간 동안 2 tick 미만 변화면 '멈춤'
+STALL_S = 3.0                # 목표까지 30 tick 넘게 남았는데 이 시간 동안 2 tick 미만 변화 → 고착 hold
+ROLL_STEP = 10               # 앞선 목표를 이만큼 이상 앞당길 때만 다시 커밋
 V_MIN_START, V_MIN_RUN = 12.0, 11.5
 V_PLAUSIBLE = (9.0, 13.0)    # 3S 배터리(Lv3 12-08)
 BATTERY_ADDR = 42            # OpenCR 제어표 battery_voltage {42,4}, 0.01 V (opencr_control_table.hpp)
@@ -158,7 +164,7 @@ def drive_mode_ok():
     return (not bad), (f'관절 {bad} 속도 기반 근거 없음' if bad else 'joints 1-4 velocity_based')
 
 
-def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential'):
+def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential', lead=60, soft_ma=700.):
     if arm.bus.read(14, 1) != 0:
         raise R.Fault('firmware debug_mode on')
     if arm.bus.read(16, 1) != 1:
@@ -187,7 +193,7 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential'):
     goal = list(g[:4])
     k = 0; started = {}
     total = sum(abs(t - p[j]) for j, t in ph)
-    deadline = time.monotonic() + total / speed * 2.0 + 6.0
+    deadline = time.monotonic() + total / speed * 3.0 + 15.0
     a_t = acc * ACC_TICKS_PER_S2
     vmin = [None]; next_v = [0.0]
 
@@ -195,28 +201,51 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential'):
         d = abs(d)
         return 2 * math.sqrt(d / a_t) if d <= speed * speed / a_t else d / speed + speed / a_t
 
+    def lead_goal(pos, t):
+        d = t - pos
+        return t if abs(d) <= lead else pos + (lead if d > 0 else -lead)
+
+    rolls = [0]
+
     def start_phase(i, now_p):
         j, t = ph[i]
-        goal[j] = t; arm.commit(goal)
+        goal[j] = lead_goal(now_p[j], t); arm.commit(goal)
         now = time.monotonic()
         for q in started.values():          # 같은 관절의 앞 단계는 새 목표로 대체됨 → 감시에서 뺌
             if q['j'] == j:
                 q['sup'] = True
         started[i] = dict(j=j, t=t, s=now_p[j], last=now_p[j], last_t=now, prev=(now_p[j], now),
-                          lim=round(phase_time(t - now_p[j]) * 2 + 3.0, 1))
+                          lim=round(phase_time(t - now_p[j]) * 3 + 6.0, 1), final_sent=goal[j] == t, throttled=False)
         started[i]['until'] = now + started[i]['lim']
-        log('phase', n=i + 1, joint=j + 1, frm=now_p[j], to=t)
+        log('phase', n=i + 1, joint=j + 1, frm=now_p[j], to=t, first_goal=goal[j])
+
+    def roll(s, now_p, ma):
+        """앞선 목표를 현재 위치 기준으로 앞당김(전류 soft 넘으면 보류)."""
+        j = s['j']
+        if abs(ma[j]) > soft_ma:
+            if not s['throttled']:
+                log('lead_throttled', joint=j + 1, present=now_p[j], goal=goal[j], current_ma=ma[:4])
+            s['throttled'] = True
+            return
+        s['throttled'] = False
+        new = lead_goal(now_p[j], s['t'])
+        if (new - goal[j]) * (s['t'] - s['s']) <= 0:          # 뒤로는 안 감
+            return
+        if abs(new - goal[j]) >= ROLL_STEP or new == s['t']:
+            goal[j] = new; arm.commit(goal); rolls[0] += 1
+            s['final_sent'] = new == s['t']
 
     imax = [0] * 4
 
     def sag_bias(i, now_p, ma):
         s = started[i]; j = s['j']; rem = s['t'] - now_p[j]
-        goal[j] = s['t'] + max(-SAG_MAX, min(SAG_MAX, rem)); arm.commit(goal)
+        goal[j] = s['t'] + max(-SAG_MAX, min(SAG_MAX, rem)); arm.commit(goal); s['final_sent'] = True
         log('phase_sag_bias', n=i + 1, joint=j + 1, present=now_p[j], target=s['t'], short=rem, goal=goal[j], current_ma=ma[:4])
 
     def hold(reason):
         try:
-            cur = arm.present()[:4]; arm.commit(cur); log('held_at_present', reason=reason, present=cur)
+            cur = arm.present()[:4]; arm.commit(cur)
+            log('held_at_present', reason=reason, present=cur, goal_before=list(goal), peak_current_ma=list(imax), lead_commits=rolls[0])
         except R.CommFault:
             raise
         except Exception as e:  # noqa: BLE001
@@ -251,8 +280,10 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential'):
                     s['prev'] = (p[j], now)
                 if abs(p[j] - s['last']) >= 2:
                     s['last'], s['last_t'] = p[j], now
-                elif abs(rem) > 30 and now - s['last_t'] > 1.5:
-                    hold(f'joint{j + 1} stalled {rem} ticks from target (current {ma[j]} mA)')
+                elif abs(rem) > 30 and now - s['last_t'] > STALL_S:
+                    hold(f'joint{j + 1} stalled {rem} ticks from target {STALL_S}s (goal {goal[j]}, current {ma[j]} mA)')
+                if not s['final_sent']:
+                    roll(s, p, ma)
             if k + 1 < len(ph):
                 s = started[k]; span = s['t'] - s['s']; rem = s['t'] - p[s['j']]
                 done = (p[s['j']] - s['s']) / span if span else 1.0
@@ -261,7 +292,7 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential'):
                     go = done >= .75 or abs(rem) <= 40
                 else:
                     go = abs(rem) <= END_TOL
-                    if not go and abs(rem) <= SAG_MAX and settled:      # 처짐으로 멈춤: 모자란 만큼 더 주고 바로 다음
+                    if not go and abs(rem) <= SAG_MAX and settled and s['final_sent']:      # 처짐으로 멈춤: 모자란 만큼 더 주고 바로 다음
                         sag_bias(k, p, ma); go = True
                 if go:
                     k += 1; start_phase(k, p)
@@ -284,7 +315,7 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential'):
         err = [t - x for t, x in zip(target, p[:4])]
         if any(abs(e) > END_TOL for e in err):          # S1: 막혀 모자란 채 '도착' 처리 금지
             hold(f'end error {err} ticks > {END_TOL} after one sag correction')
-        log('done', present=p[:4], err=[t - x for t, x in zip(target, p[:4])], battery_min_v=vmin[0], peak_current_ma=imax,
+        log('done', present=p[:4], err=[t - x for t, x in zip(target, p[:4])], battery_min_v=vmin[0], peak_current_ma=imax, lead_commits=rolls[0],
             logical=[round(to_logical(t, o), 4) for t, o in zip(p[:4], off)], current_ma=[round(x * MA_PER_UNIT) for x in arm.currents()])
         return p
     except KeyboardInterrupt:
@@ -299,8 +330,12 @@ def main(argv=None):
                     help='sequential: 앞 관절 ≤12 tick 도착 즉시 다음(dwell 0). overlap: 75%%에서 다음(F 경로 FCL 통과 때만)')
     ap.add_argument('--acc', type=int, default=4, help='서보 프로파일 가속(214.6 rev/min² 단위; v13m은 3)')
     ap.add_argument('--current-limit-ma', type=float, default=900.)
+    ap.add_argument('--lead', type=int, default=60, help='목표를 현재 위치에서 최대 이만큼(tick) 앞에만 둠(30..80)')
+    ap.add_argument('--soft-ma', type=float, default=700., help='이 전류를 넘으면 앞선 목표를 앞당기지 않음')
     ap.add_argument('--device', default='/dev/opencr')
     a = ap.parse_args(argv)
+    if not (30 <= a.lead <= 80 and 300 <= a.soft_ma < a.current_limit_ma <= 900):
+        raise SystemExit('lead 30..80, 300 ≤ soft-ma < current-limit-ma ≤ 900 만 허용')
     if not (4 <= a.vel <= 16 and 2 <= a.acc <= 6):
         raise SystemExit('vel 4..16, acc 2..6 만 허용')
     if STOP_LOCK.exists():
@@ -333,7 +368,7 @@ def main(argv=None):
         exclusive(port, True); locked = True
         RCM.READ[BATTERY_ADDR] = 4          # 이 프로세스 안에서만 읽기 허용 추가(v13m 파일은 그대로)
         bus = RCM.Bus(port, sdk.PacketHandler(2.0))
-        run(Arm(bus, RCM, log), RCM, off, TARGETS[a.to], a.vel, a.acc, a.current_limit_ma, log, a.mode)
+        run(Arm(bus, RCM, log), RCM, off, TARGETS[a.to], a.vel, a.acc, a.current_limit_ma, log, a.mode, a.lead, a.soft_ma)
         status = 'reached'
     except Refused as e:
         err = repr(e); status = 'refused'
@@ -355,8 +390,11 @@ def main(argv=None):
     bat = next((e for e in events if e['kind'] == 'battery'), {})
     bias = [(e['joint'], e['short'], max(e['current_ma'])) for e in events if e['kind'] == 'phase_sag_bias']
     done = next((e for e in events if e['kind'] == 'done'), {})
+    held = next((e for e in events if e['kind'] == 'held_at_present'), {})
     print('요약:', json.dumps(dict(battery_raw=bat.get('raw'), battery_v=bat.get('volt'), battery_min_v=done.get('battery_min_v'),
-                                 sag_bias_joint_short_maxmA=bias, peak_current_ma=done.get('peak_current_ma'), end_err=done.get('err')),
+                                 sag_bias_joint_short_maxmA=bias, peak_current_ma=done.get('peak_current_ma') or held.get('peak_current_ma'),
+                                 lead_commits=done.get('lead_commits', held.get('lead_commits')),
+                                 throttled=sum(e['kind'] == 'lead_throttled' for e in events), end_err=done.get('err')),
                             ensure_ascii=False))
     print(json.dumps(dict(status=status, error=err, report=str(path)), ensure_ascii=False))
     if status == 'refused':
