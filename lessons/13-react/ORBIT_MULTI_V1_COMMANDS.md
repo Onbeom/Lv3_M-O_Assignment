@@ -32,6 +32,7 @@
 - **시작 전 검사:** 시작 때 본 실제 화면 위치로 계산을 보정한 뒤, 끝 거리에서도 물품이 화면 안에 있고 그리퍼 뒤로 숨지 않는지 확인한다. 아니면 시작하지 않는다.
 
 ## 0. 처음 한 번: PC → Pi 복사 (로봇 켠 뒤)
+> **12-08 정정(Lv3 CAMERA-640x360-01):** lessons의 `orbit_multi_v1.py`는 C2로 바뀌어 `camera_scale.py`를 부르고 Pi용 검토가 없다. 640×480 촬영에는 검토된 판 `artifacts/camera_c2/before_src/orbit_multi_v1.py`(a48a8b61)을 복사하고 Pi SHA를 대조한다(`CRUSHED_CAPTURE_COMMANDS.md` 0단계와 같은 명령). 아래 줄을 그대로 쓰지 않는다.
 ```bash
 scp ~/waffle-mpx-lyrical/lessons/13-react/orbit_multi_v1.py pa23@pa23.local:~/p3_capture_runtime_v13l/
 ```

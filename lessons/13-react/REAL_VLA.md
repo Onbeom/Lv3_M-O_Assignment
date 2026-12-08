@@ -118,6 +118,8 @@ opencr_fw/       : usb_to_dxl 펌웨어 + dxl_check.py (모터 EEPROM 진단/수
 ## Pi 한 번에 켜기 (`pi_all.launch.py`)
 
 ```bash
+# [12-08 주의] lessons/pi_pick_ik.py는 640×360 C2로 바뀌어 camera_scale.py를 부르고 Pi용 검토가 없다.
+# 실물에는 검토된 릴리스 묶음(v13o/v13l)의 pi_pick_ik를 쓰고, 이 줄로 lessons 판을 복사하지 않는다.
 # PC → Pi 복사(처음 또는 코드가 바뀌었을 때)
 scp ~/waffle-mpx-lyrical/lessons/13-react/{pi_all.launch.py,pi_exec_cont.py,pi_arm_exec.py,pi_pick_ik.py,pi_cam_relay.py,arm_ik.py} pa23@pa23.local:~/
 # Pi 창 하나에서 (env 설정 후)
