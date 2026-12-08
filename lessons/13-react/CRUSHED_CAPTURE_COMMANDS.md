@@ -16,9 +16,11 @@
 - 물품은 차체 **왼쪽 옆 약 0.60 m**에 둔다.
 
 ## 0. 처음 한 번: PC → Pi 복사 (로봇 켠 뒤, PC)
+> **12-08 정정:** `lessons/13-react/orbit_multi_v1.py`는 640×360 작업(C2)으로 바뀌어 `camera_scale.py`를 부르고 Pi용 검토를 받지 않았다. 찌그러짐 촬영은 640×480 그대로이므로 **검토된 이전 판(a48a8b61)**을 복사한다.
 ```bash
-scp ~/waffle-mpx-lyrical/lessons/13-react/orbit_multi_v1.py pa23@pa23.local:~/p3_capture_runtime_v13l/
+cd ~/waffle-mpx-lyrical/artifacts/camera_c2/before_src && sha256sum orbit_multi_v1.py | cut -c1-8 && scp orbit_multi_v1.py pa23@pa23.local:~/p3_capture_runtime_v13l/ && ssh pa23@pa23.local 'sha256sum ~/p3_capture_runtime_v13l/orbit_multi_v1.py | cut -c1-8'
 ```
+- 두 줄 모두 `a48a8b61`이어야 한다. 다르면 촬영하지 않는다.
 
 ## 1. 펴기·launch (Pi, 묶음마다 처음부터)
 ```bash
