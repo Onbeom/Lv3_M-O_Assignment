@@ -1,0 +1,381 @@
+{
+ "source_sha256": "aaf08b23a0044d0c8382769de2b41fb9ce1ec0e8ecf989665a0c03fa9d3ec73f",
+ "arm_ik_sha256": "75fe011c90119a1c2f49bed119a9f55953e507b791ead6c6b741addfe173212f",
+ "items": {
+  "coke250": {
+   "grasp_phi": 0.75,
+   "carry_q": [
+    0.0,
+    0.2067,
+    0.0554,
+    0.2379
+   ],
+   "left": {
+    "fcl": {
+     "75": {
+      "min_m": 0.0152,
+      "at_deg": 40.0,
+      "pair": "base_scan~link3",
+      "lidar_penetration": {
+       "base_scan~wrist_bracket": 0.0,
+       "base_scan~camera_link": 0.0,
+       "base_scan~link2": 0.0,
+       "base_scan~link3": 0.0,
+       "base_scan~link4": 0.0,
+       "base_scan~link5": 0.0,
+       "base_scan~gripper_left_link": 0.0,
+       "base_scan~gripper_right_link": 0.0
+      }
+     },
+     "83": {
+      "min_m": 0.0181,
+      "at_deg": 0.0,
+      "pair": "link4~wrist_bracket",
+      "lidar_penetration": {
+       "base_scan~wrist_bracket": 0.0,
+       "base_scan~camera_link": 0.0,
+       "base_scan~link2": 0.0,
+       "base_scan~link3": 0.0,
+       "base_scan~link4": 0.0,
+       "base_scan~link5": 0.0,
+       "base_scan~gripper_left_link": 0.0,
+       "base_scan~gripper_right_link": 0.0
+      }
+     },
+     "91": {
+      "min_m": 0.0181,
+      "at_deg": 0.0,
+      "pair": "link4~wrist_bracket",
+      "lidar_penetration": {
+       "base_scan~wrist_bracket": 0.0,
+       "base_scan~camera_link": 0.0,
+       "base_scan~link2": 0.0,
+       "base_scan~link3": 0.0,
+       "base_scan~link4": 0.0,
+       "base_scan~link5": 0.0,
+       "base_scan~gripper_left_link": 0.0,
+       "base_scan~gripper_right_link": 0.0
+      }
+     }
+    },
+    "ok": true,
+    "item_corner_clear_m": 0.0454,
+    "item_lidar_clear_m": 0.1657,
+    "at40": {
+     "bearing_deg": 50.0,
+     "dist_m": 0.252,
+     "mask_half_deg": 10.6,
+     "edge_deg": 39.4
+    }
+   },
+   "right": {
+    "fcl": {
+     "75": {
+      "min_m": 0.0151,
+      "at_deg": -40.0,
+      "pair": "base_scan~link3",
+      "lidar_penetration": {
+       "base_scan~wrist_bracket": 0.0,
+       "base_scan~camera_link": 0.0,
+       "base_scan~link2": 0.0,
+       "base_scan~link3": 0.0,
+       "base_scan~link4": 0.0,
+       "base_scan~link5": 0.0,
+       "base_scan~gripper_left_link": 0.0,
+       "base_scan~gripper_right_link": 0.0
+      }
+     },
+     "83": {
+      "min_m": 0.0181,
+      "at_deg": -0.0,
+      "pair": "link4~wrist_bracket",
+      "lidar_penetration": {
+       "base_scan~wrist_bracket": 0.0,
+       "base_scan~camera_link": 0.0,
+       "base_scan~link2": 0.0,
+       "base_scan~link3": 0.0,
+       "base_scan~link4": 0.0,
+       "base_scan~link5": 0.0,
+       "base_scan~gripper_left_link": 0.0,
+       "base_scan~gripper_right_link": 0.0
+      }
+     },
+     "91": {
+      "min_m": 0.0181,
+      "at_deg": -0.0,
+      "pair": "link4~wrist_bracket",
+      "lidar_penetration": {
+       "base_scan~wrist_bracket": 0.0,
+       "base_scan~camera_link": 0.0,
+       "base_scan~link2": 0.0,
+       "base_scan~link3": 0.0,
+       "base_scan~link4": 0.0,
+       "base_scan~link5": 0.0,
+       "base_scan~gripper_left_link": 0.0,
+       "base_scan~gripper_right_link": 0.0
+      }
+     }
+    },
+    "ok": true,
+    "item_corner_clear_m": 0.0454,
+    "item_lidar_clear_m": 0.1657,
+    "at40": {
+     "bearing_deg": -50.0,
+     "dist_m": 0.252,
+     "mask_half_deg": 10.6,
+     "edge_deg": 39.4
+    }
+   }
+  },
+  "pokeball_soda220": {
+   "grasp_phi": 0.65,
+   "carry_q": [
+    0.0,
+    0.1143,
+    0.0284,
+    0.2073
+   ],
+   "left": {
+    "fcl": {
+     "75": {
+      "min_m": 0.0152,
+      "at_deg": 40.0,
+      "pair": "base_scan~link3",
+      "lidar_penetration": {
+       "base_scan~wrist_bracket": 0.0,
+       "base_scan~camera_link": 0.0,
+       "base_scan~link2": 0.0,
+       "base_scan~link3": 0.0,
+       "base_scan~link4": 0.0,
+       "base_scan~link5": 0.0,
+       "base_scan~gripper_left_link": 0.0,
+       "base_scan~gripper_right_link": 0.0
+      }
+     },
+     "83": {
+      "min_m": 0.0181,
+      "at_deg": 0.0,
+      "pair": "link4~wrist_bracket",
+      "lidar_penetration": {
+       "base_scan~wrist_bracket": 0.0,
+       "base_scan~camera_link": 0.0,
+       "base_scan~link2": 0.0,
+       "base_scan~link3": 0.0,
+       "base_scan~link4": 0.0,
+       "base_scan~link5": 0.0,
+       "base_scan~gripper_left_link": 0.0,
+       "base_scan~gripper_right_link": 0.0
+      }
+     },
+     "91": {
+      "min_m": 0.0181,
+      "at_deg": 0.0,
+      "pair": "link4~wrist_bracket",
+      "lidar_penetration": {
+       "base_scan~wrist_bracket": 0.0,
+       "base_scan~camera_link": 0.0,
+       "base_scan~link2": 0.0,
+       "base_scan~link3": 0.0,
+       "base_scan~link4": 0.0,
+       "base_scan~link5": 0.0,
+       "base_scan~gripper_left_link": 0.0,
+       "base_scan~gripper_right_link": 0.0
+      }
+     }
+    },
+    "ok": true,
+    "item_corner_clear_m": 0.0452,
+    "item_lidar_clear_m": 0.1656,
+    "at40": {
+     "bearing_deg": 50.0,
+     "dist_m": 0.252,
+     "mask_half_deg": 10.6,
+     "edge_deg": 39.4
+    }
+   },
+   "right": {
+    "fcl": {
+     "75": {
+      "min_m": 0.0152,
+      "at_deg": -40.0,
+      "pair": "base_scan~link3",
+      "lidar_penetration": {
+       "base_scan~wrist_bracket": 0.0,
+       "base_scan~camera_link": 0.0,
+       "base_scan~link2": 0.0,
+       "base_scan~link3": 0.0,
+       "base_scan~link4": 0.0,
+       "base_scan~link5": 0.0,
+       "base_scan~gripper_left_link": 0.0,
+       "base_scan~gripper_right_link": 0.0
+      }
+     },
+     "83": {
+      "min_m": 0.0181,
+      "at_deg": -0.0,
+      "pair": "link4~wrist_bracket",
+      "lidar_penetration": {
+       "base_scan~wrist_bracket": 0.0,
+       "base_scan~camera_link": 0.0,
+       "base_scan~link2": 0.0,
+       "base_scan~link3": 0.0,
+       "base_scan~link4": 0.0,
+       "base_scan~link5": 0.0,
+       "base_scan~gripper_left_link": 0.0,
+       "base_scan~gripper_right_link": 0.0
+      }
+     },
+     "91": {
+      "min_m": 0.0181,
+      "at_deg": -0.0,
+      "pair": "link4~wrist_bracket",
+      "lidar_penetration": {
+       "base_scan~wrist_bracket": 0.0,
+       "base_scan~camera_link": 0.0,
+       "base_scan~link2": 0.0,
+       "base_scan~link3": 0.0,
+       "base_scan~link4": 0.0,
+       "base_scan~link5": 0.0,
+       "base_scan~gripper_left_link": 0.0,
+       "base_scan~gripper_right_link": 0.0
+      }
+     }
+    },
+    "ok": true,
+    "item_corner_clear_m": 0.0452,
+    "item_lidar_clear_m": 0.1656,
+    "at40": {
+     "bearing_deg": -50.0,
+     "dist_m": 0.252,
+     "mask_half_deg": 10.6,
+     "edge_deg": 39.4
+    }
+   }
+  },
+  "chocoemong190": {
+   "grasp_phi": 0.8,
+   "carry_q": [
+    0.0,
+    0.2521,
+    0.067,
+    0.2309
+   ],
+   "left": {
+    "fcl": {
+     "75": {
+      "min_m": 0.0151,
+      "at_deg": 40.0,
+      "pair": "base_scan~link3",
+      "lidar_penetration": {
+       "base_scan~wrist_bracket": 0.0,
+       "base_scan~camera_link": 0.0,
+       "base_scan~link2": 0.0,
+       "base_scan~link3": 0.0,
+       "base_scan~link4": 0.0,
+       "base_scan~link5": 0.0,
+       "base_scan~gripper_left_link": 0.0,
+       "base_scan~gripper_right_link": 0.0
+      }
+     },
+     "83": {
+      "min_m": 0.0181,
+      "at_deg": 0.0,
+      "pair": "link4~wrist_bracket",
+      "lidar_penetration": {
+       "base_scan~wrist_bracket": 0.0,
+       "base_scan~camera_link": 0.0,
+       "base_scan~link2": 0.0,
+       "base_scan~link3": 0.0,
+       "base_scan~link4": 0.0,
+       "base_scan~link5": 0.0,
+       "base_scan~gripper_left_link": 0.0,
+       "base_scan~gripper_right_link": 0.0
+      }
+     },
+     "91": {
+      "min_m": 0.0181,
+      "at_deg": 0.0,
+      "pair": "link4~wrist_bracket",
+      "lidar_penetration": {
+       "base_scan~wrist_bracket": 0.0,
+       "base_scan~camera_link": 0.0,
+       "base_scan~link2": 0.0,
+       "base_scan~link3": 0.0,
+       "base_scan~link4": 0.0,
+       "base_scan~link5": 0.0,
+       "base_scan~gripper_left_link": 0.0,
+       "base_scan~gripper_right_link": 0.0
+      }
+     }
+    },
+    "ok": true,
+    "item_corner_clear_m": 0.0405,
+    "item_lidar_clear_m": 0.1609,
+    "at40": {
+     "bearing_deg": 50.0,
+     "dist_m": 0.252,
+     "mask_half_deg": 11.7,
+     "edge_deg": 38.3
+    }
+   },
+   "right": {
+    "fcl": {
+     "75": {
+      "min_m": 0.0152,
+      "at_deg": -40.0,
+      "pair": "base_scan~link3",
+      "lidar_penetration": {
+       "base_scan~wrist_bracket": 0.0,
+       "base_scan~camera_link": 0.0,
+       "base_scan~link2": 0.0,
+       "base_scan~link3": 0.0,
+       "base_scan~link4": 0.0,
+       "base_scan~link5": 0.0,
+       "base_scan~gripper_left_link": 0.0,
+       "base_scan~gripper_right_link": 0.0
+      }
+     },
+     "83": {
+      "min_m": 0.0181,
+      "at_deg": -0.0,
+      "pair": "link4~wrist_bracket",
+      "lidar_penetration": {
+       "base_scan~wrist_bracket": 0.0,
+       "base_scan~camera_link": 0.0,
+       "base_scan~link2": 0.0,
+       "base_scan~link3": 0.0,
+       "base_scan~link4": 0.0,
+       "base_scan~link5": 0.0,
+       "base_scan~gripper_left_link": 0.0,
+       "base_scan~gripper_right_link": 0.0
+      }
+     },
+     "91": {
+      "min_m": 0.0181,
+      "at_deg": -0.0,
+      "pair": "link4~wrist_bracket",
+      "lidar_penetration": {
+       "base_scan~wrist_bracket": 0.0,
+       "base_scan~camera_link": 0.0,
+       "base_scan~link2": 0.0,
+       "base_scan~link3": 0.0,
+       "base_scan~link4": 0.0,
+       "base_scan~link5": 0.0,
+       "base_scan~gripper_left_link": 0.0,
+       "base_scan~gripper_right_link": 0.0
+      }
+     }
+    },
+    "ok": true,
+    "item_corner_clear_m": 0.0405,
+    "item_lidar_clear_m": 0.1609,
+    "at40": {
+     "bearing_deg": -50.0,
+     "dist_m": 0.252,
+     "mask_half_deg": 11.7,
+     "edge_deg": 38.3
+    }
+   }
+  }
+ }
+}
