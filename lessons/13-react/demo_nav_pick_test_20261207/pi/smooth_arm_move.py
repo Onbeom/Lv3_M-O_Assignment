@@ -26,6 +26,12 @@ Lv3 DEMO-FRONT-SMOOTH-01 조건(12-08):
      위치 오차→전류 1323 mA hold): 목표를 현재 위치에서 최대 --lead(기본 60) tick 앞에만 두고, 관절이 움직이는 대로
      10 tick 이상 앞당길 때마다 다시 커밋(경유점 정지 없음). 그 관절 전류가 --soft-ma(기본 700) 넘으면 앞당기지 않음.
      고착 판정은 3.0 s(v13m 깊은 접힘에서 3 s 단위로 풀린 기록).
+  12-08 실물 3회째(reached, 멈칫): OpenCR 거래 1회 ≈ 26 ms(v13m writes 기록 중앙값), 커밋 1회 = 19 거래 ≈ 501 ms라
+     60 tick 앞 목표를 0.3 s에 다 가고 다음 커밋까지 섰다. 고침:
+     - 이어 커밋(앞당김)은 바뀐 관절 1개만: goal 쓰기 1 + heartbeat 1(값은 기억, 읽기 생략) + 연결 확인 1 + 220 1
+       + 그 관절만 sentinel·222·읽기 3(앞당김 2번에 1번; 단계 시작·최종·처짐 보정은 늘 그 관절 확인; 첫 커밋·끝 보정·hold는 5관절 전부 쓰고 전부 확인) → 4~7 거래.
+     - 감시 읽기는 present 4관절(224~239 16 바이트)·전류 4관절(264~271 8 바이트)을 한 번에(각 1 거래, 읽기만).
+       시작 때 한 번에 읽은 값과 하나씩 읽은 값이 같을 때만 쓰고, 다르거나 실패하면 예전처럼 하나씩 읽음.
   S4 stopped가 나면 reports/SMOOTH_STOPPED.lock을 만들고, 이 파일이 있으면 실행 거부(재시도 금지, Lv3 판단 뒤 사람이 지움).
      수동 대체는 보관본 unfold_only_v13m.sh만.
   첫 실물 vel 12·acc 4. --mode overlap(75%)은 F 경로 FCL 통과 때만, 아니면 sequential(앞 관절 ≤12 tick 도착 즉시 다음, dwell 0).
@@ -89,6 +95,64 @@ class Arm:
     def present(self):
         return [self.bus.read(a, 4) for a in self.R.PRESENT]
 
+    # --- 12-08: 거래 수 줄이기 -------------------------------------------------------------------
+    def _block(self, a, n, width):
+        """연속 주소 a..a+n-1 한 번에 읽기(읽기만). 실패면 Bus와 같이 dead 처리."""
+        b = self.bus
+        if b.dead:
+            raise self.R.CommFault('bus closed after communication fault')
+        data, comm, err = b.packet.readTxRx(b.port, self.R.ID, a, n)
+        if comm != 0 or err != 0 or not isinstance(data, (list, tuple)) or len(data) != n:
+            b.dead = True
+            raise self.R.CommFault(f'BLOCK READ {a}/{n} comm={comm} err={err}')
+        raw = bytes(data)
+        return [int.from_bytes(raw[i:i + width], 'little', signed=True) for i in range(0, n, width)]
+
+    def probe_block(self):
+        """정지 상태에서 한 번에 읽기 = 하나씩 읽기인지 확인 → 맞으면 이후 감시는 한 번에 읽기."""
+        R = self.R
+        self.block = False
+        if list(R.PRESENT[:4]) != [224, 228, 232, 236] or list(R.CURRENT[:4]) != [264, 266, 268, 270]:
+            return 'address map differs'
+        one = [self.bus.read(a, 4) for a in R.PRESENT[:4]]
+        try:
+            blk = self._block(224, 16, 4)
+            cur = self._block(264, 8, 2)
+        except Exception as e:  # noqa: BLE001 — 시험 읽기 실패만 되돌리고 하나씩 읽기로
+            self.bus.dead = False
+            return f'block read failed: {e!r}'
+        if max(abs(x - y) for x, y in zip(one, blk)) > 2 or len(cur) != 4:
+            return f'block present {blk} != single {one}'
+        self.block = True
+        return 'ok'
+
+    def state(self):
+        """(present 4, current 4 원시값)."""
+        if getattr(self, 'block', False):
+            return self._block(224, 16, 4), self._block(264, 8, 2)
+        return self.present()[:4], self.currents()
+
+    def commit_joint(self, goal, j, verify):
+        """관절 j 목표만 바꿔 커밋(메일박스의 다른 관절은 직전 222 읽기/커밋 값 그대로)."""
+        R = self.R; t_c = time.monotonic()
+        try:
+            self.bus.write(R.GOAL[j], 4, int(goal[j]))
+            self.hb = (self.hb + 1) % 256
+            self.bus.write(19, 1, self.hb)
+            t0 = time.monotonic()
+            while self.bus.read(15, 1) != 1:
+                if time.monotonic() - t0 > .2:
+                    raise R.Fault('heartbeat window did not open')
+                time.sleep(.005)
+            self.bus.write(220, 1, 1); self.in_window(t0)
+            if verify:
+                self.bus.write(R.GOAL[j], 4, R.SENTINEL[j]); self.bus.write(222, 1, 1)
+                g = self.bus.read(R.GOAL[j], 4)
+                if g == R.SENTINEL[j] or g != int(goal[j]):
+                    raise R.Fault(f'joint{j + 1} goal commit not reflected: wanted {goal[j]} got {g}')
+        finally:
+            self.commit_s.append(time.monotonic() - t_c)
+
     def currents(self):
         return [self.bus.read(a, 2) for a in self.R.CURRENT]
 
@@ -104,7 +168,8 @@ class Arm:
 
     def window(self):
         hb = self.bus.read(19, 1)
-        self.bus.write(19, 1, (hb + 1) % 256)
+        self.hb = (hb + 1) % 256
+        self.bus.write(19, 1, self.hb)
         t0 = time.monotonic()
         while time.monotonic() - t0 < .2:
             if self.bus.read(15, 1) == 1:
@@ -210,6 +275,7 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential', lead=
     if not ph:
         log('already_at_target'); return p
     arm.set_profiles(vel, acc)
+    log('block_read', result=arm.probe_block())
     speed = vel * TICKS_PER_S_PER_VEL
     goal = list(g[:4])
     k = 0; started = {}
@@ -230,7 +296,11 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential', lead=
 
     def start_phase(i, now_p):
         j, t = ph[i]
-        goal[j] = lead_goal(now_p[j], t); arm.commit(goal)
+        goal[j] = lead_goal(now_p[j], t)
+        if i == 0:
+            arm.commit(goal)                        # 첫 커밋: 5관절 전부 쓰고 전부 확인
+        else:
+            arm.commit_joint(goal, j, verify=True)  # 이후 단계 시작: 그 관절만 쓰고 그 관절 확인(멈칫 줄임)
         now = time.monotonic()
         for q in started.values():          # 같은 관절의 앞 단계는 새 목표로 대체됨 → 감시에서 뺌
             if q['j'] == j:
@@ -253,7 +323,8 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential', lead=
         if (new - goal[j]) * (s['t'] - s['s']) <= 0:          # 뒤로는 안 감
             return
         if abs(new - goal[j]) >= ROLL_STEP or new == s['t']:
-            goal[j] = new; arm.commit(goal); rolls[0] += 1
+            goal[j] = new; rolls[0] += 1
+            arm.commit_joint(goal, j, verify=(rolls[0] % 2 == 0) or new == s['t'])
             s['final_sent'] = new == s['t']
 
     imax = [0] * 4
@@ -267,7 +338,7 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential', lead=
 
     def sag_bias(i, now_p, ma):
         s = started[i]; j = s['j']; rem = s['t'] - now_p[j]
-        goal[j] = s['t'] + max(-SAG_MAX, min(SAG_MAX, rem)); arm.commit(goal); s['final_sent'] = True
+        goal[j] = s['t'] + max(-SAG_MAX, min(SAG_MAX, rem)); arm.commit_joint(goal, j, verify=True); s['final_sent'] = True
         log('phase_sag_bias', n=i + 1, joint=j + 1, present=now_p[j], target=s['t'], short=rem, goal=goal[j], current_ma=ma[:4])
 
     def hold(reason):
@@ -283,7 +354,7 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential', lead=
     try:
         start_phase(0, p); t_prev[0] = time.monotonic()
         while True:
-            p = arm.present(); c = arm.currents(); now = time.monotonic()
+            p, c = arm.state(); now = time.monotonic()
             ma = [round(x * MA_PER_UNIT) for x in c]
             imax[:] = [max(a, abs(b)) for a, b in zip(imax, ma[:4])]
             if any(abs(x) > limit_ma for x in ma[:4]):

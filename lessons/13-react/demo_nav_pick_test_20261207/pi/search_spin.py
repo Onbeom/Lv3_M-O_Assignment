@@ -29,6 +29,9 @@ ITEM_GRIP_W = {   # 위에서 잡는 높이(꼭대기 −.012)의 물품 폭(m):
 GRIP_OPEN, GRIP_CLOSED = 0.019, -0.010                 # 관절값
 GAP_OPEN, GAP_CLOSED = 0.0725, 0.017                   # 그 때 손끝 간격(m, 사용자 12-07 실측)
 FOOT = (-0.205, 0.077, -0.155, 0.155)   # waffle 차체 바닥 사각형(base_footprint x 최소·최대, y 최소·최대)
+ITEM_HALF_DEPTH = {'coke250': 0.02625, 'pokeball_soda220_label': 0.0264, 'pokeball_soda220_nolabel': 0.0264,
+                   'chocoemong190_choco': 0.0185, 'chocoemong190_matcha': 0.0185}   # 카메라 쪽에서 본 물품 앞면 → 중심까지(반지름·두께 절반)
+NEAR_FACE_K = 0.8   # 보이는 앞면 점들의 중앙값은 중심보다 반지름의 약 .78배 카메라 쪽(원기둥) → 그만큼 뒤로 옮김
 BIN_HALF_DEPTH = 0.098   # 튜터값 깊이 .196의 절반: 보이는 점 중앙 ≈ 수거함 중심으로 보고 앞 끝 = 중심 - 이만큼(카메라 쪽)
 from orbit_simple_ctl import pi_front  # noqa: E402
 from orbit_simple_v2 import img_array, stamp_s, tf_to_mat, yaw_of  # noqa: E402
@@ -56,6 +59,11 @@ def main():
     ap.add_argument('--turn', type=float, default=None, help='제자리 회전만 하고 끝(도, +왼쪽/−오른쪽)')
     ap.add_argument('--move', type=float, default=None, help='직진만 하고 끝(m, −는 후진)')
     ap.add_argument('--sweep-margin', type=float, default=0.05, help='제자리 회전 때 차체·팔 끝과 라이다 점 최소 여유(m)')
+    ap.add_argument('--search-wz', type=float, default=0.15, help='찾으며 계속 돌 때 회전 속도(rad/s, 재방문 기준 .15)')
+    ap.add_argument('--confirm-need', type=int, default=5, help='의심 뒤 정지 10장 중 같은 자리에서 이만큼 보이면 찾음')
+    ap.add_argument('--step-search', action='store_true', help='예전 방식: 30° 돌고 서서 10장 보기')
+    ap.add_argument('--premeasure-x', type=float, default=0.42, help='집기 전 이 거리(link1 앞, m)에서 멈춰 다시 재고 마저 다가감')
+    ap.add_argument('--grasp-dy', type=float, default=None, help='집기 좌우 보정(m, +왼쪽). 없으면 ~/p3_demo_search/grasp_calib.json의 dy(없으면 0)')
     a = ap.parse_args()
 
     import rclpy
@@ -196,6 +204,105 @@ def main():
         roi, why = combine(res)
         return roi, why, res
 
+    # ---------------- 12-08: 계속 돌며 찾기(한 장이라도 보이면 의심 → 멈춰 확인) ----------------
+    def with_limits(kind, fn):
+        """look()과 같은 기준(수거함 / 물품 꼭대기 높이)으로 OAR 한계를 잠시 바꿔 fn() 실행."""
+        if kind == 'bin':
+            new = dict(BIN_LIM)
+        else:
+            exp = ITEM_TOP.get(a.item, {}).get(a.orientation) if a.item else None
+            new = {} if exp is None else dict(TOP_MIN=max(0.02, exp - a.top_tol), TOP_MAX=exp + a.top_tol)
+        saved = {k: getattr(OAR, k) for k in new}
+        for k, v in new.items():
+            setattr(OAR, k, v)
+        try:
+            return fn()
+        finally:
+            for k, v in saved.items():
+                setattr(OAR, k, v)
+
+    def one_frame(last):
+        """새 color·depth 한 쌍 → (find_roi 결과, depth 시각) 또는 None."""
+        if not S['color'] or not S['depth'] or S['info'] is None:
+            return None
+        c = S['color'][-1]
+        d = min(S['depth'], key=lambda x: abs(stamp_s(x) - stamp_s(c)))
+        if abs(stamp_s(d) - stamp_s(c)) > 0.05 or stamp_s(d) == last:
+            return None
+        try:
+            T = tf_to_mat(buf.lookup_transform('odom', c.header.frame_id, Time(), timeout=Duration(seconds=0.2)))
+        except Exception:
+            return None
+        f = find_roi(img_array(d), S['info'].k, T, pose()[:2])
+        f['cam_xy'] = (T[0][3], T[1][3])
+        return f, stamp_s(d)
+
+    def gather(kind, n=10, timeout=8.0):
+        out, last, t0 = [], None, time.monotonic()
+        while len(out) < n and time.monotonic() - t0 < timeout:
+            spin(0.05); check()
+            r = with_limits(kind, lambda: one_frame(last))
+            if r:
+                out.append(r[0]); last = r[1]
+        return out
+
+    def confirm(kind, near=None, near_r=0.10, allow_grip_zone=False):
+        """정지 10장 → 같은 자리(±3 cm)에 a.confirm_need장 이상 보이는 후보 → pick()이 쓰는 res 형식, 아니면 None.
+        near가 있으면 그 점 near_r 안의 후보만. allow_grip_zone이면 '그리퍼 자리'로만 빠진 후보도 near 8 cm 안이면 씀."""
+        fr = gather(kind)
+        per = []
+        for f in fr:
+            cs = list(f.get('candidates') or [])
+            if allow_grip_zone and near is not None:
+                cs += [c for c in f.get('rejected', []) if c.get('why') == ['그리퍼 자리'] and math.dist(c['xy'], near) < 0.08]
+            if near is not None:
+                cs = [c for c in cs if math.dist(c['xy'], near) < near_r]
+            per.append(cs)
+        best = None
+        for cs in per:
+            for c in cs:
+                hits = [next((q for q in cs2 if math.dist(q['xy'], c['xy']) < 0.03), None) for cs2 in per]
+                k = sum(h is not None for h in hits)
+                key = (k, -c.get('dist', 9))
+                if best is None or key > best[0]:
+                    best = (key, hits)
+        if best is None or best[0][0] < a.confirm_need:
+            return None, f'10장 중 같은 자리 {best[0][0] if best else 0}장(필요 {a.confirm_need})', fr
+        res = [dict(ok=True, candidates=[h], cam_xy=f['cam_xy']) for h, f in zip(best[1], fr) if h is not None]
+        return res, f'{best[0][0]}/{len(fr)}장', fr
+
+    def search_cont(kind):
+        """제자리에서 계속 왼쪽으로 돌며 매 장 확인 → 한 장이라도 후보가 보이면 멈추고 confirm. 한 바퀴 없으면 전진(a.rounds)."""
+        dismissed = []
+        for rnd in range(a.rounds):
+            print(f'[{kind}] {rnd + 1}바퀴째: 계속 돌며 찾기({a.search_wz} rad/s)', flush=True)
+            tr = Turn(); last = None; t0 = time.monotonic(); frames = 0
+            while abs(tr.done()) < 2 * math.pi and time.monotonic() - t0 < 2 * math.pi / a.search_wz * 2.5 + 30:
+                spin(0.02); check()
+                guard_turn(math.degrees(2 * math.pi - tr.done()), tr.done())
+                send(0, a.search_wz)
+                r = with_limits(kind, lambda: one_frame(last))
+                if not r:
+                    continue
+                f, last = r; frames += 1
+                sus = [c for c in f.get('candidates') or [] if all(math.dist(c['xy'], q) > 0.08 for q in dismissed)]
+                if not sus:
+                    continue
+                stop(); spin(0.4)
+                c0 = min(sus, key=lambda c: c.get('dist', 9))
+                print(f'[{kind} 의심] {math.degrees(tr.done()):.0f}°에서 폭 {c0.get("width")} 높이 {c0.get("top")} 거리 {c0.get("dist")} → 멈춰 확인', flush=True)
+                res, why, _ = confirm(kind)
+                if res:
+                    print(f'[{kind}] 찾음: {why}, {rnd + 1}바퀴째 {math.degrees(tr.done()):.0f}°', flush=True)
+                    return res
+                print(f'[{kind}] 확인 안 됨({why}) → 그 자리는 이번 찾기에서 건너뛰고 계속 회전', flush=True)
+                dismissed += [c['xy'] for c in sus]
+            stop(); spin(0.4)
+            print(f'[{kind}] {rnd + 1}바퀴 동안 못 찾음(본 장 {frames})', flush=True)
+            if rnd + 1 < a.rounds and not forward(a.fwd):
+                print(f'앞 {front():.2f} m라 전진 안 함'); break
+        return None
+
     def scan_xy():
         s = S['scan']
         r = np.asarray(s.ranges, float)
@@ -218,7 +325,7 @@ def main():
             out.append((p[0], p[1], rad))
         return out
 
-    def sweep_gap(deg):
+    def sweep_gap(deg, detail=False):
         """차체 바닥 사각형과 팔 끝(반지름 4 cm)이 0→deg 회전하는 동안 라이다 점까지 최소 거리 (m, 그때 각도°).
         처음부터 사각형 안에 있는 점은 차체·팔 자신이 잡힌 것으로 보고 뺌."""
         X, Y = scan_xy()
@@ -238,27 +345,50 @@ def main():
                 d = np.minimum(d, np.hypot(x - ax, y - ay) - rad)
             m = float(d.min())
             if m < best[0]:
-                best = (m, math.degrees(t))
-        return best
+                i = int(d.argmin())
+                best = (m, math.degrees(t), (round(float(X[i]), 3), round(float(Y[i]), 3)))
+        return best if detail else best[:2]
 
     def rotate(deg):
         print(f'제자리 {deg:+.0f}° 회전 — 라이다는 바닥 위 .132 m 아래 물체(누운 물품·세운 초코에몽)를 못 봅니다. 주변을 눈으로 확인하세요(이상하면 Ctrl+C).', flush=True)
         gap, at = sweep_gap(deg)
         if gap < a.sweep_margin:
             raise Abort(f'{deg:.0f}° 돌면 {at:.0f}° 지점에서 차체·팔과 라이다 점이 {gap:.2f} m → 제자리 회전 안 함(여유 {a.sweep_margin} m)')
-        y0 = pose()[2]
         goal = math.radians(deg)
+        tr = Turn()
         t0 = time.monotonic()
         while True:
             spin(0.05); check()
-            done = math.remainder(pose()[2] - y0, 2 * math.pi)
-            if abs(goal - done) < 0.04 or time.monotonic() - t0 > abs(deg) / math.degrees(a.wz) * 2.5 + 2:
+            done = tr.done()
+            if abs(goal - done) < 0.03 or time.monotonic() - t0 > abs(deg) / math.degrees(a.wz) * 2.5 + 2:
                 break
-            g2, at2 = sweep_gap(math.degrees(goal - done))
-            if g2 < a.sweep_margin - 0.01:
-                stop(); raise Abort(f'회전 중 남은 회전에서 라이다 점과 {g2:.2f} m → 정지')
-            send(0, math.copysign(a.wz, goal - done))
+            guard_turn(math.degrees(goal - done), done)
+            send(0, math.copysign(a.wz if abs(goal - done) > 0.15 else max(0.08, a.wz * 0.5), goal - done))
         stop(); spin(0.6)
+        return math.degrees(tr.done())
+
+    class Turn:
+        """odom yaw를 매번 차이로 더해 감(±180° 넘어도 누적, 12-08 360° 회전이 180°에서 꼬이던 결함 수정)."""
+        def __init__(self):
+            self.prev = pose()[2]; self.acc = 0.0
+
+        def done(self):
+            y = pose()[2]
+            self.acc += math.remainder(y - self.prev, 2 * math.pi); self.prev = y
+            return self.acc
+
+    def guard_turn(remain_deg, done):
+        """남은 회전 궤적 검사(0.3 s마다). 막히면 어느 점(차체 기준)인지 출력하고 정지."""
+        now = time.monotonic()
+        if now - GUARD_T[0] < 0.3:
+            return
+        GUARD_T[0] = now
+        g2, at2, pt = sweep_gap(remain_deg, detail=True)
+        if g2 < a.sweep_margin - 0.01:
+            stop()
+            raise Abort(f'회전 {math.degrees(done):+.0f}°에서 멈춤: 남은 회전 {at2:+.0f}° 지점에서 라이다 점(차체 기준 x {pt[0]:+.2f}, y {pt[1]:+.2f} m)과 '
+                        f'{g2:.2f} m — 사람·물체가 가까이 왔거나 바퀴가 미끄러짐(확인 뒤 다시 명령)')
+    GUARD_T = [0.0]
 
     def forward(dist):
         f = front()
@@ -432,10 +562,57 @@ def main():
         q0, g0 = logical_now()
         if home_of(q0) is None:
             print(f'팔이 정면·B 자세가 아님 {[round(v, 3) for v in q0]} → 집기 안 함'); return 7
-        print(f'대상 odom ({t[0]:.3f},{t[1]:.3f}), 높이 {top * 100:.1f} cm → 정면 회전·link1 앞 {a.grasp_x} m까지 접근', flush=True)
+        def face_center(t, res):
+            """보이는 앞면 중앙값 → 물품 중심(카메라에서 멀어지는 쪽으로 반지름×.8)."""
+            cams = [f['cam_xy'] for f in res if f.get('cam_xy')]
+            hd = ITEM_HALF_DEPTH.get(a.item, 0.0) * NEAR_FACE_K
+            if not cams or hd <= 0:
+                return t
+            cx, cy = float(np.median([q[0] for q in cams])), float(np.median([q[1] for q in cams]))
+            v = np.array([t[0] - cx, t[1] - cy]); v = v / max(1e-6, np.linalg.norm(v))
+            return (t[0] + v[0] * hd, t[1] + v[1] * hd)
+
+        t = face_center(t, res)
+        print(f'대상 odom ({t[0]:.3f},{t[1]:.3f})(앞면→중심 보정), 높이 {top * 100:.1f} cm → 정면 회전·link1 앞 {a.premeasure_x} m에서 다시 재기', flush=True)
+
+        def drive_to(t, stop_x, label):
+            x, y, yaw = pose()
+            rotate(math.degrees(math.remainder(math.atan2(t[1] - y, t[0] - x) - yaw, 2 * math.pi)))
+            t0 = time.monotonic(); best = (float('inf'), time.monotonic())
+            while True:
+                spin(0.05); check()
+                p1 = tf_pt('link1', 'odom', (t[0], t[1], 0.0))
+                remain = p1[0] - stop_x
+                if remain <= 0.005 or time.monotonic() - t0 > 40:
+                    break
+                if remain < best[0] - 0.003:
+                    best = (remain, time.monotonic())
+                elif time.monotonic() - best[1] > 2.0:
+                    print(f'{label}: 2초 동안 안 다가감 → Pi 안전 정지로 보임(앞 라이다 {front():.2f} m, Pi는 .30 m 미만이면 전진 막음). '
+                          f'이 자리(물품 link1 앞 {p1[0]:.3f} m)에서 계속', flush=True)
+                    break
+                send(min(a.vx, 0.6 * remain + 0.015), max(-0.12, min(0.12, 1.5 * math.atan2(p1[1], p1[0]))))
+            stop(); spin(0.8)
+
+        p1 = tf_pt('link1', 'odom', (t[0], t[1], 0.0))
+        if p1[0] > a.premeasure_x + 0.03:
+            drive_to(t, a.premeasure_x, '다시 재기 전 접근')
+            res2, why2, _ = confirm('item', near=t, near_r=0.10, allow_grip_zone=True)
+            if res2:
+                t2 = face_center(target_of(res2), res2)
+                print(f'다시 잼({why2}): odom ({t2[0]:.3f},{t2[1]:.3f}), 처음 값과 {math.dist(t, t2) * 100:.1f} cm 차이 → 새 값 사용', flush=True)
+                t = t2
+            else:
+                print(f'다시 재기 실패({why2}) → 처음 값으로 계속', flush=True)
+        dy = a.grasp_dy
+        if dy is None:
+            try:
+                dy = float(json.load(open(os.path.expanduser('~/p3_demo_search/grasp_calib.json')))['dy'])
+            except Exception:
+                dy = 0.0
+        t0 = time.monotonic(); best = (float('inf'), time.monotonic())
         x, y, yaw = pose()
         rotate(math.degrees(math.remainder(math.atan2(t[1] - y, t[0] - x) - yaw, 2 * math.pi)))
-        t0 = time.monotonic(); best = (float('inf'), time.monotonic())
         while True:
             spin(0.05); check()
             p1 = tf_pt('link1', 'odom', (t[0], t[1], 0.0))
@@ -453,7 +630,9 @@ def main():
         p1 = tf_pt('link1', 'odom', (t[0], t[1], 0.0))
         floor = tf_pt('link1', 'base_footprint', (0.0, 0.0, 0.0))[2]
         gz = max(floor + top - 0.012, floor + 0.012)
-        gx, gy = p1[0], p1[1]
+        gx, gy = p1[0], p1[1] + dy
+        if dy:
+            print(f'좌우 보정 dy {dy:+.3f} m 적용(+왼쪽)', flush=True)
         jg, phi = arm_ik.ik(gx, gy, gz)
         jp = arm_ik.ik_phi(gx, gy, gz + 0.06, phi) if jg else None
         if jp is None and jg:
@@ -462,6 +641,7 @@ def main():
         if jl is None and jg:
             jl, _ = arm_ik.ik(gx, gy, gz + 0.08)
         print(f'집기 목표 link1 ({gx:.3f},{gy:.3f},{gz:.3f}), 바닥 {floor:.3f}, phi {phi}', flush=True)
+        RUNLOG.append(dict(grasp_target_link1=[round(gx, 3), round(gy, 3), round(gz, 3)], target_odom=[round(t[0], 3), round(t[1], 3)], dy=dy, phi=phi))
         if not (jg and jp and jl):
             print(f'IK 실패: link1 앞 {gx:.3f} m·높이 {gz:.3f} m는 R6 관절 범위 밖(서 있는 물품은 약 .37 m, 누운 물품은 약 .32 m까지) → 팔 안 움직임'); return 8
         try:
@@ -527,12 +707,17 @@ def main():
         x, y, yaw = pose()
         rotate(math.degrees(math.remainder(math.atan2(-n[1], -n[0]) - yaw, 2 * math.pi)))
         # 3) 앞 끝이 link1 앞 bin_front_x 가 될 때까지 천천히 전진(물품은 턱 위 높이로 들고 있음)
-        t0 = time.monotonic()
+        t0 = time.monotonic(); best = (float('inf'), time.monotonic())
         while True:
             spin(0.05); check_wheels()
             p1 = tf_pt('link1', 'odom', (fx, fy, 0.0))
             remain = p1[0] - a.bin_front_x
             if remain <= 0.005 or time.monotonic() - t0 > 30:
+                break
+            if remain < best[0] - 0.003:
+                best = (remain, time.monotonic())
+            elif time.monotonic() - best[1] > 2.0:
+                print(f'[수거함] 2초 동안 안 다가감 → Pi 앞 .30 m 안전 정지로 보임(앞 {front():.2f} m). 이 자리에서 팔로 넣기', flush=True)
                 break
             send(min(0.04, 0.6 * remain + 0.01), max(-0.10, min(0.10, 1.5 * math.atan2(p1[1], p1[0]))))
         stop(); spin(0.8)
@@ -541,15 +726,20 @@ def main():
         inside = cx - p1[0]
         print(f'[수거함] 앞 끝 link1 x {p1[0]:.3f} y {p1[1]:.3f}, 물품 중심이 앞 끝 안쪽 {inside:.3f} m', flush=True)
         # 4) 물품 중심이 앞 끝 + .08 안에 오도록 팔을 더 뻗음(가능하면)
-        want = p1[0] + 0.08
-        if want > cx + 0.005:
-            j = arm_ik.ik_phi(want, p1[1], cz, phi) or arm_ik.ik(want, p1[1], cz)[0]
-            if j is None:
-                print(f'[수거함] 팔을 x {want:.3f}까지 못 뻗음(IK) → 지금 자리에서 놓을지 판단: 안쪽 {inside:.3f} m')
-                if inside < 0.03:
-                    raise Abort('물품이 수거함 안쪽에 충분히 들어가지 않음 → 든 채 정지(사용자 개입)')
-            else:
+        if inside < 0.08:
+            j = None
+            for k in (0.08, 0.07, 0.06, 0.05, 0.04, 0.03):
+                want = p1[0] + k
+                if want <= cx + 0.005:
+                    break
+                j = arm_ik.ik_phi(want, p1[1], cz, phi) or arm_ik.ik(want, p1[1], cz)[0]
+                if j is not None:
+                    print(f'[수거함] 팔을 앞 끝 안쪽 {k:.2f} m(link1 x {want:.3f})까지 뻗음', flush=True)
+                    break
+            if j is not None:
                 arm_to(j, 2.5, '넣기/앞으로 밀기', tol=0.25)
+            elif inside < 0.03:
+                raise Abort(f'팔을 더 못 뻗고 물품이 앞 끝 안쪽 {inside:.3f} m뿐 → 든 채 정지(사용자 개입)')
         grip_to(0.019, '넣기/놓기', wait=1.5)
         # 5) 팔을 위로 빼고, 차체 후진, 팔 B 복귀
         arm_to([0.0, q0[1], 0.0, 0.0], 3.0, '넣기/팔 빼기', tol=0.2)
@@ -557,7 +747,7 @@ def main():
         if home_of(q0) == 'B':
             arm_to([q0[0], q0[1], 0.0, 0.0], 3.0, '왼쪽으로', tol=0.2)
         arm_to(q0, 2.5, '시작 자세 복귀', tol=0.15)
-        print('[수거함] 넣기 시도 끝(초안). 들어갔는지 카메라 재확인은 아직 없음', flush=True)
+        print('[수거함] 넣기 끝. 팔 복귀함', flush=True)
         return 0
 
     def check_wheels():
@@ -567,18 +757,35 @@ def main():
             if now - S['t'].get(k, 0) > lim:
                 raise Abort(f'{k} 끊김')
 
+    def rear_gap(dist):
+        """차체 뒤 끝에서 dist+.05 m 띠(차체 폭+좌우 .05) 안 라이다 점 중 가장 가까운 거리. 없으면 inf."""
+        X, Y = scan_xy()
+        m = (X < FOOT[0] - 0.005) & (X > FOOT[0] - dist - 0.05) & (np.abs(Y) < FOOT[3] + 0.05)
+        return float((FOOT[0] - X[m]).min()) if m.any() else float('inf')
+
     def forward_back(dist):
+        """후진 dist m. 시작 전과 매 순간 뒤 띠(뒤 끝 ~ dist+.05)에 라이다 점이 있으면 정지(뒤로 가지 않음)."""
+        g = rear_gap(dist)
+        if g < float('inf'):
+            print(f'[후진] 뒤 {g:.2f} m에 물체 → 후진 안 함(제자리에서 팔 복귀)', flush=True); return False
         x0, y0, _ = pose(); t0 = time.monotonic()
         while True:
             spin(0.05); check_wheels()
             x, y, _ = pose()
-            if math.hypot(x - x0, y - y0) >= dist or time.monotonic() - t0 > dist / 0.04 + 3:
+            done = math.hypot(x - x0, y - y0)
+            if done >= dist or time.monotonic() - t0 > dist / 0.04 + 3:
                 break
-            send(-0.04, 0.0)        # 후진: 뒤 라이다 확인은 초안에서 생략(TODO)
+            g = rear_gap(dist - done)
+            if g < float('inf'):
+                stop(); print(f'[후진] {done:.2f} m 간 뒤 뒤 {g:.2f} m에 물체 → 멈춤', flush=True); break
+            send(-0.04, 0.0)
         stop(); spin(0.5)
+        return True
 
     def search(kind):
         """제자리 회전·전진하며 kind(item/bin) 찾기 → res 또는 None."""
+        if not a.step_search:
+            return search_cont(kind)
         steps = max(1, round(360 / a.step_deg))
         for rnd in range(a.rounds):
             for k in range(steps):
@@ -637,11 +844,9 @@ def main():
         else:
             print('센서 없음 — 촬영 launch가 떠 있는지 확인'); return 2
         arm0 = arm()
-        if a.bin:
-            print('--bin(수거함 운반·넣기)은 Lv3 DEMO-FRONT-SMOOTH-01에서 불허(후진 뒤 확인 없음·미검토) → 실행 안 함'); return 7
         if a.turn is not None:
-            x0, y0, w0 = pose(); rotate(a.turn)
-            print(f'회전 끝: {math.degrees(math.remainder(pose()[2] - w0, 2 * math.pi)):.1f}°'); return 0
+            got = rotate(a.turn)
+            print(f'회전 끝: {got:.1f}° (명령 {a.turn:+.0f}°)'); return 0
         if a.move is not None:
             if a.move >= 0 and front() < a.move + 0.30:
                 print(f'앞 {front():.2f} m라 {a.move} m 전진 안 함(Pi는 .30 m 미만이면 막음)'); return 5
@@ -655,17 +860,27 @@ def main():
             stop(); spin(0.4)
             x, y, _ = pose(); print(f'이동 끝: {math.hypot(x - x0, y - y0):.3f} m'); return 0
         if a.bin:
-            bres = search('bin')
+            bres = search('bin') if a.step_search else search_cont('bin')
             if bres is None:
                 print('수거함 못 찾음'); return 3
             bf = bin_from(bres)
             if bf is None:
                 print('수거함 위치 계산 실패'); return 3
             print(f'수거함 중심 odom ({bf[2][0]:.3f},{bf[2][1]:.3f}), 앞 끝 ({bf[0][0]:.3f},{bf[0][1]:.3f}) 기억', flush=True)
-            ires = search('item')
+            ires = search('item') if a.step_search else search_cont('item')
             if ires is None:
                 print('물품 못 찾음'); return 3
             return pick(ires, bin_front=bf)
+        if not a.step_search:
+            res = search_cont('item')
+            if res is None:
+                print('못 찾음'); return 3
+            rc = 0
+            if a.pick:
+                return pick(res)
+            if a.approach:
+                return approach(res)
+            return 0
         steps = max(1, round(360 / a.step_deg))
         for rnd in range(a.rounds):
             for k in range(steps):

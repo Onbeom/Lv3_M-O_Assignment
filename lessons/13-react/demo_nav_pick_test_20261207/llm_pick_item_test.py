@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """터미널 대화: 텍스트 -> 로컬 gemma4(Ollama, 대화 기억) -> 대답 + 행동(find 물품 찾기·집기 / turn 회전 / move 직진).
-물품은 아래 목록 중에서만 고른다. 로봇 실행은 사용자가 Y(엔터)로 답할 때만 ssh로 Pi search_spin.py를 부른다.
+물품은 아래 목록 중에서만 고른다. 사용자 12-08 결정: 실행 전 Y/n·수거함 여부를 묻지 않고, 말한 것만 바로 Pi search_spin.py로 실행한다.
+"잡아서 수거함에 놔/넣어/버려"처럼 수거함을 말하면 --bin, 아니면 집었다 내려놓기만.
 사용: python3 llm_pick_item_test.py   (끝내기: q 또는 Ctrl+D). Pi 주소는 P3_PI 환경변수(기본 pa23@pa23.local).
 """
 import json, os, shlex, subprocess, sys, time, urllib.request
@@ -10,14 +11,17 @@ BASE = ('source ~/p3_capture_runtime_v13l/capture_env_v2t.bash && cd ~/p3_demo_s
 SEARCH = BASE + ' --pick'
 
 
+BIN_WORDS = ('수거함', '버려', '버리', '넣어', '넣기', '갖다 놔', '갖다놔', '치워')
+
+
+def wants_bin(text, plan):
+    """수거함까지: LLM bin=true 이거나 사용자 말에 수거함 관련 말이 있을 때."""
+    return bool(plan.get('bin') is True or any(w in text for w in BIN_WORDS))
+
+
 def run_pi(label, run):
-    """Pi에서 실행(물어본 뒤). 종료 코드 반환, 실행 안 하면 None."""
-    try:
-        ans = input(f'  Pi에서 {label} 실행할까요? [Y/n] ').strip().lower() or 'y'
-    except (EOFError, KeyboardInterrupt):
-        print(); ans = 'n'
-    if ans not in ('y', 'yes', 'ㅛ', '네', '응'):
-        print('  실행 안 함. 대화 계속.'); return None
+    """Pi에서 바로 실행(묻지 않음, 사용자 12-08). 종료 코드 반환."""
+    print(f'  [실행] {label}')
     print(f'  [ssh {PI}] {run}')
     rc = subprocess.call(['ssh', '-tt', PI, 'bash -lc ' + shlex.quote(run)])
     print(f'  [Pi 종료 코드 {rc}]')
@@ -35,12 +39,13 @@ SYSTEM = f"""너는 재활용 수거 로봇의 대화형 계획기다. 한국어
 고를 수 있는 물품 key: {', '.join(ITEMS)}
 설명: {'; '.join(f'{k}={v[0]}' for k, v in ITEMS.items())}
 로봇이 할 수 있는 일(action):
-- find: 물품 찾기·집기. 제자리에서 조금씩 돌며 팔 카메라(정면 아래를 봄)로 찾고, 한 바퀴에 없으면 0.3 m 전진해 다시 찾는다. 찾으면 물품 정면으로 다가가 팔로 집어 들어 올렸다가 내려놓는다(수거함 넣기는 초안).
+- find: 물품 찾기·집기. 제자리에서 계속 돌며 팔 카메라로 찾고, 한 바퀴에 없으면 0.3 m 전진해 다시 찾는다. 찾으면 다가가 팔로 집는다.
+  bin=true면 수거함을 먼저 찾아 기억한 뒤 물품을 집어 수거함 앞 입구로 넣는다(사용자가 수거함·버려·넣어·치워를 말할 때). bin=false면 들었다가 내려놓는다.
 - turn: 제자리 회전. deg에 각도(왼쪽 +, 오른쪽 −). 예: 우회전 90도 → -90, 좌회전 → 90, 뒤로 돌아 → 180.
 - move: 직진. m에 거리(앞 +, 뒤 −). 거리를 말하지 않으면 0.3.
 - none: 대화만(질문·인사·애매할 때). 로봇이 못 하는 일은 못 한다고 말한다.
 반드시 JSON 한 줄만 출력:
-{{"reply": "<사용자에게 할 말>", "action": "find|turn|move|none", "item": "<key 또는 null>", "orientation": "standing 또는 lying", "category": "can|pet|pack|null", "deg": <숫자 또는 null>, "m": <숫자 또는 null>}}
+{{"reply": "<사용자에게 할 말>", "action": "find|turn|move|none", "item": "<key 또는 null>", "orientation": "standing 또는 lying", "category": "can|pet|pack|null", "deg": <숫자 또는 null>, "m": <숫자 또는 null>, "bin": true 또는 false}}
 find일 때만 item을 채운다(자세가 언급되지 않으면 standing). turn/move/none이면 item은 null. 이전 대화의 물품을 다시 고르지 않는다."""
 
 
@@ -55,7 +60,7 @@ def ask(messages):
 def main():
     messages = [dict(role='system', content=SYSTEM)]
     first = ' '.join(sys.argv[1:]).strip()
-    print('대화 시작 (끝내기: q 또는 Ctrl+D). 로봇 동작은 매번 물어본 뒤에만 Pi에서 실행합니다.')
+    print('대화 시작 (끝내기: q 또는 Ctrl+D). 말한 동작은 묻지 않고 바로 Pi에서 실행합니다. 멈추려면 Ctrl+C.')
     while True:
         if first:
             text, first = first, ''
@@ -100,11 +105,8 @@ def main():
             continue
         if item not in ITEMS or ori not in ('standing', 'lying'):
             print('  (목록 밖 답 -> 명령 만들지 않음)'); continue
-        print(f'  [계획] {json.dumps(plan, ensure_ascii=False)}')
-        try:
-            to_bin = (input('  수거함에 넣기까지 할까요?(초안, 수거함 먼저 찾음) [y/N] ').strip().lower() or 'n') in ('y', 'yes', 'ㅛ', '네', '응')
-        except (EOFError, KeyboardInterrupt):
-            print(); to_bin = False
+        to_bin = wants_bin(text, plan)
+        print(f'  [계획] {json.dumps(plan, ensure_ascii=False)} → 수거함 {"넣기" if to_bin else "안 함"}')
         run = SEARCH + f' --item {item} --orientation {ori}' + (' --bin' if to_bin else '')
         what = ('수거함 찾기 → 물품 찾기 → 집기 → 수거함 앞 입구로 넣기 → 후진 → 팔 복귀' if to_bin
                 else '물품 찾기 → 정면 접근 → 팔로 집기·들기 → 내려놓기 → 팔 복귀')

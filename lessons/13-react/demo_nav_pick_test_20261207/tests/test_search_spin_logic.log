@@ -1,0 +1,19 @@
+PASS Turn 왼쪽 360° 누적 360.0°
+PASS Turn 오른쪽 360° 누적 -360.0°
+PASS confirm 필요 5, 같은 자리 5장 5/10장
+PASS confirm 필요 5, 같은 자리 4장 10장 중 같은 자리 4장(필요 5)
+PASS confirm 필요 8, 같은 자리 7장 10장 중 같은 자리 7장(필요 8)
+PASS confirm 필요 5, 같은 자리 5장 5/10장
+PASS confirm 그리퍼 자리 불허(기본) 
+PASS confirm 그리퍼 자리 허용(near 8 cm) 8/10장
+PASS confirm 그리퍼 자리 허용이어도 near 밖은 불허 10장 중 같은 자리 0장(필요 5)
+PASS face_center 카메라 반대쪽으로 반지름×.8 2.10 cm
+PASS rear_gap 점 [(-0.405, 0.0)] 0.20000000000000004
+PASS rear_gap 점 [(-0.605, 0.0)] inf
+PASS rear_gap 점 [(-0.305, 0.3)] inf
+PASS rear_gap 점 [(0.5, 0.0), (-0.1, 0.0)] inf
+PASS sweep_gap 앞 .28 m: 90° 여유 ≥ .03 0.107
+PASS sweep_gap 앞 .28 m: 180° 여유 < .03 0.024
+PASS search_cont 한 장 보이면 멈춰 확인 → 200°에서 찾음 confirm 각도 [89, 199]
+PASS search_cont 회전은 연속(멈춤은 의심 때만) [('stop', 89), ('stop', 199)]
+결과: ALL PASS

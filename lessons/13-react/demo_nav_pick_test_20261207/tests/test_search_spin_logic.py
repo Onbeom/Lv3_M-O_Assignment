@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""search_spin.py 12-08 수정 논리 시험(ROS·실물 없음). main() 안의 중첩 함수를 ast로 꺼내 가짜 의존성과 함께 실행한다.
+시험: Turn 누적(±180° 넘김), confirm 5/10 기준·그리퍼 자리 허용, face_center, rear_gap, sweep_gap, search_cont(한 장 보이면 멈춰 확인·건너뛰기).
+"""
+import ast, math, sys, types
+from pathlib import Path
+import numpy as np
+
+SRC = Path(__file__).resolve().parents[1] / 'pi' / 'search_spin.py'
+tree = ast.parse(SRC.read_text())
+main = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'main')
+NESTED = {n.name: n for n in main.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+CONST = {}
+for n in tree.body:   # 모듈 상수(FOOT 등)
+    if isinstance(n, ast.Assign) and all(isinstance(t, ast.Name) and t.id.isupper() for t in n.targets):
+        try:
+            exec(compile(ast.Module([n], []), str(SRC), 'exec'), {'np': np, 'math': math}, CONST)
+        except Exception:
+            pass
+
+
+def ns_with(names, **env):
+    g = dict(math=math, np=np, time=types.SimpleNamespace(monotonic=env.pop('monotonic', lambda: 0.0)), **CONST, **env)
+    for nm in names:
+        exec(compile(ast.Module([NESTED[nm]], []), str(SRC), 'exec'), g)
+    return g
+
+
+class Abort(Exception):
+    pass
+
+
+FAILS = []
+
+
+def check(name, cond, info=''):
+    print(('PASS ' if cond else 'FAIL ') + name, info)
+    if not cond:
+        FAILS.append(name)
+
+
+# 1) Turn: 10°씩 돌며 yaw는 ±π로 감김
+for sign in (1, -1):
+    yaw = [0.3]
+    g = ns_with(['Turn'], pose=lambda: (0, 0, yaw[0]))
+    tr = g['Turn']()
+    for _ in range(36):
+        yaw[0] = math.remainder(yaw[0] + sign * math.radians(10), 2 * math.pi)
+        d = tr.done()
+    check(f'Turn {"왼" if sign > 0 else "오른"}쪽 360° 누적', abs(d - sign * 2 * math.pi) < 1e-9, f'{math.degrees(d):.1f}°')
+
+# 2) confirm
+def frames(hit_idx, xy=(1.0, 0.0), extra_rej=None):
+    out = []
+    for i in range(10):
+        f = dict(cam_xy=(0.0, 0.0), candidates=[], rejected=[])
+        if i in hit_idx:
+            f['candidates'].append(dict(xy=(xy[0] + 0.005 * (i % 3), xy[1]), dist=0.5))
+        if extra_rej and i in extra_rej:
+            f['rejected'].append(dict(xy=xy, dist=0.4, why=['그리퍼 자리']))
+        out.append(f)
+    return out
+
+for need, hits, want in ((5, range(5), True), (5, range(4), False), (8, range(7), False), (5, [0, 2, 4, 6, 9], True)):
+    fr = frames(list(hits))
+    g = ns_with(['confirm'], gather=lambda kind, n=10: fr, a=types.SimpleNamespace(confirm_need=need))
+    res, why, _ = g['confirm']('item')
+    check(f'confirm 필요 {need}, 같은 자리 {len(list(hits))}장', bool(res) == want, why)
+fr = frames([0, 1], extra_rej=range(2, 8))
+g = ns_with(['confirm'], gather=lambda kind, n=10: fr, a=types.SimpleNamespace(confirm_need=5))
+check('confirm 그리퍼 자리 불허(기본)', g['confirm']('item', near=(1.0, 0.0))[0] is None)
+res, why, _ = g['confirm']('item', near=(1.0, 0.0), allow_grip_zone=True)
+check('confirm 그리퍼 자리 허용(near 8 cm)', bool(res), why)
+res, why, _ = g['confirm']('item', near=(1.5, 0.0), allow_grip_zone=True)
+check('confirm 그리퍼 자리 허용이어도 near 밖은 불허', res is None, why)
+
+# 3) face_center: 중첩(pick 안) 함수 → pick 본문에서 꺼냄
+pick = NESTED['pick']
+fc = next(n for n in ast.walk(pick) if isinstance(n, ast.FunctionDef) and n.name == 'face_center')
+g = dict(np=np, math=math, a=types.SimpleNamespace(item='coke250'), **CONST)
+exec(compile(ast.Module([fc], []), str(SRC), 'exec'), g)
+t2 = g['face_center']((1.0, 0.0), [dict(cam_xy=(0.0, 0.0))])
+want = CONST['ITEM_HALF_DEPTH']['coke250'] * CONST['NEAR_FACE_K']
+check('face_center 카메라 반대쪽으로 반지름×.8', abs(t2[0] - 1.0 - want) < 1e-9 and abs(t2[1]) < 1e-9, f'{(t2[0] - 1) * 100:.2f} cm')
+
+# 4) rear_gap
+FOOT = CONST['FOOT']
+for pts, want in (([(FOOT[0] - 0.20, 0.0)], 0.20), ([(FOOT[0] - 0.40, 0.0)], float('inf')), ([(FOOT[0] - 0.1, 0.30)], float('inf')),
+                  ([(0.5, 0.0), (-0.1, 0.0)], float('inf'))):
+    X = np.array([p[0] for p in pts]); Y = np.array([p[1] for p in pts])
+    g = ns_with(['rear_gap'], scan_xy=lambda X=X, Y=Y: (X, Y))
+    got = g['rear_gap'](0.25)
+    check(f'rear_gap 점 {pts}', (got == want) if want == float('inf') else abs(got - want) < 1e-9, f'{got}')
+
+# 5) sweep_gap: 앞 .28 m 점, 팔 점 없음
+X = np.array([0.28]); Y = np.array([0.0])
+g = ns_with(['sweep_gap'], scan_xy=lambda: (X, Y), arm_xy=lambda: [])
+g90 = g['sweep_gap'](90)[0]; g180 = g['sweep_gap'](180)[0]
+check('sweep_gap 앞 .28 m: 90° 여유 ≥ .03', g90 >= 0.03, f'{g90:.3f}')
+check('sweep_gap 앞 .28 m: 180° 여유 < .03', g180 < 0.03, f'{g180:.3f}')
+
+# 6) search_cont: 가짜 시계·odom. 한 장에만 후보(200°) → 멈추고 confirm. 첫 의심(90°)은 confirm 실패 → 건너뛰고 계속.
+clock = [0.0]; yaw = [0.0]; wz = [0.0]; log = []
+def spin(dt):
+    clock[0] += dt; yaw[0] = math.remainder(yaw[0] + wz[0] * dt, 2 * math.pi)
+def send(v, w):
+    wz[0] = w
+def stop():
+    wz[0] = 0.0; log.append(('stop', round(math.degrees(acc_yaw[0]))))
+acc_yaw = [0.0]; prev = [0.0]
+def pose():
+    acc_yaw[0] += math.remainder(yaw[0] - prev[0], 2 * math.pi); prev[0] = yaw[0]
+    return (0.0, 0.0, yaw[0])
+frame_no = [0]
+def one_frame(last):
+    frame_no[0] += 1
+    d = math.degrees(acc_yaw[0]) % 360
+    cands = []
+    if 89 <= d < 91.5:
+        cands = [dict(xy=(0.0, 0.6), dist=0.6, width=.05, top=.13)]       # 가짜(다시 보면 없음)
+    if 199 <= d < 201.5:
+        cands = [dict(xy=(-0.5, -0.2), dist=0.55, width=.05, top=.13)]    # 진짜(한 장만 보임)
+    return dict(candidates=cands, cam_xy=(0, 0)), frame_no[0]
+confirms = []
+def confirm(kind, **kw):
+    d = math.degrees(acc_yaw[0]) % 360
+    confirms.append(round(d))
+    if 195 <= d <= 206:
+        return [dict(ok=True)], '6/10장', []
+    return None, '10장 중 같은 자리 1장(필요 5)', []
+g = ns_with(['search_cont', 'Turn'], monotonic=lambda: clock[0], spin=spin, send=send, stop=stop, pose=pose, check=lambda: None,
+            guard_turn=lambda r, d: None, with_limits=lambda k, fn: fn(), one_frame=one_frame, confirm=confirm,
+            forward=lambda d: True, front=lambda: 2.0, a=types.SimpleNamespace(rounds=2, search_wz=0.15, fwd=0.3), print=lambda *x, **k: None)
+r = g['search_cont']('item')
+check('search_cont 한 장 보이면 멈춰 확인 → 200°에서 찾음', r is not None and len(confirms) == 2 and 195 <= confirms[-1] <= 206, f'confirm 각도 {confirms}')
+check('search_cont 회전은 연속(멈춤은 의심 때만)', len([x for x in log if x[0] == 'stop']) == len(confirms), f'{log}')
+
+print('결과:', 'ALL PASS' if not FAILS else f'FAIL {FAILS}')
+sys.exit(1 if FAILS else 0)
