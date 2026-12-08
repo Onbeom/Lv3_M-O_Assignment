@@ -1,0 +1,2823 @@
+{
+ "vel": 12,
+ "acc": 4,
+ "targets_ticks": {
+  "front": [
+   2541,
+   1886,
+   3178,
+   1540
+  ],
+  "capture": [
+   3410,
+   1886,
+   3178,
+   1540
+  ]
+ },
+ "starts": {
+  "fold_0812": [
+   2969,
+   966,
+   3361,
+   1553
+  ],
+  "fold_0EQ": [
+   3501,
+   945,
+   3557,
+   2374
+  ],
+  "fold_1208": [
+   3411,
+   709,
+   3497,
+   2553
+  ]
+ },
+ "source_sha256": "efd9859af4b3437daea639b3aaab8d8a41762364c6aabe9116ac113dd8f429af",
+ "smooth_arm_move_sha256": "11d4aa3d2227c261bfc22309d5d7b0dac330f088b653ef96c5181f25652d12bb",
+ "cases": {
+  "fold_1208->front|overlap75|sag0": {
+   "ok": true,
+   "n_samples": 80,
+   "first_joint1_sample": 55,
+   "max_expected_current_ma": 493,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0137
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     2541
+    ]
+   ],
+   "commits_t": [
+    [
+     3,
+     0.0
+    ],
+    [
+     4,
+     0.59
+    ],
+    [
+     3,
+     4.74
+    ],
+    [
+     2,
+     5.585
+    ],
+    [
+     1,
+     10.39
+    ]
+   ],
+   "duration_s": 15.22
+  },
+  "fold_1208->front|sequential|sag0": {
+   "ok": true,
+   "n_samples": 95,
+   "first_joint1_sample": 69,
+   "max_expected_current_ma": 493,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0137
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     2541
+    ]
+   ],
+   "commits_t": [
+    [
+     3,
+     0.0
+    ],
+    [
+     4,
+     0.74
+    ],
+    [
+     3,
+     6.18
+    ],
+    [
+     2,
+     7.215
+    ],
+    [
+     1,
+     13.525
+    ]
+   ],
+   "duration_s": 18.35
+  },
+  "fold_1208->capture|overlap75|sag0": {
+   "ok": true,
+   "n_samples": 64,
+   "first_joint1_sample": 64,
+   "max_expected_current_ma": 493,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.014,
+     "final_min_pair": "base_scan~link3",
+     "path_min_after_release_m": null
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": null
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": null
+    }
+   },
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ]
+   ],
+   "commits_t": [
+    [
+     3,
+     0.0
+    ],
+    [
+     4,
+     0.59
+    ],
+    [
+     3,
+     4.74
+    ],
+    [
+     2,
+     5.585
+    ]
+   ],
+   "duration_s": 12.05
+  },
+  "fold_1208->capture|sequential|sag0": {
+   "ok": true,
+   "n_samples": 71,
+   "first_joint1_sample": 71,
+   "max_expected_current_ma": 493,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.014,
+     "final_min_pair": "base_scan~link3",
+     "path_min_after_release_m": null
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": null
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": null
+    }
+   },
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ]
+   ],
+   "commits_t": [
+    [
+     3,
+     0.0
+    ],
+    [
+     4,
+     0.74
+    ],
+    [
+     3,
+     6.18
+    ],
+    [
+     2,
+     7.215
+    ]
+   ],
+   "duration_s": 13.68
+  },
+  "fold_1208->front|overlap75|sag30": {
+   "ok": true,
+   "n_samples": 78,
+   "first_joint1_sample": 52,
+   "max_expected_current_ma": 493,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0137
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     2541
+    ]
+   ],
+   "commits_t": [
+    [
+     3,
+     0.0
+    ],
+    [
+     4,
+     0.43
+    ],
+    [
+     3,
+     4.46
+    ],
+    [
+     2,
+     5.305
+    ],
+    [
+     1,
+     9.99
+    ],
+    [
+     1,
+     14.96
+    ],
+    [
+     2,
+     14.96
+    ],
+    [
+     3,
+     14.96
+    ],
+    [
+     4,
+     14.96
+    ]
+   ],
+   "duration_s": 15.31
+  },
+  "fold_1208->front|sequential|sag30": {
+   "ok": true,
+   "n_samples": 92,
+   "first_joint1_sample": 67,
+   "max_expected_current_ma": 493,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0137
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     2541
+    ]
+   ],
+   "commits_t": [
+    [
+     3,
+     0.0
+    ],
+    [
+     4,
+     1.036
+    ],
+    [
+     3,
+     6.768
+    ],
+    [
+     2,
+     8.257
+    ],
+    [
+     1,
+     14.863
+    ],
+    [
+     1,
+     19.833
+    ],
+    [
+     2,
+     19.833
+    ],
+    [
+     3,
+     19.833
+    ],
+    [
+     4,
+     19.833
+    ]
+   ],
+   "duration_s": 20.18
+  },
+  "fold_1208->capture|overlap75|sag30": {
+   "ok": true,
+   "n_samples": 62,
+   "first_joint1_sample": 60,
+   "max_expected_current_ma": 493,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.014,
+     "final_min_pair": "base_scan~link3",
+     "path_min_after_release_m": 0.014
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ]
+   ],
+   "commits_t": [
+    [
+     3,
+     0.0
+    ],
+    [
+     4,
+     0.43
+    ],
+    [
+     3,
+     4.46
+    ],
+    [
+     2,
+     5.305
+    ],
+    [
+     1,
+     11.911
+    ],
+    [
+     2,
+     11.911
+    ],
+    [
+     3,
+     11.911
+    ],
+    [
+     4,
+     11.911
+    ]
+   ],
+   "duration_s": 12.26
+  },
+  "fold_1208->capture|sequential|sag30": {
+   "ok": true,
+   "n_samples": 69,
+   "first_joint1_sample": 67,
+   "max_expected_current_ma": 493,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.014,
+     "final_min_pair": "base_scan~link3",
+     "path_min_after_release_m": 0.014
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ]
+   ],
+   "commits_t": [
+    [
+     3,
+     0.0
+    ],
+    [
+     4,
+     1.036
+    ],
+    [
+     3,
+     6.768
+    ],
+    [
+     2,
+     8.257
+    ],
+    [
+     1,
+     14.863
+    ],
+    [
+     2,
+     14.863
+    ],
+    [
+     3,
+     14.863
+    ],
+    [
+     4,
+     14.863
+    ]
+   ],
+   "duration_s": 15.21
+  },
+  "fold_0EQ->front|overlap75|sag0": {
+   "ok": true,
+   "n_samples": 76,
+   "first_joint1_sample": 47,
+   "max_expected_current_ma": 535,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0137
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     2541
+    ]
+   ],
+   "commits_t": [
+    [
+     3,
+     0.0
+    ],
+    [
+     4,
+     0.865
+    ],
+    [
+     3,
+     4.3
+    ],
+    [
+     2,
+     5.145
+    ],
+    [
+     1,
+     9.005
+    ]
+   ],
+   "duration_s": 14.31
+  },
+  "fold_0EQ->front|sequential|sag0": {
+   "ok": true,
+   "n_samples": 87,
+   "first_joint1_sample": 60,
+   "max_expected_current_ma": 535,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0137
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     2541
+    ]
+   ],
+   "commits_t": [
+    [
+     3,
+     0.0
+    ],
+    [
+     4,
+     1.06
+    ],
+    [
+     3,
+     5.545
+    ],
+    [
+     2,
+     6.58
+    ],
+    [
+     1,
+     11.635
+    ]
+   ],
+   "duration_s": 16.94
+  },
+  "fold_0EQ->capture|overlap75|sag0": {
+   "ok": true,
+   "n_samples": 55,
+   "first_joint1_sample": 47,
+   "max_expected_current_ma": 535,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.014,
+     "final_min_pair": "base_scan~link3",
+     "path_min_after_release_m": 0.014
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     3410
+    ]
+   ],
+   "commits_t": [
+    [
+     3,
+     0.0
+    ],
+    [
+     4,
+     0.865
+    ],
+    [
+     3,
+     4.3
+    ],
+    [
+     2,
+     5.145
+    ],
+    [
+     1,
+     9.005
+    ]
+   ],
+   "duration_s": 10.35
+  },
+  "fold_0EQ->capture|sequential|sag0": {
+   "ok": true,
+   "n_samples": 63,
+   "first_joint1_sample": 60,
+   "max_expected_current_ma": 535,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.014,
+     "final_min_pair": "base_scan~link3",
+     "path_min_after_release_m": 0.014
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     3410
+    ]
+   ],
+   "commits_t": [
+    [
+     3,
+     0.0
+    ],
+    [
+     4,
+     1.06
+    ],
+    [
+     3,
+     5.545
+    ],
+    [
+     2,
+     6.58
+    ],
+    [
+     1,
+     11.635
+    ]
+   ],
+   "duration_s": 12.31
+  },
+  "fold_0EQ->front|overlap75|sag30": {
+   "ok": true,
+   "n_samples": 74,
+   "first_joint1_sample": 46,
+   "max_expected_current_ma": 535,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0137
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     2541
+    ]
+   ],
+   "commits_t": [
+    [
+     3,
+     0.0
+    ],
+    [
+     4,
+     0.745
+    ],
+    [
+     3,
+     4.06
+    ],
+    [
+     2,
+     4.905
+    ],
+    [
+     1,
+     8.645
+    ],
+    [
+     1,
+     14.095
+    ],
+    [
+     2,
+     14.095
+    ],
+    [
+     3,
+     14.095
+    ],
+    [
+     4,
+     14.095
+    ]
+   ],
+   "duration_s": 14.45
+  },
+  "fold_0EQ->front|sequential|sag30": {
+   "ok": true,
+   "n_samples": 85,
+   "first_joint1_sample": 57,
+   "max_expected_current_ma": 535,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0137
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     2541
+    ]
+   ],
+   "commits_t": [
+    [
+     3,
+     0.0
+    ],
+    [
+     4,
+     1.356
+    ],
+    [
+     3,
+     6.134
+    ],
+    [
+     2,
+     7.622
+    ],
+    [
+     1,
+     12.971
+    ],
+    [
+     1,
+     18.42
+    ],
+    [
+     2,
+     18.42
+    ],
+    [
+     3,
+     18.42
+    ],
+    [
+     4,
+     18.42
+    ]
+   ],
+   "duration_s": 18.77
+  },
+  "fold_0EQ->capture|overlap75|sag30": {
+   "ok": true,
+   "n_samples": 54,
+   "first_joint1_sample": 46,
+   "max_expected_current_ma": 535,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.014,
+     "final_min_pair": "base_scan~link3",
+     "path_min_after_release_m": 0.014
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     3410
+    ]
+   ],
+   "commits_t": [
+    [
+     3,
+     0.0
+    ],
+    [
+     4,
+     0.745
+    ],
+    [
+     3,
+     4.06
+    ],
+    [
+     2,
+     4.905
+    ],
+    [
+     1,
+     8.645
+    ],
+    [
+     1,
+     10.253
+    ],
+    [
+     2,
+     10.253
+    ],
+    [
+     3,
+     10.253
+    ],
+    [
+     4,
+     10.253
+    ]
+   ],
+   "duration_s": 10.6
+  },
+  "fold_0EQ->capture|sequential|sag30": {
+   "ok": true,
+   "n_samples": 60,
+   "first_joint1_sample": 57,
+   "max_expected_current_ma": 535,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.014,
+     "final_min_pair": "base_scan~link3",
+     "path_min_after_release_m": 0.014
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "start_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     3410
+    ]
+   ],
+   "commits_t": [
+    [
+     3,
+     0.0
+    ],
+    [
+     4,
+     1.356
+    ],
+    [
+     3,
+     6.134
+    ],
+    [
+     2,
+     7.622
+    ],
+    [
+     1,
+     12.971
+    ],
+    [
+     1,
+     13.788
+    ],
+    [
+     2,
+     13.788
+    ],
+    [
+     3,
+     13.788
+    ],
+    [
+     4,
+     13.788
+    ]
+   ],
+   "duration_s": 14.14
+  },
+  "fold_0812->front|overlap75|sag0": {
+   "ok": true,
+   "n_samples": 38,
+   "first_joint1_sample": 24,
+   "max_expected_current_ma": 463,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0155
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     2541
+    ]
+   ],
+   "commits_t": [
+    [
+     4,
+     0.0
+    ],
+    [
+     3,
+     0.005
+    ],
+    [
+     2,
+     0.835
+    ],
+    [
+     1,
+     4.61
+    ]
+   ],
+   "duration_s": 7.08
+  },
+  "fold_0812->front|sequential|sag0": {
+   "ok": true,
+   "n_samples": 44,
+   "first_joint1_sample": 31,
+   "max_expected_current_ma": 463,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0158
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     2541
+    ]
+   ],
+   "commits_t": [
+    [
+     4,
+     0.0
+    ],
+    [
+     3,
+     0.05
+    ],
+    [
+     2,
+     1.065
+    ],
+    [
+     1,
+     6.005
+    ]
+   ],
+   "duration_s": 8.48
+  },
+  "fold_0812->capture|overlap75|sag0": {
+   "ok": true,
+   "n_samples": 38,
+   "first_joint1_sample": 24,
+   "max_expected_current_ma": 463,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.014,
+     "final_min_pair": "base_scan~link3",
+     "path_min_after_release_m": 0.0137
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     3410
+    ]
+   ],
+   "commits_t": [
+    [
+     4,
+     0.0
+    ],
+    [
+     3,
+     0.005
+    ],
+    [
+     2,
+     0.835
+    ],
+    [
+     1,
+     4.61
+    ]
+   ],
+   "duration_s": 7.15
+  },
+  "fold_0812->capture|sequential|sag0": {
+   "ok": true,
+   "n_samples": 44,
+   "first_joint1_sample": 31,
+   "max_expected_current_ma": 463,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.014,
+     "final_min_pair": "base_scan~link3",
+     "path_min_after_release_m": 0.0137
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     3410
+    ]
+   ],
+   "commits_t": [
+    [
+     4,
+     0.0
+    ],
+    [
+     3,
+     0.05
+    ],
+    [
+     2,
+     1.065
+    ],
+    [
+     1,
+     6.005
+    ]
+   ],
+   "duration_s": 8.55
+  },
+  "fold_0812->front|overlap75|sag30": {
+   "ok": true,
+   "n_samples": 37,
+   "first_joint1_sample": 23,
+   "max_expected_current_ma": 465,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0155
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     2541
+    ]
+   ],
+   "commits_t": [
+    [
+     4,
+     0.0
+    ],
+    [
+     3,
+     0.005
+    ],
+    [
+     2,
+     0.705
+    ],
+    [
+     1,
+     4.36
+    ],
+    [
+     1,
+     6.974
+    ],
+    [
+     2,
+     6.974
+    ],
+    [
+     3,
+     6.974
+    ],
+    [
+     4,
+     6.974
+    ]
+   ],
+   "duration_s": 7.32
+  },
+  "fold_0812->front|sequential|sag30": {
+   "ok": true,
+   "n_samples": 43,
+   "first_joint1_sample": 30,
+   "max_expected_current_ma": 465,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0159
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     2541
+    ]
+   ],
+   "commits_t": [
+    [
+     4,
+     0.0
+    ],
+    [
+     3,
+     0.3
+    ],
+    [
+     2,
+     1.608
+    ],
+    [
+     1,
+     6.844
+    ],
+    [
+     1,
+     9.458
+    ],
+    [
+     2,
+     9.458
+    ],
+    [
+     3,
+     9.458
+    ],
+    [
+     4,
+     9.458
+    ]
+   ],
+   "duration_s": 9.81
+  },
+  "fold_0812->capture|overlap75|sag30": {
+   "ok": true,
+   "n_samples": 37,
+   "first_joint1_sample": 23,
+   "max_expected_current_ma": 465,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.014,
+     "final_min_pair": "base_scan~link3",
+     "path_min_after_release_m": 0.0137
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     3410
+    ]
+   ],
+   "commits_t": [
+    [
+     4,
+     0.0
+    ],
+    [
+     3,
+     0.005
+    ],
+    [
+     2,
+     0.705
+    ],
+    [
+     1,
+     4.36
+    ],
+    [
+     1,
+     7.043
+    ],
+    [
+     2,
+     7.043
+    ],
+    [
+     3,
+     7.043
+    ],
+    [
+     4,
+     7.043
+    ]
+   ],
+   "duration_s": 7.39
+  },
+  "fold_0812->capture|sequential|sag30": {
+   "ok": true,
+   "n_samples": 43,
+   "first_joint1_sample": 30,
+   "max_expected_current_ma": 465,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.014,
+     "final_min_pair": "base_scan~link3",
+     "path_min_after_release_m": 0.0137
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "start_contacts": [
+      "link2~link4"
+     ],
+     "start_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "final_min_clearance_m": 0.0179,
+     "final_min_pair": "link4~wrist_bracket",
+     "path_min_after_release_m": 0.0179
+    }
+   },
+   "phases": [
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     3410
+    ]
+   ],
+   "commits_t": [
+    [
+     4,
+     0.0
+    ],
+    [
+     3,
+     0.3
+    ],
+    [
+     2,
+     1.608
+    ],
+    [
+     1,
+     6.844
+    ],
+    [
+     1,
+     9.527
+    ],
+    [
+     2,
+     9.527
+    ],
+    [
+     3,
+     9.527
+    ],
+    [
+     4,
+     9.527
+    ]
+   ],
+   "duration_s": 9.88
+  }
+ },
+ "sags": [
+  0,
+  30
+ ],
+ "elapsed_s": 383.2
+}

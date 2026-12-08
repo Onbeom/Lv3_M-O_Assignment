@@ -1,0 +1,10 @@
+PASS today sag j3 18 (real 12-08) | reached  | 19.6s commits 8 | err [-4, 0, 0, -8] | bias [3, 3] | batt [{'volt': 12.4, 'raw': 1240}]
+PASS today sag j3 18 overlap | reached  | 16.4s commits 6 | err [-4, 0, 0, -8] | bias [] | batt [{'volt': 12.4, 'raw': 1240}]
+PASS capture from today sag | reached  | 15.0s commits 7 | err [-1, 0, 0, -8] | bias [3, 3] | batt [{'volt': 12.4, 'raw': 1240}]
+PASS battery 11.8 at start | refused battery 11.8 V < 12.0 V (OpenCR) → 충전 뒤 실행 | 0.0s commits 0 | err [-870, 1177, -319, -1013] | bias [] | batt [{'volt': 11.8, 'raw': 1180}]
+PASS battery drops to 11.4 at 2s | hold battery 11.4 V < 11.5 V during move | 2.0s commits 4 | err [-870, 1177, -187, -804] | bias [3] | batt [{'volt': 12.4, 'raw': 1240}]
+PASS battery unreadable (0) | reached  | 18.0s commits 5 | err [0, 0, 0, 0] | bias [] | batt [{'volt': None, 'raw': 0}]
+PASS j3 sag 45 > 30 -> stall hold | hold joint3 stalled -45 ticks from target (current 404 mA) | 2.0s commits 2 | err [-870, 1177, -232, -1013] | bias [] | batt [{'volt': 12.4, 'raw': 1240}]
+PASS j2 stuck -> stall hold | hold joint2 stalled 1177 ticks from target (current 404 mA) | 8.5s commits 5 | err [-870, 1177, 0, 0] | bias [] | batt [{'volt': 12.4, 'raw': 1240}]
+PASS j1 blocked 25 short -> S1 hold | hold end error [-25, 0, 0, 0] ticks > 12 after one sag correction | 19.4s commits 7 | err [-25, 0, 0, 0] | bias [] | batt [{'volt': 12.4, 'raw': 1240}]
+FAILS 0

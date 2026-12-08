@@ -25,7 +25,8 @@ import capture_limits_fcl as F                  # noqa: E402
 import smooth_arm_move as SM                    # noqa: E402
 
 OFF = list(P1.OFFSETS)
-STARTS = {'fold_0812': [2969, 966, 3361, 1553], 'fold_0EQ': [3501, 945, 3557, 2374]}
+STARTS = {'fold_0812': [2969, 966, 3361, 1553], 'fold_0EQ': [3501, 945, 3557, 2374],
+          'fold_1208': [3411, 709, 3497, 2553]}       # 12-08 11:20 실물 시작값(1회째 정지 보고)
 ACC_TICKS_PER_S2_PER_UNIT = 214.577 * 4096 / 3600.0      # rev/min² → tick/s²
 MAX_STEP_TICKS = 3.0 / 360 * 4096                        # 3° ≈ 34 tick
 
@@ -55,7 +56,7 @@ def profile(d, v, a):
     return f, T
 
 
-def timeline(start, target, vel, acc, overlap):
+def timeline(start, target, vel, acc, overlap, sag=0):
     """smooth_arm_move의 단계별 커밋 시각을 모형으로 → 시간 t의 관절 tick 함수. 한 관절에 새 목표가 오면 그 시점 위치에서 새 사다리꼴."""
     ph = SM.phases_from(start + [0], target, [o for o in OFF])
     v = vel * SM.TICKS_PER_S_PER_VEL; a = acc * ACC_TICKS_PER_S2_PER_UNIT
@@ -64,8 +65,11 @@ def timeline(start, target, vel, acc, overlap):
     t = 0.0
     for i, (j, tgt) in enumerate(ph):
         p0 = pos_at(j, t)
-        f, T = profile(tgt - p0, v, a)
+        d = tgt - p0
+        d_eff = d - (1 if d > 0 else -1) * min(sag, abs(d))     # 처짐: sag tick 모자란 채 멈춤(보수적, 바이어스 효과 무시)
+        f, T = profile(d_eff, v, a)
         segs.append((j, t, p0, f, T))
+        tgt = p0 + d_eff
         if i + 1 < len(ph):                     # 다음 커밋 시각
             if overlap:
                 tt = t
@@ -79,13 +83,21 @@ def timeline(start, target, vel, acc, overlap):
                 tt = t
                 while abs(tgt - (p0 + f(tt - t))) > 12 and tt - t <= T:
                     tt += 0.005
+                if sag:
+                    tt = t + T + SM.SETTLE_S                    # 멈춤 확인 뒤 다음 관절
             t = tt
+    if sag:                                     # 끝 보정: 모든 관절 목표로(동시)
+        t = max(s[1] + s[4] for s in segs) + .3
+        for j in range(4):
+            p0 = pos_at(j, t)
+            f, T = profile(target[j] - p0, v, a)
+            segs.append((j, t, p0, f, T))
     end = max(s[1] + s[4] for s in segs)
     return ph, (lambda tt: [pos_at(j, tt) for j in range(4)]), end, [(j + 1, round(t0, 3)) for j, t0, *_ in segs]
 
 
-def samples_of(start, target, vel, acc, overlap):
-    ph, at, end, commits = timeline(start, target, vel, acc, overlap)
+def samples_of(start, target, vel, acc, overlap, sag=0):
+    ph, at, end, commits = timeline(start, target, vel, acc, overlap, sag)
     out = [('start', tuple(start), True)]; last = list(map(float, start)); t = 0.0
     while t < end:
         t2 = min(end, t + 0.01)
@@ -96,8 +108,8 @@ def samples_of(start, target, vel, acc, overlap):
     return out, dict(phases=[(j + 1, tt) for j, tt in ph], commits_t=commits, duration_s=round(end, 2))
 
 
-def run_case(ex, urdfs, start, target, vel, acc, overlap):
-    samples, info = samples_of(start, target, vel, acc, overlap)
+def run_case(ex, urdfs, start, target, vel, acc, overlap, sag=0):
+    samples, info = samples_of(start, target, vel, acc, overlap, sag)
     qs = [[P1.to_raw(t) - o for t, o in zip(ticks, OFF)] for _, ticks, _ in samples]
     first_j1 = next((i for i, (_, t, _) in enumerate(samples) if i and t[0] != start[0]), len(samples))
     per = {}
@@ -117,6 +129,9 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out_dir')
     ap.add_argument('--vel', type=int, default=12); ap.add_argument('--acc', type=int, default=4)
     ap.add_argument('--workers', type=int, default=8)
+    ap.add_argument('--starts', default=','.join(STARTS), help='쉼표 구분 시작값 이름')
+    ap.add_argument('--sags', default='0', help='쉼표 구분 처짐 tick(0=모자람 없음)')
+    ap.add_argument('--no-j1-swap', action='store_true')
     a = ap.parse_args()
     out = Path(a.out_dir); out.mkdir(parents=True, exist_ok=False)
     urdfs = {}
@@ -130,11 +145,14 @@ def main():
                smooth_arm_move_sha256=F.sha(HERE / 'pi/smooth_arm_move.py'), cases={})
     t0 = time.time()
     with ProcessPoolExecutor(a.workers, initializer=P2._init, initargs=(dict(P2._URDF_GEO),)) as ex:
-        cases = [(f'{s}->{k}|{"overlap75" if ov else "sequential"}', STARTS[s], tgt[k], ov)
-                 for s in STARTS for k in ('front', 'capture') for ov in (True, False)]
-        cases += [('capture->front|j1', tgt['capture'], tgt['front'], True), ('front->capture|j1', tgt['front'], tgt['capture'], True)]
-        for name, s, t, ov in cases:
-            r = run_case(ex, urdfs, list(s), list(t), a.vel, a.acc, ov)
+        sags = [int(x) for x in a.sags.split(',')]
+        cases = [(f'{s}->{k}|{"overlap75" if ov else "sequential"}|sag{g}', STARTS[s], tgt[k], ov, g)
+                 for s in a.starts.split(',') for g in sags for k in ('front', 'capture') for ov in (True, False)]
+        if not a.no_j1_swap:
+            cases += [('capture->front|j1', tgt['capture'], tgt['front'], True, 0), ('front->capture|j1', tgt['front'], tgt['capture'], True, 0)]
+        res['sags'] = sags
+        for name, s, t, ov, g in cases:
+            r = run_case(ex, urdfs, list(s), list(t), a.vel, a.acc, ov, g)
             res['cases'][name] = r
             print(name, 'OK' if r['ok'] else 'FAIL', f"{r['duration_s']}s", 'samples', r['n_samples'], 'I', r['max_expected_current_ma'],
                   {k: (v['n_problems'], v['final_min_clearance_m'], v['path_min_after_release_m'], v['problems'][:1]) for k, v in r['lidar_cases'].items()},

@@ -60,7 +60,9 @@ stopped/hold/Abort가 한 번이라도 나면 그 자리에서 멈추고, 보고
 
 - Pi 설치(PC): `bash ~/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/install_to_pi.sh` (12-08 설치함)
 - (a) 정면 펴기(Pi, launch 꺼진 상태): `bash ~/p3_capture_runtime_v13l/unfold_only.sh`
-  - 기본값이 sequential·vel 12·acc 4다. 시작 때 배터리 전압을 입력하고, 12.0 V 미만이면 중단한다.
+  - 기본값이 sequential·vel 12·acc 4다. 배터리 전압은 묻지 않고 OpenCR에서 직접 읽는다(12-08 사용자 결정).
+    - 시작할 때 12.0 V 미만이면 아무것도 움직이지 않고 거부한다.
+    - 움직이는 중에는 0.5 s마다 읽어서 11.5 V 미만이면 그 자리에서 멈춘다.
   - 2회째부터 `--mode overlap` 허용. 조건: 1회째가 reached이고 최대 전류 ≤700 mA, 끝 오차 ≤12 tick.
   - vel 16은 불허(별도 요청 필요).
 - (e) 촬영 B 펴기·전환: `bash ~/p3_capture_runtime_v13l/unfold_only_capture.sh`
@@ -73,13 +75,13 @@ stopped/hold/Abort가 한 번이라도 나면 그 자리에서 멈추고, 보고
 - (c)·(d)는 (b)가 켜진 상태에서만 한다. 대화(PC): `cd ~/waffle-mpx-lyrical && python3 lessons/13-react/demo_nav_pick_test_20261207/llm_pick_item_test.py`
   - (c) "우회전 90도", "앞으로 30cm" → Y를 치면 Pi에서 그 동작만 한다. 회전할 때 .132 m 아래 물체는 눈으로 확인한다.
   - (d) 세운 물품 집기 1회(예: "세워진 콜라 집어"). 조건:
-    - 직전에 전압 ≥12.0 V를 재서 기록한다.
+    - 전압은 (b) 전 마지막 펴기 보고서의 OpenCR 값(≥12.0 V)으로 대신한다. launch 중에는 읽을 수 없다.
     - (a)~(c) 동안 hold와 OpenCR 통신 오류가 0이어야 한다.
     - 사람이 팔 아래를 받칠 준비를 하고 Ctrl+C를 대기한다.
     - 첫 회는 `--keep` 없이 한다.
-    - 실행 중 전압 감시는 없다.
+    - (d) 실행 중 전압 감시는 없다(launch가 OpenCR 포트를 씀).
     - 2회째는 1회째 결과를 보고한 뒤 Lv3가 판단한다.
 - 결과 보고에 넣을 것:
   - 보고서 경로: `~/p3_demo_search/reports/smooth_*.json`, `pick_*.json`
-  - 최대 전류, 끝 오차, write 주기, 입력한 전압
+  - 최대 전류, 끝 오차, write 주기, OpenCR 전압(시작·최저)
   - (d)의 "잡음" 판정은 위치 정체만으로 한 것이라 근거가 약하다는 점

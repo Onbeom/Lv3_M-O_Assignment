@@ -16,7 +16,11 @@ v13m과 다른 점(멈칫 제거):
 Lv3 DEMO-FRONT-SMOOTH-01 조건(12-08):
   S1 끝 오차: 보정 뒤 모든 관절 |목표−현재| ≤ 12 tick이 아니면 hold·stopped·종료 2.
   S2 Drive Mode: ~/p3_demo_search/drive_mode_evidence.json(v13m 실물 breakaway 표)에서 관절 4개 모두 velocity_based여야 커밋.
-  S3 시작 전 사람이 배터리 전압을 입력(≥12.0 V), 보고서에 기록.
+  S3 배터리 전압: (12-08 사용자 결정) 사람 입력 없앰. 대신 OpenCR 제어표 42(int32, 0.01 V, 읽기만)를 읽는다.
+     시작 < 12.0 V면 쓰지 않고 중단, 이동 중 0.5 s마다 읽어 < 11.5 V면 hold. 값이 6~20 V 밖이면 '읽기 불가'로 기록하고 계속.
+  12-08 실물 1회째 수정: 순차에서 관절이 처짐으로 13~30 tick 모자라게 멈추면(0.3 s 정체) 그 관절 목표에
+     모자란 만큼(≤30 tick) 더 주고 바로 다음 관절로 간다(전에는 ≤12를 끝없이 기다리다 42 s 뒤 시간 초과).
+     단계별 시간 제한 = 사다리꼴 시간×2+3 s.
   S4 stopped가 나면 reports/SMOOTH_STOPPED.lock을 만들고, 이 파일이 있으면 실행 거부(재시도 금지, Lv3 판단 뒤 사람이 지움).
      수동 대체는 보관본 unfold_only_v13m.sh만.
   첫 실물 vel 12·acc 4. --mode overlap(75%)은 F 경로 FCL 통과 때만, 아니면 sequential(앞 관절 ≤12 tick 도착 즉시 다음, dwell 0).
@@ -62,10 +66,19 @@ class Hold(Exception):
     pass
 
 
+class Refused(Exception):
+    """아무 것도 쓰기 전 거부(배터리 낮음 등) — 잠금 만들지 않음."""
+
+
 class Arm:
     def __init__(self, bus, RCM, log):
         self.bus, self.R, self.log = bus, RCM, log
         self.gripper_goal = None
+
+    def voltage(self):
+        """OpenCR 배터리 전압(V), 읽기만. 범위 밖이면 None."""
+        v = self.bus.read(BATTERY_ADDR, 4) * 0.01
+        return round(v, 2) if V_PLAUSIBLE[0] <= v <= V_PLAUSIBLE[1] else None
 
     def present(self):
         return [self.bus.read(a, 4) for a in self.R.PRESENT]
@@ -126,6 +139,12 @@ class Arm:
 DEMO = Path.home() / 'p3_demo_search'
 STOP_LOCK = DEMO / 'reports' / 'SMOOTH_STOPPED.lock'
 END_TOL = 12
+SAG_MAX = 30                 # 처짐으로 볼 최대 모자람(그 이상 정체는 고착 hold)
+SETTLE_S = .3                # 이 시간 동안 2 tick 미만 변화면 '멈춤'
+V_MIN_START, V_MIN_RUN = 12.0, 11.5
+V_PLAUSIBLE = (6.0, 20.0)
+BATTERY_ADDR = 42            # OpenCR 제어표 battery_voltage {42,4}, 0.01 V (opencr_control_table.hpp)
+ACC_TICKS_PER_S2 = 214.577 * 4096 / 3600.0
 
 
 def drive_mode_ok():
@@ -147,6 +166,10 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential'):
         raise R.Fault('arm torque not all ON')
     if arm.bus.read(15, 1) != 0:
         raise R.Fault('another heartbeat source is active (launch still running?)')
+    raw_v = arm.bus.read(BATTERY_ADDR, 4); volt = arm.voltage()
+    log('battery', volt=volt, raw=raw_v)
+    if volt is not None and volt < V_MIN_START:
+        raise Refused(f'battery {volt} V < {V_MIN_START} V (OpenCR) → 충전 뒤 실행')
     p = arm.present(); g = arm.read_goals(); arm.gripper_goal = g[4]
     gap = [abs(a - b) for a, b in zip(g[:4], p[:4])]
     if max(gap) > 60:
@@ -162,12 +185,29 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential'):
     k = 0; started = {}
     total = sum(abs(t - p[j]) for j, t in ph)
     deadline = time.monotonic() + total / speed * 2.0 + 6.0
+    a_t = acc * ACC_TICKS_PER_S2
+    vmin = [None]; next_v = [0.0]
+
+    def phase_time(d):
+        d = abs(d)
+        return 2 * math.sqrt(d / a_t) if d <= speed * speed / a_t else d / speed + speed / a_t
 
     def start_phase(i, now_p):
         j, t = ph[i]
         goal[j] = t; arm.commit(goal)
-        started[i] = dict(j=j, t=t, s=now_p[j], last=now_p[j], last_t=time.monotonic(), prev=(now_p[j], time.monotonic()))
+        now = time.monotonic()
+        for q in started.values():          # 같은 관절의 앞 단계는 새 목표로 대체됨 → 감시에서 뺌
+            if q['j'] == j:
+                q['sup'] = True
+        started[i] = dict(j=j, t=t, s=now_p[j], last=now_p[j], last_t=now, prev=(now_p[j], now),
+                          lim=round(phase_time(t - now_p[j]) * 2 + 3.0, 1))
+        started[i]['until'] = now + started[i]['lim']
         log('phase', n=i + 1, joint=j + 1, frm=now_p[j], to=t)
+
+    def sag_bias(i, now_p):
+        s = started[i]; j = s['j']; rem = s['t'] - now_p[j]
+        goal[j] = s['t'] + max(-SAG_MAX, min(SAG_MAX, rem)); arm.commit(goal)
+        log('phase_sag_bias', n=i + 1, joint=j + 1, present=now_p[j], target=s['t'], short=rem, goal=goal[j])
 
     def hold(reason):
         try:
@@ -185,7 +225,15 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential'):
             ma = [round(x * MA_PER_UNIT) for x in c]
             if any(abs(x) > limit_ma for x in ma[:4]):
                 hold(f'current {ma} mA > {limit_ma}')
+            if now >= next_v[0]:
+                v = arm.voltage(); next_v[0] = now + .5
+                if v is not None:
+                    vmin[0] = v if vmin[0] is None else min(vmin[0], v)
+                    if v < V_MIN_RUN:
+                        hold(f'battery {v} V < {V_MIN_RUN} V during move')
             for i, s in started.items():
+                if s.get('sup'):
+                    continue
                 j = s['j']; rem = s['t'] - p[j]
                 pp, pt = s['prev']
                 if now - pt > .15:
@@ -198,14 +246,22 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential'):
                 elif abs(rem) > 30 and now - s['last_t'] > 1.5:
                     hold(f'joint{j + 1} stalled {rem} ticks from target (current {ma[j]} mA)')
             if k + 1 < len(ph):
-                s = started[k]; span = s['t'] - s['s']
+                s = started[k]; span = s['t'] - s['s']; rem = s['t'] - p[s['j']]
                 done = (p[s['j']] - s['s']) / span if span else 1.0
-                go = (done >= .75 or abs(s['t'] - p[s['j']]) <= 40) if mode == 'overlap' else abs(s['t'] - p[s['j']]) <= END_TOL
+                settled = now - s['last_t'] > SETTLE_S
+                if mode == 'overlap':
+                    go = done >= .75 or abs(rem) <= 40
+                else:
+                    go = abs(rem) <= END_TOL
+                    if not go and abs(rem) <= SAG_MAX and settled:      # 처짐으로 멈춤: 모자란 만큼 더 주고 바로 다음
+                        sag_bias(k, p); go = True
                 if go:
                     k += 1; start_phase(k, p)
+                elif now > s['until']:
+                    hold(f'joint{s["j"] + 1} phase {k + 1} not done in {s["lim"]}s: {rem} ticks short')
             else:
                 err = [t - x for t, x in zip(target, p[:4])]
-                moving = any(now - s['last_t'] < .4 for s in started.values())
+                moving = any(now - s['last_t'] < .4 for s in started.values() if not s.get('sup'))
                 if all(abs(e) <= 12 for e in err) or not moving:
                     break
             if now > deadline:
@@ -220,7 +276,7 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential'):
         err = [t - x for t, x in zip(target, p[:4])]
         if any(abs(e) > END_TOL for e in err):          # S1: 막혀 모자란 채 '도착' 처리 금지
             hold(f'end error {err} ticks > {END_TOL} after one sag correction')
-        log('done', present=p[:4], err=[t - x for t, x in zip(target, p[:4])],
+        log('done', present=p[:4], err=[t - x for t, x in zip(target, p[:4])], battery_min_v=vmin[0],
             logical=[round(to_logical(t, o), 4) for t, o in zip(p[:4], off)], current_ma=[round(x * MA_PER_UNIT) for x in arm.currents()])
         return p
     except KeyboardInterrupt:
@@ -245,12 +301,6 @@ def main(argv=None):
     ok, why = drive_mode_ok()
     if not ok:
         raise SystemExit('Drive Mode 근거 부족 → 쓰지 않음: ' + why)
-    try:
-        volt = float(input('배터리 전압(V)을 멀티미터/충전기 표시로 확인해 입력: ').strip())
-    except (ValueError, EOFError):
-        raise SystemExit('전압 입력 없음 → 중단')
-    if volt < 12.0:
-        raise SystemExit(f'배터리 {volt} V < 12.0 V → 충전 뒤 실행')
     import r6_capture_move as RCM
     from r6_pose_operator import idle_robot, load_reviewed_sdk
     from opencr_readonly import serial_users, exclusive
@@ -273,9 +323,12 @@ def main(argv=None):
         if not port.setBaudRate(1000000):
             raise RuntimeError('serial open/baud failed')
         exclusive(port, True); locked = True
+        RCM.READ[BATTERY_ADDR] = 4          # 이 프로세스 안에서만 읽기 허용 추가(v13m 파일은 그대로)
         bus = RCM.Bus(port, sdk.PacketHandler(2.0))
         run(Arm(bus, RCM, log), RCM, off, TARGETS[a.to], a.vel, a.acc, a.current_limit_ma, log, a.mode)
         status = 'reached'
+    except Refused as e:
+        err = repr(e); status = 'refused'
     except BaseException as e:  # noqa: BLE001
         err = repr(e); status = 'stopped'
     finally:
@@ -287,12 +340,14 @@ def main(argv=None):
                 port.closePort()
     out = Path.home() / 'p3_demo_search' / 'reports'; out.mkdir(parents=True, exist_ok=True)
     path = out / time.strftime(f'smooth_{a.to}_%Y%m%dT%H%M%S.json')
-    path.write_text(json.dumps(dict(status=status, error=err, to=a.to, vel=a.vel, acc=a.acc, mode=a.mode, battery_v_operator=volt,
+    path.write_text(json.dumps(dict(status=status, error=err, to=a.to, vel=a.vel, acc=a.acc, mode=a.mode, battery_v_opencr=[e for e in events if e['kind'] == 'battery'][:1],
                                     drive_mode=why, events=events), indent=1, ensure_ascii=False))
-    if status != 'reached':
+    if status == 'stopped':
         STOP_LOCK.write_text(json.dumps(dict(report=str(path), error=err, t=time.strftime('%Y-%m-%dT%H:%M:%S')), ensure_ascii=False))
     print(json.dumps(dict(status=status, error=err, report=str(path)), ensure_ascii=False))
-    if status != 'reached':
+    if status == 'refused':
+        print('시작 거부(아무 관절도 움직이지 않음): ' + str(err))
+    elif status != 'reached':
         print('완료 안 됨. 팔은 토크 ON으로 그 자리를 유지합니다. 전원·토크를 끄지 말고 받칠 준비를 하세요. '
               f'재시도 금지: 보고서 {path}를 Lv3에 보내 판단을 받습니다(잠금 {STOP_LOCK}).')
     return 0 if status == 'reached' else 2

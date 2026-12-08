@@ -1,0 +1,25 @@
+fold_1208->front|overlap75|sag0 OK 15.22s samples 80 I 493 {'lidar_75mm': (0, 0.0179, 0.0137, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_1208->front|sequential|sag0 OK 18.35s samples 95 I 493 {'lidar_75mm': (0, 0.0179, 0.0137, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_1208->capture|overlap75|sag0 OK 12.05s samples 64 I 493 {'lidar_75mm': (0, 0.014, None, []), 'lidar_83mm': (0, 0.0179, None, []), 'lidar_91mm': (0, 0.0179, None, [])}
+fold_1208->capture|sequential|sag0 OK 13.68s samples 71 I 493 {'lidar_75mm': (0, 0.014, None, []), 'lidar_83mm': (0, 0.0179, None, []), 'lidar_91mm': (0, 0.0179, None, [])}
+fold_1208->front|overlap75|sag30 OK 15.31s samples 78 I 493 {'lidar_75mm': (0, 0.0179, 0.0137, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_1208->front|sequential|sag30 OK 20.18s samples 92 I 493 {'lidar_75mm': (0, 0.0179, 0.0137, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_1208->capture|overlap75|sag30 OK 12.26s samples 62 I 493 {'lidar_75mm': (0, 0.014, 0.014, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_1208->capture|sequential|sag30 OK 15.21s samples 69 I 493 {'lidar_75mm': (0, 0.014, 0.014, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_0EQ->front|overlap75|sag0 OK 14.31s samples 76 I 535 {'lidar_75mm': (0, 0.0179, 0.0137, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_0EQ->front|sequential|sag0 OK 16.94s samples 87 I 535 {'lidar_75mm': (0, 0.0179, 0.0137, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_0EQ->capture|overlap75|sag0 OK 10.35s samples 55 I 535 {'lidar_75mm': (0, 0.014, 0.014, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_0EQ->capture|sequential|sag0 OK 12.31s samples 63 I 535 {'lidar_75mm': (0, 0.014, 0.014, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_0EQ->front|overlap75|sag30 OK 14.45s samples 74 I 535 {'lidar_75mm': (0, 0.0179, 0.0137, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_0EQ->front|sequential|sag30 OK 18.77s samples 85 I 535 {'lidar_75mm': (0, 0.0179, 0.0137, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_0EQ->capture|overlap75|sag30 OK 10.6s samples 54 I 535 {'lidar_75mm': (0, 0.014, 0.014, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_0EQ->capture|sequential|sag30 OK 14.14s samples 60 I 535 {'lidar_75mm': (0, 0.014, 0.014, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_0812->front|overlap75|sag0 OK 7.08s samples 38 I 463 {'lidar_75mm': (0, 0.0179, 0.0155, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_0812->front|sequential|sag0 OK 8.48s samples 44 I 463 {'lidar_75mm': (0, 0.0179, 0.0158, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_0812->capture|overlap75|sag0 OK 7.15s samples 38 I 463 {'lidar_75mm': (0, 0.014, 0.0137, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_0812->capture|sequential|sag0 OK 8.55s samples 44 I 463 {'lidar_75mm': (0, 0.014, 0.0137, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_0812->front|overlap75|sag30 OK 7.32s samples 37 I 465 {'lidar_75mm': (0, 0.0179, 0.0155, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_0812->front|sequential|sag30 OK 9.81s samples 43 I 465 {'lidar_75mm': (0, 0.0179, 0.0159, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_0812->capture|overlap75|sag30 OK 7.39s samples 37 I 465 {'lidar_75mm': (0, 0.014, 0.0137, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+fold_0812->capture|sequential|sag30 OK 9.88s samples 43 I 465 {'lidar_75mm': (0, 0.014, 0.0137, []), 'lidar_83mm': (0, 0.0179, 0.0179, []), 'lidar_91mm': (0, 0.0179, 0.0179, [])}
+result /home/pa4/waffle-mpx-lyrical/artifacts/demo_front_smooth_fcl_v2/result.json 4ca2a0985e06e1b04080cea559a218c92a16051f3733ad59731b859942669d6b
