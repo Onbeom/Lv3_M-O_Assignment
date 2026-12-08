@@ -15,14 +15,25 @@ BIN_WORDS = ('수거함', '버려', '버리', '넣어', '넣기', '갖다 놔', 
 
 
 def wants_bin(text, plan):
-    """수거함까지: LLM bin=true 이거나 사용자 말에 수거함 관련 말이 있을 때."""
-    return bool(plan.get('bin') is True or any(w in text for w in BIN_WORDS))
+    """수거함까지: 사용자 말에 수거함 관련 말이 있을 때만(사용자 12-08 "시킨 것만"). LLM bin 값은 무시 —
+    gemma가 "찾아서 잡아"에도 bin=true를 냄(12-08 16시 실물 3회)."""
+    return any(w in text for w in BIN_WORDS)
 
 
 def run_pi(label, run):
     """Pi에서 바로 실행(묻지 않음, 사용자 12-08). 종료 코드 반환."""
     print(f'  [실행] {label}')
     print(f'  [ssh {PI}] {run}')
+    host = PI.split('@')[-1]               # pa23.local 이름 해석이 가끔 끊김(12-08) → 최대 10초 다시 시도(주소가 바뀌어도 이름으로)
+    for i in range(10):
+        if subprocess.call(['getent', 'hosts', host], stdout=subprocess.DEVNULL) == 0:
+            break
+        if i == 0:
+            print(f'  {host} 이름 해석 실패 → 다시 시도(최대 10 s)')
+        time.sleep(1)
+    else:
+        print(f'  {host}를 못 찾음: Pi 켜짐·같은 Wi-Fi 확인')
+        return 255
     rc = subprocess.call(['ssh', '-tt', PI, 'bash -lc ' + shlex.quote(run)])
     print(f'  [Pi 종료 코드 {rc}]')
     return rc
