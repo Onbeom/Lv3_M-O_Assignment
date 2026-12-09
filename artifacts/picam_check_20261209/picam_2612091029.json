@@ -1,0 +1,1 @@
+{"sensor": "imx219", "w": 1640, "h": 1232, "order": "RGGB", "exposure_lines": 1759, "again_code": 198, "ae_log": [[1600, 0, 40.5], [1759, 198, 182.4]], "note": "no ISP: black 64, gray-world WB, gamma 2.2"}
