@@ -1,8 +1,8 @@
-# Pi IMX219 -> JPEG on stdout (no file saved). Run on Pi via:  ssh pa23@pa23.local 'python3 - [--live] [--no-rot]' < picam_view.py | ffplay -f mjpeg -i -
+# Pi IMX219 -> JPEG on stdout (no file saved). Run on Pi via:  ssh pa23@pa23.local 'python3 - [--live] [--rot]' < picam_view.py | ffplay -f mjpeg -i -
 # --live : 640x480 continuous MJPEG stream.  default: one 1640x1232 frame.  Logs go to stderr.
 import fcntl, struct, os, mmap, select, sys
 import numpy as np, cv2
-LIVE = '--live' in sys.argv; ROT = '--no-rot' not in sys.argv
+LIVE = '--live' in sys.argv; ROT = '--rot' in sys.argv
 W, H = (640, 480) if LIVE else (1640, 1232)
 def log(*a): print(*a, file=sys.stderr, flush=True)
 sd = os.open('/dev/v4l-subdev0', os.O_RDWR)
